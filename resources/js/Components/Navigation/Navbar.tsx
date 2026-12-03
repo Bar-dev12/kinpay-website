@@ -27,6 +27,7 @@ export default function Navbar() {
 
     const [downloadOpen, setDownloadOpen] = useState(false);
     const [languageOpen, setLanguageOpen] = useState(false);
+    const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
     const languages = [
         { code: 'FR', name: 'Français' },
         { code: 'EN', name: 'EnglishF' },
@@ -175,7 +176,7 @@ export default function Navbar() {
                     }
                     aria-expanded={mobileMenuOpen}
                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                    className="rounded-md p-1 transition hover:bg-white/10 sm:hidden"
+                    className="rounded-md p-2 transition hover:bg-white/10 sm:hidden"
                 >
                     {mobileMenuOpen ? (
                         <X size={28} strokeWidth={2} />
@@ -213,6 +214,7 @@ export default function Navbar() {
                                         onClick={() => {
                                             setDownloadOpen(!downloadOpen);
                                             setLanguageOpen(false);
+                                            setMobileAccountOpen(false);
                                         }}
                                         className="flex items-center gap-2 rounded-xl py-3 text-sm font-semibold text-white transition"
                                     >
@@ -246,10 +248,40 @@ export default function Navbar() {
                                 <div className="relative">
                                     <button
                                         onClick={() => {
+                                            setMobileAccountOpen(!mobileAccountOpen);
+                                            setDownloadOpen(false);
+                                            setLanguageOpen(false);
+                                        }}
+                                        className="flex h-11 items-center justify-center gap-1 text-sm font-semibold text-[white]"
+                                    >
+                                        <Globe size={16} />
+                                        <span>Compte</span>
+                                        <ChevronDown size={14} />
+                                    </button>
+
+                                    {mobileAccountOpen && (
+                                        <div className="absolute right-0 top-full mt-2 w-40 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg text-[#0646D8]">
+
+                                            <a href="https://cps.kinpaycash.com/login" className="block w-full px-4 py-3 text-left hover:bg-gray-50">
+                                                Se connecter
+                                            </a>
+
+                                            <a href="https://cps.kinpaycash.com/inscription" className="block w-full px-4 pb-3 pt-1 text-left hover:bg-gray-50">
+                                                Créer un compte
+                                            </a>
+
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="relative">
+                                    <button
+                                        onClick={() => {
                                             setLanguageOpen(!languageOpen);
                                             setDownloadOpen(false);
+                                            setMobileAccountOpen(false);
                                         }}
-                                        className="flex h-9 w-16 items-center justify-center gap-1 text-sm font-semibold text-[white]"
+                                        className="flex h-11 w-16 items-center justify-center gap-1 text-sm font-semibold text-[white]"
                                     >
                                         <Globe size={16} />
                                         <span>FR</span>

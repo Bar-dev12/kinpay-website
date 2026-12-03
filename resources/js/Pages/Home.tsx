@@ -132,15 +132,15 @@ export default function Home() {
                 <section className="relative overflow-hidden bg-[#F5F6F8] rounded-b-[32px]"
                     style={{backgroundImage: "url('/images/hero/hero-bg-01.png')", backgroundPosition: 'right center', backgroundSize: 'cover', backgroundRepeat: 'no-repeat'}}
                 >
-                    <div className="mx-auto max-w-[1280px] px-2 py-2 md:px-6 md:py-4">
+                    <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-6 md:py-4">
 
-                        <div className="flex items-start space-between">
+                        <div className="flex flex-col items-center space-between md:flex-row md:items-start">
 
                             {/* Bloc gauche */}
-                            <div className="w-[55%] pr-2 md:w-1/2 md:pr-6">
+                            <div className="w-full md:w-1/2 md:pr-6">
 
                                 <h1
-                                    className="text-[20px] font-bold leading-[20px] text-[#071A4D] sm:text-[34px] sm:leading-[38px] md:text-[52px] md:leading-[58px] lg:text-[62px] lg:leading-[56px]"
+                                    className="text-[32px] font-bold leading-[36px] text-[#071A4D] sm:text-[34px] sm:leading-[38px] md:text-[52px] md:leading-[58px] lg:text-[62px] lg:leading-[56px]"
                                 >
                                     Votre argent,
 
@@ -152,7 +152,7 @@ export default function Home() {
                                 </h1>
 
                                 <p
-                                    className="mt-2 max-w-[480px] text-[11px] leading-4 text-[#667085] sm:text-[14px] md:mt-3 md:text-[15px] md:leading-6"
+                                    className="mt-3 max-w-[480px] text-[15px] leading-6 text-[#667085] md:mt-3 md:text-[15px] md:leading-6"
                                 >
                                     {COMPANY.name} est l'application simple,
                                     sécurisée et fiable pour gérer votre argent
@@ -160,11 +160,11 @@ export default function Home() {
                                 </p>
 
                                 {/* Avantages */}
-                                <div className="mt-2 flex justify-between md:mt-4 md:justify-start md:gap-8">
+                                <div className="mt-5 flex justify-between gap-3 md:mt-4 md:justify-start md:gap-8">
 
                                     <div className="text-center md:border-r-3 border-[#dce3f0] pr-0 md:pr-4">
                                         <div
-                                            className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
+                                            className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
                                         >
                                             <ShieldCheck size={16} />
                                         </div>
@@ -179,7 +179,7 @@ export default function Home() {
                                             "
                                         >
                                             Sécurisé
-                                            <p className="text-[7px] md:text-[10px] text-[#667085]">
+                                            <p className="text-[11px] md:text-[10px] text-[#667085]">
                                                 Protection avancée des vos données
                                             </p>
                                         </div>
@@ -187,7 +187,7 @@ export default function Home() {
 
                                     <div className="text-center md:border-r-3 border-[#dce3f0] pr-0 md:pr-4">
                                         <div
-                                            className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
+                                            className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
                                         >
                                             <Zap size={16} />
                                         </div>
@@ -196,7 +196,7 @@ export default function Home() {
                                             className="mt-2 text-[10px] font-semibold text-[#071A4D]  md:text-sm "
                                         >
                                             Rapide
-                                            <p className="text-[7px] md:text-[10px] text-[#667085]">
+                                            <p className="text-[11px] md:text-[10px] text-[#667085]">
                                                 Transactions instantanées
                                             </p>
                                         </div>
@@ -204,7 +204,7 @@ export default function Home() {
 
                                     <div className="text-center">
                                         <div
-                                            className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
+                                            className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
                                         >
                                             <Headphones size={16} />
                                         </div>
@@ -213,7 +213,7 @@ export default function Home() {
                                             className="mt-2 text-[10px] font-semibold text-[#071A4D] md:text-sm  "
                                         >
                                             Assistance
-                                            <p className="text-[7px] md:text-[10px] text-[#667085]">
+                                            <p className="text-[11px] md:text-[10px] text-[#667085]">
                                                 Disponible 24h/24 et 7j/7
                                             </p>
                                         </div>
@@ -222,13 +222,13 @@ export default function Home() {
                                 </div>
 
                                 {/* Téléchargement de l'application */}
-                                <div className="mt-3 md:mt-5">
+                                <div className="mt-5 md:mt-5">
 
                                     {/* Téléchargement de l'application */}
                                     <div className="">
 
                                         <p
-                                            className="mb-2 text-[11px] font-semibold text-[#071A4D] sm:text-xs md:text-sm "
+                                            className="mb-2 text-sm font-semibold text-[#071A4D] md:text-sm "
                                         >
                                             Téléchargez{' '}
                                             <span className="text-[#0646D8]">
@@ -237,25 +237,25 @@ export default function Home() {
                                             dès maintenant
                                         </p>
 
-                                        <div className="flex items-center gap-2 md:gap-10">
+                                        <div className="flex flex-wrap items-center gap-3 md:flex-nowrap md:gap-10">
 
                                             {/* Google Play */}
                                             <a
                                                 href={APP_LINKS.googlePlay}
                                                 aria-label="Télécharger {COMPANY.name} sur Google Play"
-                                                className="flex h-[25px] w-[115px] items-center gap-2 rounded-[6px] bg-black px-1 text-white transition-transform hover:scale-[1.03] md:h-[46px] md:w-auto md:px-2 "
+                                                className="flex h-12 w-[160px] items-center gap-2 rounded-[6px] bg-black px-3 text-white transition-transform hover:scale-[1.03] md:h-[46px] md:w-auto md:px-2 "
                                                 target="_blank"
                                             >
                                                 <FaGooglePlay
-                                                    className="shrink-0 text-[19px] md:text-[23px]"
+                                                    className="shrink-0 text-[23px] md:text-[23px]"
                                                 />
 
                                                 <div className="flex flex-col leading-none">
-                                                    <span className="text-[7px]  md:text-[7px]">
+                                                    <span className="text-[9px] md:text-[7px]">
                                                         Disponible sur
                                                     </span>
 
-                                                    <span className="mt-0.5 text-[9px] font-medium md:text-[15px]">
+                                                    <span className="mt-0.5 text-[15px] font-medium md:text-[15px]">
                                                         Google Play
                                                     </span>
                                                 </div>
@@ -265,19 +265,19 @@ export default function Home() {
                                             <a
                                                 href={APP_LINKS.appStore}
                                                 aria-label="Télécharger {COMPANY.name} dans l'App Store"
-                                                className="flex h-[25px] w-[115px] items-center gap-2 rounded-[6px] bg-black px-1 text-white transition-transform hover:scale-[1.03] md:h-[46px] md:w-[150px] md:px-3 "
+                                                className="flex h-12 w-[160px] items-center gap-2 rounded-[6px] bg-black px-3 text-white transition-transform hover:scale-[1.03] md:h-[46px] md:w-[150px] md:px-3 "
                                                 target="_blank"
                                             >
                                                 <FaApple
-                                                    className="shrink-0 text-[20px] md:text-[24px]"
+                                                    className="shrink-0 text-[24px] md:text-[24px]"
                                                 />
 
                                                 <div className="flex flex-col leading-none">
-                                                    <span className="text-[7px] md:text-[7px]">
+                                                    <span className="text-[9px] md:text-[7px]">
                                                         Disponible sur
                                                     </span>
 
-                                                    <span className="mt-0.5 text-[9px] font-medium md:text-[15px]">
+                                                    <span className="mt-0.5 text-[15px] font-medium md:text-[15px]">
                                                         App Store
                                                     </span>
                                                 </div>
@@ -291,7 +291,7 @@ export default function Home() {
                             </div>
 
                             {/* Bloc droite */}
-                            <div className="w-[60%] flex justify-center md:w-1/2 mt-4 md:mt-0">
+                            <div className="w-full flex justify-center md:w-1/2 mt-6 md:mt-0">
 
                                 <img
                                     src="/images/hero/phone-mockup.png"
@@ -301,7 +301,7 @@ export default function Home() {
                                 <img
                                     src="/images/hero/phone-hero-2.png"
                                     alt="Application {COMPANY.name}"
-                                    className="md:hidden block w-auto h-60 md:h-auto"
+                                    className="md:hidden block w-auto max-w-full h-72 md:h-auto"
                                 />
 
                             </div>

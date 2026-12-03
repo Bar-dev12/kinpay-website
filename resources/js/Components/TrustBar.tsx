@@ -55,11 +55,11 @@ export default function TrustBar() {
                             Téléchargez l'application
                         </p>
 
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2 lg:flex-nowrap">
 
                             <a
                                 href={APP_LINKS.googlePlay}
-                                className="flex items-center gap-2 rounded-lg bg-black px-3 py-2 text-sm transition hover:scale-[1.03]"
+                                className="flex min-h-11 items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm transition hover:scale-[1.03] lg:min-h-0 lg:px-3"
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
@@ -69,7 +69,7 @@ export default function TrustBar() {
 
                             <a
                                 href={APP_LINKS.appStore}
-                                className="flex items-center gap-2 rounded-lg bg-black px-3 py-2 text-sm transition hover:scale-[1.03]"
+                                className="flex min-h-11 items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm transition hover:scale-[1.03] lg:min-h-0 lg:px-3"
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >

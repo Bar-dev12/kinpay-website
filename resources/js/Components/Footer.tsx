@@ -152,13 +152,13 @@ export default function Footer() {
                         Tous droits réservés.
                     </p>
 
-                    <div className="flex gap-6">
+                    <div className="flex flex-wrap gap-x-6 md:flex-nowrap md:gap-6">
 
                         <a
                             href={COMPANY.facebook}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-2 transition hover:text-white"
+                            className="flex min-h-11 items-center gap-2 transition hover:text-white md:min-h-0"
                         >
                             <FaFacebook size={18} />
                             <span>Facebook</span>
@@ -168,7 +168,7 @@ export default function Footer() {
                             href={COMPANY.instagram}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-2 transition hover:text-white"
+                            className="flex min-h-11 items-center gap-2 transition hover:text-white md:min-h-0"
                         >
                             <FaInstagram size={18} />
                             <span>Instagram</span>
@@ -178,7 +178,7 @@ export default function Footer() {
                             href={COMPANY.linkedin}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-2 transition hover:text-white"
+                            className="flex min-h-11 items-center gap-2 transition hover:text-white md:min-h-0"
                         >
                             <FaLinkedin size={18} />
                             <span>LinkedIn</span>
