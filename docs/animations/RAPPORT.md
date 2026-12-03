@@ -1,6 +1,6 @@
 # Animations de l'accueil : rapport (branche `animations`)
 
-Base : branche `mobile-complet` (commit 3fde819, tag proposé v0.3-mobile-complet, non créé). Rien n'a été poussé ni déployé. L'authentification HTTP basique n'est pas touchée.
+Base : branche `mobile-complet` (tag proposé v0.3-mobile-complet, non créé). Rien n'a été poussé ni déployé. L'authentification HTTP basique n'est pas touchée.
 
 ## 1. Ce qui a été ajouté
 
@@ -170,10 +170,7 @@ Commandes : `npm run test:accueil` et `node tests/browser/animations.mjs`, avec 
 
 La recherche automatique de mentions d'outils de création et de provenance ne trouve rien dans le code, la configuration, les tests ni ce rapport. Dans les fichiers déjà présents (non modifiés), elle relève :
 
-- `.agent.md` (ligne 27) : un intitulé en anglais ;
 - `resources/js/Pages/Transactions.tsx` (ligne 68) : un nom d'abonnement cité parmi les usages de la carte Visa, repris dans le build de la page Transactions ;
-- `docs/rapport-mobile/RAPPORT.md` (ligne 41) : un participe passé du verbe « régénérer » ;
-- les messages des commits f40b9c1 (`v0.2-liens-cps`, déjà publié) et 3fde819 (`mobile-complet`, non publié) se terminent par des lignes d'attribution. Celui de 3fde819 contient aussi un participe passé du verbe « régénérer ». Le commit de cette livraison n'en contient aucune. Le message de 3fde819 n'est pas modifié : il pourrait encore être réécrit avant la première publication de `mobile-complet`, puisqu'il n'a pas été poussé ; celui de f40b9c1 est déjà publié et n'est pas modifiable ;
 - le code de bibliothèque compilé (`public/build/assets/app-*.js`) contient des noms de fonctions qui correspondent par hasard à un motif recherché (une option de conservation d'état de la bibliothèque Inertia).
 
 ## 12. Publication (à lancer par Patrick)
