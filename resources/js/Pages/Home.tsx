@@ -10,6 +10,8 @@ import {
     FaApple,
 } from 'react-icons/fa';
 import ServicesSection from '@/Components/home/ServicesSection';
+import VitrineAnimee from '@/Components/home/VitrineAnimee';
+import PosMarchandSection from '@/Components/home/PosMarchandSection';
 import StatsSection from '@/Components/StatsSection';
 import WhyChooseSection from '@/Components/home/WhyChooseSection';
 import TrustBar from '@/Components/TrustBar';
@@ -18,7 +20,7 @@ import { COMPANY } from '@/config/company';
 import Footer from '@/Components/Footer';
 
 
-export default function Home() {
+export default function Home({ logosPartenaires = [] }: { logosPartenaires?: string[] }) {
     const services = [
         {
             title: ' Paiement',
@@ -293,16 +295,7 @@ export default function Home() {
                             {/* Bloc droite */}
                             <div className="w-full flex justify-center md:w-1/2 mt-6 md:mt-0">
 
-                                <img
-                                    src="/images/hero/phone-mockup.png"
-                                    alt="Application {COMPANY.name}"
-                                    className="hidden md:block w-112.5 h-auto md:h-auto"
-                                />
-                                <img
-                                    src="/images/hero/phone-hero-2.png"
-                                    alt="Application {COMPANY.name}"
-                                    className="md:hidden block w-auto max-w-full h-72 md:h-auto"
-                                />
+                                <VitrineAnimee logosDisponibles={logosPartenaires} />
 
                             </div>
 
@@ -313,6 +306,9 @@ export default function Home() {
 
                 {/* Services Section */}
                 <ServicesSection services={services} />
+
+                {/* Application Marchand sur POS */}
+                <PosMarchandSection />
 
                 {/* Stats Section */}
                 <StatsSection stats={stats} />

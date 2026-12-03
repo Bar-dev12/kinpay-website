@@ -27,7 +27,7 @@ const require = createRequire(
 const { chromium } = require('playwright');
 
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8190/';
-const WIDTHS = [360, 390, 414, 768, 1280, 1440];
+const WIDTHS = [360, 390, 414, 768, 1024, 1280, 1440];
 const MOBILE_WIDTHS = [360, 390, 414];
 const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR;
 
@@ -50,16 +50,20 @@ async function inspect(width) {
     const errors = [];
     page.on('console', (m) => m.type() === 'error' && errors.push(`console : ${m.text()}`));
     page.on('pageerror', (e) => errors.push(`exception : ${e.message}`));
-    page.on('requestfailed', (r) => errors.push(`requête en échec : ${r.url()}`));
+    page.on('requestfailed', (r) => {
+        // Chrome interrompt volontairement le téléchargement d'une vidéo en preload="metadata".
+        if (r.resourceType() === 'media' && r.failure()?.errorText === 'net::ERR_ABORTED') return;
+        errors.push(`requête en échec : ${r.url()}`);
+    });
     page.on('response', (r) => r.status() >= 400 && errors.push(`HTTP ${r.status()} : ${r.url()}`));
 
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
 
     // Défile jusqu'en bas pour déclencher tout contenu affiché au défilement.
     await page.evaluate(async () => {
-        for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
+        for (let y = 0; y < document.documentElement.scrollHeight; y += 300) {
             window.scrollTo(0, y);
-            await new Promise((r) => setTimeout(r, 30));
+            await new Promise((r) => setTimeout(r, 80));
         }
         window.scrollTo(0, 0);
     });
@@ -85,6 +89,9 @@ async function inspect(width) {
         // Textes visibles dans le contenu (hors en-tête, où le menu est replié sur mobile).
         const texts = new Set();
         for (const el of document.querySelectorAll('main *, footer *')) {
+            // Les zones animées décoratives changent d'une seconde à l'autre : leur équivalent
+            // textuel (lecteurs d'écran) est comparé à la place.
+            if (el.closest('[aria-hidden="true"]')) continue;
             const own = [...el.childNodes]
                 .filter((n) => n.nodeType === Node.TEXT_NODE)
                 .map((n) => n.textContent)

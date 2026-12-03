@@ -1,24 +1,31 @@
 {
-  "_Footer-xNEeT5JE.js": {
-    "file": "assets/Footer-xNEeT5JE.js",
+  "_Footer-C5wdZ7NW.js": {
+    "file": "assets/Footer-C5wdZ7NW.js",
     "name": "Footer",
     "imports": [
       "resources/js/app.tsx"
     ]
   },
-  "_TrustBar-0exsHqsQ.js": {
-    "file": "assets/TrustBar-0exsHqsQ.js",
+  "_TrustBar-XmgA3HHO.js": {
+    "file": "assets/TrustBar-XmgA3HHO.js",
     "name": "TrustBar",
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-xNEeT5JE.js"
+      "_Footer-C5wdZ7NW.js"
     ]
   },
-  "_arrow-right-DTLu_oJ_.js": {
-    "file": "assets/arrow-right-DTLu_oJ_.js",
+  "_arrow-left-right-D-y8p8Rc.js": {
+    "file": "assets/arrow-left-right-D-y8p8Rc.js",
+    "name": "arrow-left-right",
+    "imports": [
+      "_Footer-C5wdZ7NW.js"
+    ]
+  },
+  "_arrow-right-D8fc4iIY.js": {
+    "file": "assets/arrow-right-D8fc4iIY.js",
     "name": "arrow-right",
     "imports": [
-      "_Footer-xNEeT5JE.js"
+      "_Footer-C5wdZ7NW.js"
     ]
   },
   "_fonts-C9MNnjVw.css": {
@@ -49,22 +56,22 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
-  "_smartphone-B4Ih1f98.js": {
-    "file": "assets/smartphone-B4Ih1f98.js",
+  "_smartphone-ciIDGXHQ.js": {
+    "file": "assets/smartphone-ciIDGXHQ.js",
     "name": "smartphone",
     "imports": [
-      "_Footer-xNEeT5JE.js"
+      "_Footer-C5wdZ7NW.js"
     ]
   },
-  "_wallet-DOQ9ErZJ.js": {
-    "file": "assets/wallet-DOQ9ErZJ.js",
+  "_wallet-D2804dPv.js": {
+    "file": "assets/wallet-D2804dPv.js",
     "name": "wallet",
     "imports": [
-      "_Footer-xNEeT5JE.js"
+      "_Footer-C5wdZ7NW.js"
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-B0ahJHCv.css",
+    "file": "assets/app-BAoXpeRB.css",
     "name": "app",
     "names": [
       "app.css"
@@ -73,55 +80,57 @@
     "isEntry": true
   },
   "resources/js/Pages/Help.tsx": {
-    "file": "assets/Help-CC_RwHff.js",
+    "file": "assets/Help-CxJCgLr7.js",
     "name": "Help",
     "src": "resources/js/Pages/Help.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-xNEeT5JE.js",
-      "_arrow-right-DTLu_oJ_.js",
-      "_smartphone-B4Ih1f98.js"
+      "_Footer-C5wdZ7NW.js",
+      "_arrow-left-right-D-y8p8Rc.js",
+      "_arrow-right-D8fc4iIY.js",
+      "_smartphone-ciIDGXHQ.js"
     ]
   },
   "resources/js/Pages/Home.tsx": {
-    "file": "assets/Home-DdyB362t.js",
+    "file": "assets/Home-DI9gv3VX.js",
     "name": "Home",
     "src": "resources/js/Pages/Home.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-xNEeT5JE.js",
-      "_wallet-DOQ9ErZJ.js",
-      "_TrustBar-0exsHqsQ.js"
+      "_Footer-C5wdZ7NW.js",
+      "_arrow-left-right-D-y8p8Rc.js",
+      "_wallet-D2804dPv.js",
+      "_TrustBar-XmgA3HHO.js"
     ]
   },
   "resources/js/Pages/Services.tsx": {
-    "file": "assets/Services-DxZUl0Zz.js",
+    "file": "assets/Services-BGhhLx5d.js",
     "name": "Services",
     "src": "resources/js/Pages/Services.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-xNEeT5JE.js",
-      "_arrow-right-DTLu_oJ_.js",
-      "_TrustBar-0exsHqsQ.js"
+      "_Footer-C5wdZ7NW.js",
+      "_arrow-right-D8fc4iIY.js",
+      "_TrustBar-XmgA3HHO.js"
     ]
   },
   "resources/js/Pages/Transactions.tsx": {
-    "file": "assets/Transactions-DIeECLKi.js",
+    "file": "assets/Transactions-CriM6w3m.js",
     "name": "Transactions",
     "src": "resources/js/Pages/Transactions.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-xNEeT5JE.js",
-      "_wallet-DOQ9ErZJ.js",
-      "_smartphone-B4Ih1f98.js"
+      "_Footer-C5wdZ7NW.js",
+      "_wallet-D2804dPv.js",
+      "_smartphone-ciIDGXHQ.js"
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-DWxFSTbT.js",
+    "file": "assets/app-Bi9e2Wt2.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -132,7 +141,7 @@
       "resources/js/Pages/Transactions.tsx"
     ],
     "css": [
-      "assets/app-B0ahJHCv.css"
+      "assets/app-BAoXpeRB.css"
     ]
   }
 }
