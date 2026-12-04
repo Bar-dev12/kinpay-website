@@ -1,0 +1,354 @@
+/**
+ * Mouvement du site : contrôles navigateur sur les pages publiques.
+ *
+ *   1. débordement horizontal, erreurs de console, DOM rendu tel quel après les animations ;
+ *   2. stabilité de la mise en page (CLS) ;
+ *   3. chiffres clés : montée au format français, valeur finale exacte ;
+ *   4. mouvement réduit ;
+ *   5. sans JavaScript, et si l'animation échoue : tout le contenu est visible ;
+ *   6. barre de navigation et transitions entre pages ;
+ *   7. fluidité (requestAnimationFrame) à 1440 px, et à 360 px processeur ralenti.
+ *
+ * Variables : BASE_URL (défaut http://127.0.0.1:8190), PLAYWRIGHT_DIR, CHROMIUM_PATH.
+ * Le contenu lui-même est comparé par contenu-inchange.mjs.
+ */
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LARGEURS, PAGES, parcourir, releverContenu } from './contenu-inchange.mjs';
+
+const ici = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(process.env.PLAYWRIGHT_DIR ? join(process.env.PLAYWRIGHT_DIR, '/') : import.meta.url);
+const { chromium } = require('playwright');
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8190';
+const reference = JSON.parse(readFileSync(join(ici, 'reference', 'contenu.json'), 'utf8'));
+
+let echecs = 0;
+const verifier = (condition, message) => {
+    console.log(`${condition ? 'ok   ' : 'ÉCHEC'} ${message}`);
+    if (!condition) echecs++;
+};
+const attendre = (page, ms) => page.waitForTimeout(ms);
+const defiler = (page, top) => page.evaluate((t) => window.scrollTo({ top: t, behavior: 'instant' }), top);
+
+const navigateur = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+
+/** Ouvre une page en relevant les erreurs de console et le CLS. */
+async function ouvrir(largeur, options = {}) {
+    const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 900 }, ...options });
+    await contexte.addInitScript(() => {
+        window.__cls = 0;
+        try {
+            new PerformanceObserver((liste) => {
+                for (const e of liste.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
+            }).observe({ type: 'layout-shift', buffered: true });
+        } catch {}
+    });
+    const page = await contexte.newPage();
+    const erreurs = [];
+    page.on('console', (m) => {
+        if (m.type() !== 'error') return;
+        erreurs.push({ texte: m.text(), url: m.location().url });
+    });
+    page.on('pageerror', (e) => erreurs.push({ texte: e.message, url: '' }));
+    return { contexte, page, erreurs };
+}
+
+/** Les images absentes du dépôt avant cette branche (référence) ne comptent pas comme erreurs. */
+function erreursNouvelles(erreurs, chemin) {
+    const connues = new Set(reference[`${chemin} @ 1440`].images);
+    return erreurs.filter((e) => {
+        if (!e.texte.startsWith('Failed to load resource')) return true;
+        try {
+            return !connues.has(decodeURI(new URL(e.url).pathname));
+        } catch {
+            return true;
+        }
+    });
+}
+
+// 1 et 2. Débordement, console, DOM rendu tel quel, CLS.
+console.log('\n1. Débordement, console, DOM restauré ; 2. CLS');
+for (const largeur of LARGEURS) {
+    for (const chemin of PAGES) {
+        const { contexte, page, erreurs } = await ouvrir(largeur);
+        await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
+        await parcourir(page);
+        const etat = await page.evaluate(() => ({
+            deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            mots: document.querySelectorAll('[data-motion-mot]').length,
+            courbes: document.querySelectorAll('[data-motion-courbe]').length,
+            enCours: document.querySelectorAll('[data-motion-etat="joue"]').length,
+            cls: window.__cls,
+            actif: document.querySelector('[data-motion]')?.getAttribute('data-motion'),
+        }));
+        const nouvelles = erreursNouvelles(erreurs, chemin);
+        verifier(etat.actif === 'actif', `${chemin} @ ${largeur} : mouvement actif`);
+        verifier(etat.deborde <= 0, `${chemin} @ ${largeur} : aucun débordement horizontal (${etat.deborde} px)`);
+        verifier(nouvelles.length === 0, `${chemin} @ ${largeur} : aucune erreur de console${nouvelles.length ? ' — ' + nouvelles.map((e) => e.texte).join(' | ') : ''}`);
+        verifier(etat.mots === 0 && etat.courbes === 0 && etat.enCours === 0, `${chemin} @ ${largeur} : DOM rendu tel quel après les animations`);
+        verifier(etat.cls < 0.02, `${chemin} @ ${largeur} : CLS ${etat.cls.toFixed(4)}`);
+        await contexte.close();
+    }
+}
+
+// 3. Chiffres clés.
+console.log('\n3. Chiffres clés');
+for (const largeur of [1440, 360]) {
+    const { contexte, page } = await ouvrir(largeur);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    const valeurs = () => page.$$eval('[data-motion-compteur]', (els) => els.map((e) => e.textContent));
+    const avant = await valeurs();
+    const sousLaLigne = await page.$eval('[data-motion-compteur]', (el) => el.getBoundingClientRect().top > innerHeight);
+    await page.$eval('[data-motion-compteur]', (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await attendre(page, 900);
+    const pendant = await valeurs();
+    await attendre(page, 2200);
+    const apres = await valeurs();
+    verifier(JSON.stringify(apres) === JSON.stringify(['25K+', '1M+', '99,9%', '24/7']), `@ ${largeur} : valeurs finales exactes (${apres.join(', ')})`);
+    if (sousLaLigne) verifier(JSON.stringify(avant) === JSON.stringify(apres), `@ ${largeur} : texte d'origine avant le déclenchement`);
+    else console.log(`info  @ ${largeur} : chiffres clés visibles dès le chargement, la montée démarre aussitôt`);
+    verifier(/^\d+K\+$/.test(pendant[0]) && pendant[0] !== '25K+', `@ ${largeur} : montée en cours (${pendant[0]})`);
+    verifier(/^\d+,\d%$/.test(pendant[2]) && pendant[2] !== '99,9%', `@ ${largeur} : décimale au format français (${pendant[2]})`);
+    verifier(pendant[1] === '1M+' && pendant[3] === '24/7', `@ ${largeur} : « 1M+ » et « 24/7 » ne sont pas comptés`);
+    // Une seule fois : remonter puis redescendre ne relance pas la montée.
+    await defiler(page, 0);
+    await attendre(page, 300);
+    await page.$eval('[data-motion-compteur]', (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await attendre(page, 400);
+    verifier(JSON.stringify(await valeurs()) === JSON.stringify(apres), `@ ${largeur} : déclenché une seule fois`);
+    await contexte.close();
+}
+
+// 4. Mouvement réduit.
+console.log('\n4. Mouvement réduit');
+for (const chemin of PAGES) {
+    const { contexte, page, erreurs } = await ouvrir(1440, { reducedMotion: 'reduce' });
+    await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
+    const debut = await page.evaluate(() => ({
+        actif: document.querySelector('[data-motion]')?.getAttribute('data-motion'),
+        mots: document.querySelectorAll('[data-motion-mot]').length,
+        boucles: document.getAnimations().filter((a) => a.effect?.getTiming().iterations === Infinity).length,
+        longues: document
+            .getAnimations()
+            .filter((a) => !(a instanceof CSSTransition))
+            .map((a) => a.effect?.getTiming())
+            .filter((t) => t && Number(t.duration) > 200).length,
+        transforms: document.getAnimations().filter((a) => a.effect?.getKeyframes().some((k) => k.transform || k.filter)).length,
+    }));
+    verifier(debut.actif === 'reduit', `${chemin} : mode réduit détecté`);
+    verifier(debut.mots === 0, `${chemin} : titres non découpés`);
+    verifier(debut.boucles === 0, `${chemin} : aucune boucle décorative`);
+    verifier(debut.longues === 0 && debut.transforms === 0, `${chemin} : seulement des fondus courts (≤ 200 ms, sans déplacement ni flou)`);
+    await defiler(page, 1500);
+    await attendre(page, 400);
+    const barre = await page.evaluate(() => document.querySelector('header')?.getAttribute('data-motion-barre'));
+    verifier(barre === 'visible', `${chemin} : la barre ne s'efface pas en mouvement réduit`);
+    await parcourir(page);
+    const contenu = await releverContenu(page);
+    verifier(JSON.stringify(contenu.lignes) === JSON.stringify(reference[`${chemin} @ 1440`].lignes), `${chemin} : contenu identique en mouvement réduit`);
+    verifier(erreursNouvelles(erreurs, chemin).length === 0, `${chemin} : aucune erreur de console`);
+    await contexte.close();
+}
+
+// 5. Sans JavaScript, et si l'animation échoue.
+console.log('\n5. Sans JavaScript, et si l\'animation échoue');
+{
+    // Le site n'a pas de rendu serveur : sans JavaScript, la page était déjà vide avant cette branche.
+    const sansJs = await navigateur.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+    const p = await sansJs.newPage();
+    await p.goto(BASE + '/', { waitUntil: 'load' });
+    const texte = await p.evaluate(() => document.body.innerText.trim().length);
+    console.log(`info  sans JavaScript, la page publique affiche ${texte} caractère(s) (aucun rendu serveur, comme avant)`);
+
+    // Le DOM tel qu'il est juste après l'arrivée du script (éléments en attente compris),
+    // relu sans script : tout le contenu est visible, rien n'est masqué par les styles.
+    const { contexte, page } = await ouvrir(1440);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    const html = await page.evaluate(() => {
+        const copie = document.documentElement.cloneNode(true);
+        copie.querySelectorAll('script').forEach((s) => s.remove());
+        return '<!DOCTYPE html>' + copie.outerHTML;
+    });
+    const enAttente = await page.evaluate(() => document.querySelectorAll('[data-motion-etat="attente"]').length);
+    await p.route(BASE + '/statique', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    await p.goto(BASE + '/statique', { waitUntil: 'load' });
+    const masques = await p.evaluate(() => {
+        const caches = [];
+        for (const el of document.querySelectorAll('main *')) {
+            if (el.closest('[data-hero-animation], [aria-hidden="true"], .sr-only')) continue;
+            if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+            for (let a = el; a && a !== document.body; a = a.parentElement) {
+                const s = getComputedStyle(a);
+                if (s.opacity === '0' || s.visibility === 'hidden' || (s.display === 'none' && !/hidden/.test(a.className))) {
+                    caches.push(el.textContent.trim().slice(0, 40));
+                    break;
+                }
+            }
+        }
+        return caches;
+    });
+    verifier(enAttente > 0 && masques.length === 0, `DOM en attente (${enAttente} éléments) relu sans script : aucun texte masqué${masques.length ? ' — ' + masques.join(' | ') : ''}`);
+    await contexte.close();
+    await sansJs.close();
+
+    // Navigateur sans animations Web : le mouvement se retire, le contenu reste.
+    for (const [nom, script] of [
+        ['sans animations Web', () => { Element.prototype.animate = undefined; }],
+        ['animation qui échoue en cours de préparation', () => {
+            const animer = Element.prototype.animate;
+            let n = 0;
+            Element.prototype.animate = function (...args) {
+                if (++n === 6) throw new Error('échec simulé');
+                return animer.apply(this, args);
+            };
+        }],
+    ]) {
+        const { contexte, page, erreurs } = await ouvrir(1440);
+        await contexte.addInitScript(script);
+        await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+        await parcourir(page);
+        const etat = await page.evaluate(() => ({
+            actif: document.querySelector('[data-motion]')?.getAttribute('data-motion') ?? null,
+            opacites: [...document.querySelectorAll('main *')].filter(
+                (el) => !el.closest('[data-hero-animation]') && getComputedStyle(el).opacity === '0',
+            ).length,
+        }));
+        const contenu = await releverContenu(page);
+        verifier(etat.actif === null, `${nom} : mouvement retiré`);
+        verifier(JSON.stringify(contenu) === JSON.stringify(reference['/ @ 1440']), `${nom} : contenu complet et identique`);
+        verifier(etat.opacites === 0, `${nom} : aucun élément transparent`);
+        verifier(erreursNouvelles(erreurs, '/').length === 0, `${nom} : aucune erreur de console`);
+        await contexte.close();
+    }
+}
+
+// 6. Barre de navigation et transitions entre pages.
+console.log('\n6. Barre de navigation et transitions');
+{
+    const { contexte, page, erreurs } = await ouvrir(1440);
+    await page.goto(BASE + '/transactions', { waitUntil: 'networkidle' });
+    const barre = () => page.evaluate(() => {
+        const h = document.querySelector('header');
+        return { etat: h.getAttribute('data-motion-barre'), verre: h.hasAttribute('data-motion-verre'), haut: Math.round(h.getBoundingClientRect().top) };
+    });
+    const debut = await barre();
+    verifier(debut.etat === 'visible' && !debut.verre, 'en haut : barre visible, fond plein');
+    await page.mouse.wheel(0, 30);
+    await attendre(page, 500);
+    verifier((await barre()).verre, 'après quelques pixels : verre dépoli');
+    for (let i = 0; i < 12; i++) {
+        await page.mouse.wheel(0, 120);
+        await attendre(page, 60);
+    }
+    await attendre(page, 600);
+    const bas = await barre();
+    verifier(bas.etat === 'cachee' && bas.haut <= -59, 'en descendant : barre effacée');
+    const sousNav = () => page.evaluate(() => Math.round(document.querySelector('section.sticky').getBoundingClientRect().top));
+    verifier((await sousNav()) === 0, 'barre secondaire collée en haut quand la barre est effacée');
+    await page.mouse.wheel(0, -100);
+    await attendre(page, 700);
+    const remonte = await barre();
+    verifier(remonte.etat === 'visible' && remonte.haut === 0, 'en remontant : barre de retour');
+    verifier((await sousNav()) === 60, 'barre secondaire placée sous la barre de navigation');
+
+    // Transition vers une autre page : arrivée en haut, contenu visible, aucune erreur.
+    await page.getByRole('link', { name: 'Services', exact: true }).first().click();
+    await page.waitForURL('**/services');
+    await attendre(page, 900);
+    const arrivee = await page.evaluate(() => ({
+        y: window.scrollY,
+        opacite: getComputedStyle(document.querySelector('main')).opacity,
+        animations: document.querySelector('main').getAnimations().length,
+    }));
+    verifier(arrivee.y === 0 && arrivee.opacite === '1' && arrivee.animations === 0, `transition vers Services : en haut de page, contenu visible (défilement ${arrivee.y}, opacité ${arrivee.opacite})`);
+
+    // Pendant la transition, l'ancienne page ne réapparaît pas.
+    const opacites = await page.evaluate(async () => {
+        const releve = [];
+        const lien = [...document.querySelectorAll('header a')].find((a) => a.textContent.trim() === 'Aide');
+        lien.click();
+        const debut = performance.now();
+        while (performance.now() - debut < 700) {
+            await new Promise((r) => requestAnimationFrame(r));
+            releve.push([location.pathname, Number(getComputedStyle(document.querySelector('main')).opacity).toFixed(2)]);
+        }
+        return releve;
+    });
+    const ancienne = opacites.filter(([chemin]) => chemin === '/services').map(([, o]) => Number(o));
+    const remonteeAncienne = ancienne.some((o, i) => i > 0 && o > ancienne[i - 1] + 0.01);
+    verifier(!remonteeAncienne, `transition vers Aide : l'ancienne page s'efface sans clignoter (${ancienne.length} images relevées)`);
+    await attendre(page, 800);
+    verifier(new URL(page.url()).pathname === '/help', 'arrivée sur Aide');
+
+    // Même composant (logo vers l'accueil depuis l'accueil) : le contenu revient.
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await page.click('header a[href="/"] >> nth=0');
+    await attendre(page, 1200);
+    const memePage = await page.evaluate(() => getComputedStyle(document.querySelector('main')).opacity);
+    verifier(memePage === '1', 'navigation vers la même page : contenu visible');
+    verifier(erreursNouvelles(erreurs, '/services').length === 0, 'aucune erreur de console pendant les navigations');
+
+    // Menu mobile : la barre reste affichée tant que le menu est ouvert.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await page.click('header button[aria-label="Ouvrir le menu"]');
+    await defiler(page, 1200);
+    await attendre(page, 300);
+    await defiler(page, 1600);
+    await attendre(page, 500);
+    verifier((await barre()).etat === 'visible', 'menu mobile ouvert : la barre reste affichée');
+    await contexte.close();
+}
+
+// 7. Fluidité.
+console.log('\n7. Fluidité');
+async function mesurer(page, duree = 5000, defilement = 0) {
+    return page.evaluate(
+        ({ duree, defilement }) =>
+            new Promise((fin) => {
+                const instants = [];
+                const debut = performance.now();
+                const hauteur = document.documentElement.scrollHeight - innerHeight;
+                const pas = (t) => {
+                    instants.push(t);
+                    if (defilement) window.scrollTo({ top: ((t - debut) / duree) * Math.min(hauteur, defilement), behavior: 'instant' });
+                    if (t - debut < duree) requestAnimationFrame(pas);
+                    else {
+                        const ecarts = instants.slice(1).map((v, i) => v - instants[i]);
+                        fin({
+                            fps: (ecarts.length / ((instants.at(-1) - instants[0]) / 1000)).toFixed(1),
+                            longues: ecarts.filter((e) => e > 34).length,
+                            pire: Math.max(...ecarts).toFixed(1),
+                        });
+                    }
+                };
+                requestAnimationFrame(pas);
+            }),
+        { duree, defilement },
+    );
+}
+for (const [largeur, ralenti] of [
+    [1440, 1],
+    [360, 4],
+]) {
+    for (const chemin of ['/', '/transactions']) {
+        const { contexte, page } = await ouvrir(largeur);
+        const cdp = await contexte.newCDPSession(page);
+        await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
+        if (ralenti > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: ralenti });
+        await attendre(page, 500);
+        const repos = await mesurer(page);
+        await defiler(page, 0);
+        const defile = await mesurer(page, 5000, 6000);
+        const seuil = 55;
+        verifier(Number(repos.fps) >= seuil, `${chemin} @ ${largeur}${ralenti > 1 ? ` (processeur ×${ralenti})` : ''} : au repos ${repos.fps} images/s, ${repos.longues} image(s) > 34 ms, pire ${repos.pire} ms`);
+        verifier(Number(defile.fps) >= seuil, `${chemin} @ ${largeur}${ralenti > 1 ? ` (processeur ×${ralenti})` : ''} : en défilant ${defile.fps} images/s, ${defile.longues} image(s) > 34 ms, pire ${defile.pire} ms`);
+        await contexte.close();
+    }
+}
+
+await navigateur.close();
+console.log(echecs ? `\n${echecs} contrôle(s) en échec.` : '\nTous les contrôles sont réussis.');
+process.exit(echecs ? 1 : 0);
