@@ -21,7 +21,18 @@ export const REGLES = {
     /** Titres de section révélés ligne par ligne (le h1 du hero l'est au chargement). */
     titres: 'h2, [data-motion-titre]',
 
-    /** Chiffres clés. */
+    /** Mot clé bleu d'un titre, balayé par une lumière bleue. */
+    motsCles: ':is(h1, h2) [class*="text-[#0646D8]"]',
+
+    /** Grille de Nos services (accueil) : réseau, halos et anneau. */
+    reseau: '#services .grid',
+    /** Cartes qui entrent en s'élevant. */
+    elevation: '#services .grid > *',
+
+    /** Pied de page : vague en parallaxe. */
+    pied: 'footer',
+
+    /** Chiffres clés (et leur jauge). */
     compteurs: '[data-motion-compteur]',
 
     /** Icônes au trait, tracées à leur apparition. */
@@ -48,6 +59,6 @@ export const REGLES = {
     /** Barre de navigation secondaire collante (Services, Transactions). */
     sousNavigation: 'section.sticky',
 
-    /** Zones gérées par leur propre animation. */
-    exclus: '[data-hero-animation]',
+    /** Zones gérées par leur propre animation (la scène du hero et ses commandes). */
+    exclus: 'figure:has([data-hero-animation])',
 };

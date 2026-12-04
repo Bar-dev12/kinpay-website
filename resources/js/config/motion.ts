@@ -14,8 +14,23 @@ export const COURBES = {
     entree: 'cubic-bezier(0.4, 0, 1, 1)',
 } as const;
 
+/**
+ * Bleus vifs des effets. Aucun gris : les reflets sont blancs ou bleus.
+ * Le cyan et le bleu clair ne passent jamais sous un texte (contraste).
+ * Les mêmes valeurs sont reprises en variables CSS dans resources/css/motion.css,
+ * avec les dégradés qui en sont tirés.
+ */
+export const BLEUS = {
+    marque: '#0646D8',
+    electrique: '#1D6BFF',
+    clair: '#3D8BFF',
+    cyan: '#19B5FE',
+    profond: '#0A2A8F',
+} as const;
+
 export const MOTION = {
     courbes: COURBES,
+    bleus: BLEUS,
 
     /** Petits écrans ou écrans tactiles : intensité réduite. */
     requeteMobile: '(max-width: 767px), (pointer: coarse)',
@@ -47,10 +62,10 @@ export const MOTION = {
 
     /** Apparition des blocs au défilement. */
     apparition: {
-        duree: 800,
-        distance: 26,
-        distanceMobile: 14,
-        echelle: 0.985,
+        duree: 900,
+        distance: 44,
+        distanceMobile: 26,
+        echelle: 0.95,
         /** Écart entre deux blocs entrés ensemble, plafonné. */
         cascade: 75,
         cascadeMax: 6,
@@ -60,14 +75,50 @@ export const MOTION = {
         seuil: 0.08,
     },
 
+    /** Cartes qui entrent en s'élevant (Nos services). */
+    elevation: { distance: 90, distanceMobile: 48, echelle: 0.82, rotation: 22, duree: 1_100, cascade: 90 },
+
+    /** Nos services : anneau, pictogrammes et réseau entre les cartes. */
+    services: {
+        /** Tour complet de l'anneau. */
+        anneau: 3_200,
+        /** Battement du halo des pictogrammes. */
+        battement: 2_600,
+        /** Trajet de la particule sur une rangée de cartes. */
+        particule: 3_400,
+        /** Tracé des lignes du réseau. */
+        trace: 1_400,
+        /** Creux des arcs entre deux cartes (px). */
+        creux: { ordinateur: 22, mobile: 14 },
+    },
+
     /** Chiffres clés. */
-    compteurs: { duree: 1_600, delai: 150 },
+    compteurs: { duree: 1_800, delai: 150 },
+    /** Jauges des chiffres clés et éclat final. */
+    jauges: { eclat: 700, particules: 6 },
 
-    /** Icônes tracées au trait. */
-    icones: { duree: 900, delai: 180 },
+    /** Icônes tracées au trait, avec un halo. */
+    icones: { duree: 1_000, delai: 180, halo: 1_400 },
 
-    /** Séparateurs tracés comme une courbe de cours. */
-    separateurs: { duree: 900, effacement: 500 },
+    /** Séparateurs tracés comme une courbe de cours, avec une pointe lumineuse. */
+    separateurs: { duree: 1_100, effacement: 700 },
+
+    /** Mot clé bleu des titres : balayage lumineux, une fois. */
+    motCle: { duree: 1_500, delai: 1_900 },
+    /** Trait sous les titres de section. */
+    souligne: { duree: 1_100, delai: 350, largeur: 64 },
+
+    /** Liseré lumineux d'une carte à son entrée. */
+    lisere: { duree: 1_500 },
+
+    /** Boutons principaux. */
+    boutons: { glissement: 6_000, pulsation: 2_800 },
+
+    /** Ouverture des questions de l'aide. */
+    accordeon: { duree: 420 },
+
+    /** Vague du pied de page. */
+    vague: { derive: 38_000, parallaxe: 40 },
 
     /** Barre de navigation. */
     barre: {
@@ -85,7 +136,13 @@ export const MOTION = {
         /** Durée d'une dérive complète des courbes. */
         derive: 56_000,
         deriveLente: 84_000,
-        points: { ordinateur: 7, mobile: 3 },
+        points: { ordinateur: 9, mobile: 5 },
+        /** Dérive du dégradé des bandes bleues. */
+        bande: 18_000,
+        /** Vagues des bandes bleues. */
+        vagues: 26_000,
+        /** Pointe lumineuse qui parcourt une courbe. */
+        pointe: 7_000,
         /** Cycle d'allumage d'un point. */
         impulsion: 4_200,
         /** Parallaxe de la grille (pixels sur la traversée de l'écran). */

@@ -3,7 +3,9 @@
  * souris. Le dessin est en CSS (resources/css/motion.css) ; ce module ne fait
  * que marquer les cartes et transmettre la position du pointeur.
  */
-import { type Nettoyage, survolPossible } from '@/lib/mouvement';
+import { MOTION } from '@/config/motion';
+import { type Nettoyage, pauserHorsEcran, survolPossible } from '@/lib/mouvement';
+import { decor } from './decor';
 import { type Contexte } from './effet';
 
 export function cartesEnVerre(racine: HTMLElement, cartes: HTMLElement[], ctx: Contexte): Nettoyage {
@@ -45,11 +47,48 @@ export function cartesEnVerre(racine: HTMLElement, cartes: HTMLElement[], ctx: C
     };
 }
 
-/** Boutons et liens fléchés : le balayage et la flèche sont dessinés en CSS. */
-export function marquerBoutons(boutons: HTMLElement[], fleches: HTMLElement[]): Nettoyage {
-    boutons.forEach((b) => b.setAttribute('data-motion-bouton', b.classList.contains('bg-white') ? 'clair' : ''));
+/**
+ * Boutons et liens fléchés. Le balayage, la flèche et l'enfoncement au toucher
+ * sont dessinés en CSS. Les boutons principaux (bleus, ou blancs sur fond bleu)
+ * reçoivent en plus un dégradé bleu vif qui glisse et une lueur qui pulse
+ * doucement, dans deux calques vides posés sous leur texte.
+ */
+export function marquerBoutons(boutons: HTMLElement[], fleches: HTMLElement[], ctx: Contexte): Nettoyage {
+    const { boutons: reglages } = MOTION;
+    const calques: HTMLElement[] = [];
+    const animations: Animation[] = [];
+    const nettoyages: Nettoyage[] = [];
+    boutons.forEach((b) => {
+        const genre = b.classList.contains('bg-white') ? 'clair' : b.classList.contains('bg-black') ? '' : 'principal';
+        b.setAttribute('data-motion-bouton', genre);
+        if (!genre || ctx.reduit) return;
+        const halo = decor('data-motion-bouton-halo');
+        const fond = decor('data-motion-bouton-fond');
+        const bande = document.createElement('span');
+        fond.appendChild(bande);
+        b.prepend(halo, fond);
+        calques.push(halo, fond);
+        const propres = [
+            bande.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-50%, 0, 0)' }], {
+                duration: reglages.glissement,
+                iterations: Infinity,
+                easing: 'linear',
+            }),
+            halo.animate([{ opacity: 0.15 }, { opacity: 0.6, offset: 0.5 }, { opacity: 0.15 }], {
+                duration: reglages.pulsation,
+                iterations: Infinity,
+                easing: MOTION.courbes.douce,
+            }),
+        ];
+        propres.forEach((a) => a.pause());
+        animations.push(...propres);
+        nettoyages.push(pauserHorsEcran(b, () => propres));
+    });
     fleches.forEach((f) => f.setAttribute('data-motion-fleche', ''));
     return () => {
+        nettoyages.forEach((n) => n());
+        animations.forEach((a) => a.cancel());
+        calques.forEach((c) => c.remove());
         boutons.forEach((b) => b.removeAttribute('data-motion-bouton'));
         fleches.forEach((f) => f.removeAttribute('data-motion-fleche'));
     };

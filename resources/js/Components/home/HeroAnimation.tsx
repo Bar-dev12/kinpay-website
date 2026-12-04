@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Banknote, Check, Eye, Pause, Play, QrCode } from 'lucide-react';
 import { COMPANY } from '@/config/company';
 import { HERO_ANIMATION, formaterMontant, soldeFinal, type Billet, type Moyen } from '@/config/hero-animation';
@@ -190,32 +190,86 @@ function angleOrbite(t: number, debut: number, fin: number): number {
 
 type Groupe = typeof CFG.mobileMoney | typeof CFG.crypto;
 
-/** Position d'un logo de l'orbite à l'instant t. */
-function positionLogo(t: number, groupe: Groupe, index: number, compact: boolean, centre: { x: number; y: number }) {
+/** Position d'un logo sur l'orbite à l'instant t (avant sa descente vers l'espace sous le téléphone). */
+function positionOrbite(t: number, groupe: Groupe, index: number, compact: boolean, centre: { x: number; y: number }) {
     const o = CFG.orbite;
     const rx = compact ? o.compact.rayonX : o.rayonX;
     const ry = compact ? o.compact.rayonY : o.rayonY;
-    const phi = angleOrbite(t, groupe.debut, groupe.sortie.fin);
+    const phi = angleOrbite(t, groupe.debut, groupe.descente.fin);
     const decalage = groupe === CFG.crypto ? Math.PI / 4 : 0;
     const theta = Math.PI / 2 + decalage + (index * Math.PI) / 2 + phi;
     const entree = fenetre(t, groupe.debut, groupe.debut + groupe.entree);
-    const sortie = fenetre(t, groupe.sortie.debut, groupe.sortie.fin);
-    // à l'entrée, les logos s'écartent du téléphone ; à la sortie, ils rétrécissent et glissent vers l'extérieur
-    const etirement = 0.72 + 0.28 * entree + 0.22 * sortie;
+    // à l'entrée, les logos s'écartent du téléphone
+    const etirement = 0.72 + 0.28 * entree;
     const ex = rx * etirement * Math.cos(theta);
-    const ey = ry * etirement * Math.sin(theta) + 40 * sortie;
+    const ey = ry * etirement * Math.sin(theta);
     const inc = (o.inclinaison * Math.PI) / 180;
     const x = centre.x + ex * Math.cos(inc) - ey * Math.sin(inc);
     const y = centre.y + ex * Math.sin(inc) + ey * Math.cos(inc);
     const profondeur = Math.sin(theta); // 1 devant, -1 derrière
     const p = (profondeur + 1) / 2;
-    const presence = entree * (1 - sortie);
+    // sur petit écran, l'écart de taille et de pâleur entre l'avant et l'arrière est réduit : les logos restent lisibles
     return {
         x,
         y,
-        echelle: (0.74 + 0.34 * p) * (0.35 + 0.65 * entree) * (1 - 0.6 * sortie),
-        opacite: presence * (0.5 + 0.5 * p),
+        echelle: (compact ? 0.92 + 0.14 * p : 0.74 + 0.34 * p) * (0.35 + 0.65 * entree),
+        opacite: entree * (compact ? 0.8 + 0.2 * p : 0.55 + 0.45 * p),
         devant: lisse((profondeur + 0.14) / 0.28),
+    };
+}
+
+/** Espace libre sous le téléphone, en pixels du cadre. */
+type Zone = {
+    /** Centres des quatre emplacements, de gauche à droite. */
+    places: { x: number; y: number }[];
+    /** Diamètre des pastilles alignées (px). */
+    diametre: number;
+    /** Haut du libellé, centré sur `x`. */
+    libelle: { x: number; y: number };
+};
+
+/**
+ * Dispose les quatre pastilles sous le téléphone : en rangée (arc léger) si la
+ * largeur visible le permet, sinon en arc plus marqué. La zone évite les
+ * textes et les boutons voisins (`gauche`) et la partie du cadre hors de
+ * l'écran (`visible`).
+ */
+function calculerZone(largeur: number, hauteur: number, visible: number, gauche: number): Zone {
+    const Z = CFG.zone;
+    const k = largeur / SCENE;
+    const haut = (COMPO.y + COMPO.echelle * Z.basTelephone) * k + Z.marge;
+    const droite = Math.min(largeur, visible) - 4;
+    const debut = Math.max(4, gauche);
+    const utile = Math.max(0, droite - debut);
+    const libelle = largeur < 320 ? Z.libelle.compact : Z.libelle.large;
+    const disponible = hauteur - haut - libelle - 2;
+
+    const disposer = (d: number) => {
+        const ecart = d * Z.ecart;
+        const rangee = 4 * d + 3 * ecart;
+        if (rangee <= utile) return { pas: d + ecart, exterieur: d + ecart, dy: d * Z.arc, l: rangee };
+        const pas = d + 3;
+        const exterieur = Math.max((utile - pas - d) / 2, 0);
+        const dy = exterieur < pas ? Math.sqrt(pas * pas - exterieur * exterieur) : 0;
+        return { pas, exterieur, dy, l: 2 * exterieur + pas + d };
+    };
+    let d = Math.round(borne(largeur * Z.pastille.part, Z.pastille.min, Z.pastille.max));
+    let a = disposer(d);
+    while (d > Z.pastille.min && d + a.dy > disponible) a = disposer(--d);
+
+    const sousComposition = (COMPO.x + COMPO.echelle * 620) * k;
+    const cx = borne(sousComposition, debut + a.l / 2, droite - a.l / 2);
+    const y0 = haut + d / 2 + Math.min(0, disponible - d - a.dy);
+    const interieur = a.pas / 2;
+    return {
+        places: [
+            { x: cx - interieur - a.exterieur, y: y0 + a.dy },
+            { x: cx - interieur, y: y0 },
+            { x: cx + interieur, y: y0 },
+            { x: cx + interieur + a.exterieur, y: y0 + a.dy },
+        ],
+        diametre: d,
+        libelle: { x: cx, y: y0 + d / 2 + a.dy + 2 },
     };
 }
 
@@ -266,11 +320,24 @@ function DessinBillet({ billet }: { billet: Billet }) {
 }
 
 /** Pastille blanche portant un logo (ou le nom, si aucun logo officiel n'est disponible). */
-function Pastille({ moyen, diametre, flou, charger }: { moyen: Moyen; diametre: number; flou?: boolean; charger: boolean }) {
+function Pastille({
+    moyen,
+    diametre,
+    flou,
+    charger,
+    reflet,
+}: {
+    moyen: Moyen;
+    diametre: number;
+    flou?: boolean;
+    charger: boolean;
+    reflet?: (el: HTMLDivElement | null) => void;
+}) {
     const marge = (moyen.marge ?? 0.2) * diametre;
+    const lignes = moyen.lignes ?? moyen.nom.split(' ');
     return (
         <div
-            className={`relative h-full w-full rounded-full bg-white shadow-[0_14px_30px_rgba(7,26,77,0.24),0_2px_6px_rgba(7,26,77,0.12)] ring-1 ring-[#E4E9F2] ${flou ? 'blur-[3px]' : ''}`}
+            className={`relative h-full w-full rounded-full bg-white shadow-[0_12px_26px_rgba(6,70,216,0.28),0_2px_6px_rgba(6,70,216,0.18)] ring-1 ring-[#D6E2FF] ${flou ? 'blur-[2px]' : ''}`}
         >
             {moyen.logo ? (
                 charger && (
@@ -287,10 +354,10 @@ function Pastille({ moyen, diametre, flou, charger }: { moyen: Moyen; diametre: 
             ) : (
                 <div
                     data-emplacement={moyen.nom}
-                    className="absolute flex flex-col items-center justify-center rounded-full bg-[#F1F3F7] text-center font-semibold leading-[1.05] text-[#5B6475]"
-                    style={{ inset: diametre * 0.08, fontSize: diametre * 0.17 }}
+                    className="absolute flex flex-col items-center justify-center rounded-full bg-white text-center font-bold leading-[1.02] tracking-tight text-[#0646D8]"
+                    style={{ inset: diametre * 0.06, fontSize: diametre * (lignes.length > 1 ? 0.22 : 0.25) }}
                 >
-                    {moyen.nom.split(' ').map((mot) => (
+                    {lignes.map((mot) => (
                         <span key={mot} className="block">
                             {mot}
                         </span>
@@ -298,6 +365,14 @@ function Pastille({ moyen, diametre, flou, charger }: { moyen: Moyen; diametre: 
                 </div>
             )}
             <div className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(120%_80%_at_30%_8%,rgba(255,255,255,0.75),rgba(255,255,255,0)_45%)]" />
+            {reflet && (
+                <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+                    <div
+                        ref={reflet}
+                        className={`absolute inset-y-0 left-0 w-[60%] bg-[linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,0.9)_50%,rgba(255,255,255,0))] opacity-0 ${ANIME}`}
+                    />
+                </div>
+            )}
         </div>
     );
 }
@@ -421,6 +496,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
     const billetsRef = useRef<(HTMLDivElement | null)[]>([]);
     const entreesRef = useRef<(HTMLDivElement | null)[]>([]);
     const logosRef = useRef<Record<string, HTMLDivElement | null>>({});
+    const refletsLogosRef = useRef<Record<string, HTMLDivElement | null>>({});
     const libelleMobileRef = useRef<HTMLDivElement>(null);
     const libelleCryptoRef = useRef<HTMLDivElement>(null);
     const blocMontantRef = useRef<HTMLDivElement>(null);
@@ -434,7 +510,9 @@ export default function HeroAnimation({ className = '' }: { className?: string }
     const valeursRef = useRef(new WeakMap<HTMLElement, { t?: string; o?: string }>());
     const soldeAfficheRef = useRef<number | null>(null);
 
-    const [largeur, setLargeur] = useState(450);
+    // Dimensions du cadre, part visible à l'écran et bord gauche libre (après les textes voisins).
+    const [geometrie, setGeometrie] = useState({ largeur: 450, hauteur: 450, visible: 450, gauche: 0 });
+    const { largeur } = geometrie;
     const [visible, setVisible] = useState(false);
     const [ongletVisible, setOngletVisible] = useState(true);
     const [pauseUtilisateur, setPauseUtilisateur] = useState(false);
@@ -446,18 +524,59 @@ export default function HeroAnimation({ className = '' }: { className?: string }
     const etat: Etat = mouvementReduit ? 'fixe' : visible && ongletVisible && !pauseUtilisateur ? 'lecture' : 'pause';
     const fixe = etat === 'fixe';
     const compact = largeur < 320;
-    const diametre = compact ? CFG.orbite.compact.diametre : CFG.orbite.diametre;
+    // Diamètre des pastilles, en pixels de la photo (les logos sont dessinés dans le repère de la photo).
+    const pixelPhoto = (largeur / SCENE) * COMPO.echelle;
+    const diametre = compact ? Math.round(CFG.orbite.compact.pastille / pixelPhoto) : CFG.orbite.diametre;
     const final = formaterMontant(soldeFinal());
 
-    // Mise à l'échelle de la scène : le cadre a des dimensions fixes, rien ne bouge autour.
+    const zone = useMemo(
+        () => calculerZone(geometrie.largeur, geometrie.hauteur, geometrie.visible, geometrie.gauche),
+        [geometrie],
+    );
+    // Rang d'arrivée de chaque logo dans l'espace, d'après sa position au début de la descente : aucun croisement.
+    const rangs = useMemo(() => {
+        const ranger = (groupe: Groupe) => {
+            const xs = groupe.moyens.map((_, i) => positionOrbite(groupe.descente.debut, groupe, i, compact, CFG.orbite.centre).x);
+            const ordre = xs.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+            return groupe.moyens.map((_, i) => ordre.indexOf(i));
+        };
+        return { mm: ranger(CFG.mobileMoney), crypto: ranger(CFG.crypto) };
+    }, [compact]);
+
+    // Mise à l'échelle de la scène : le cadre a des dimensions fixées par la mise en page, rien ne bouge autour.
     useLayoutEffect(() => {
         const cadre = cadreRef.current;
         if (!cadre) return;
-        const maj = () => cadre.clientWidth > 0 && setLargeur(cadre.clientWidth);
+        const maj = () => {
+            if (cadre.clientWidth <= 0) return;
+            const r = cadre.getBoundingClientRect();
+            const visible = Math.min(r.width, document.documentElement.clientWidth - r.left);
+            // Textes et boutons du hero qui descendent à hauteur de l'espace sous le téléphone.
+            const haut = r.top + (COMPO.y + COMPO.echelle * CFG.zone.basTelephone) * (r.width / SCENE);
+            let gauche = 0;
+            const section = cadre.closest('section');
+            section?.querySelectorAll('h1, p, a, img, button').forEach((el) => {
+                // les calques décoratifs (fond, icônes) ne comptent pas
+                if (cadre.closest('figure')?.contains(el) || el.closest('[aria-hidden="true"]')) return;
+                const b = el.getBoundingClientRect();
+                if (b.width > 0 && b.bottom > haut && b.top < r.bottom && b.right > r.left) gauche = Math.max(gauche, b.right - r.left + 10);
+            });
+            const suivante = { largeur: cadre.clientWidth, hauteur: cadre.clientHeight, visible: Math.round(visible), gauche: Math.round(gauche) };
+            setGeometrie((g) =>
+                g.largeur === suivante.largeur && g.hauteur === suivante.hauteur && g.visible === suivante.visible && g.gauche === suivante.gauche ? g : suivante,
+            );
+        };
         maj();
+        // Les voisins du hero entrent avec un léger glissement : on remesure une fois arrivés.
+        const reprises = [1_400, 2_600].map((ms) => window.setTimeout(maj, ms));
         const obs = new ResizeObserver(maj);
         obs.observe(cadre);
-        return () => obs.disconnect();
+        window.addEventListener('resize', maj);
+        return () => {
+            reprises.forEach((id) => window.clearTimeout(id));
+            obs.disconnect();
+            window.removeEventListener('resize', maj);
+        };
     }, []);
 
     useEffect(() => {
@@ -640,8 +759,14 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             });
             poser(listeRef.current, `translateY(${n2(-decalageListe * HAUTEUR_LIGNE)}px)`, retour);
 
-            // temps 2 et 3 : orbites
+            // temps 2 et 3 : orbite, descente sous le téléphone, alignement, puis départ
             const o = CFG.orbite;
+            const Z = CFG.zone;
+            const k = (largeur / SCENE) * COMPO.echelle; // pixels du cadre par pixel de la photo
+            const versPhotoX = (x: number) => (x / (largeur / SCENE) - COMPO.x) / COMPO.echelle;
+            const versPhotoY = (y: number) => (y / (largeur / SCENE) - COMPO.y) / COMPO.echelle;
+            const echelleZone = zone.diametre / (diametre * k);
+            const dZone = zone.diametre / k; // diamètre aligné, en pixels de la photo
             const centre = { x: o.centre.x + p.x * M.parallaxe * 1.2, y: o.centre.y + p.y * M.parallaxe * 0.7 };
             for (const [cle, groupe] of [
                 ['mm', CFG.mobileMoney],
@@ -650,27 +775,50 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                 groupe.moyens.forEach((_, i) => {
                     const avant = logosRef.current[`${cle}-${i}-avant`];
                     const arriere = logosRef.current[`${cle}-${i}-arriere`];
+                    const rang = rangs[cle][i];
+                    const place = zone.places[rang];
+                    const px = versPhotoX(place.x);
+                    const py = versPhotoY(place.y);
                     if (fixe) {
-                        const x = CENTRE_TELEPHONE.x + 40 + (i - 1.5) * (diametre + 34);
-                        poser(avant, `translate(${n2(x - diametre / 2)}px, ${n2(1300 - diametre / 2)}px)`, cle === 'mm' ? 1 : 0);
+                        poser(avant, `translate(${n2(px - diametre / 2)}px, ${n2(py - diametre / 2)}px) scale(${echelleZone.toFixed(4)})`, cle === 'mm' ? 1 : 0);
                         poser(arriere, null, 0);
                         return;
                     }
-                    const pos = positionLogo(t, groupe, i, compact, centre);
-                    const transform = `translate(${n2(pos.x - diametre / 2)}px, ${n2(pos.y - diametre / 2)}px) scale(${pos.echelle.toFixed(4)})`;
-                    poser(avant, transform, pos.opacite * pos.devant);
-                    poser(arriere, transform, pos.opacite * (1 - pos.devant));
+                    const orbite = positionOrbite(t, groupe, i, compact, centre);
+                    const decalage = rang * Z.cascade;
+                    const u = entreeSortie(fenetre(t, groupe.descente.debut + decalage, groupe.descente.fin + decalage));
+                    const depart = fenetre(t, groupe.sortie.debut, groupe.sortie.fin);
+                    const flotte = onde(t, Z.periode, rang * 1.3) * Z.flottement * dZone * u;
+                    const x = orbite.x + (px - orbite.x) * u;
+                    const y = orbite.y + (py - orbite.y) * u + flotte + depart * dZone * 0.5;
+                    const echelle = (orbite.echelle + (echelleZone - orbite.echelle) * u) * (1 - 0.18 * depart);
+                    const opacite = (orbite.opacite + (1 - orbite.opacite) * u) * (1 - depart);
+                    // devant dès que la pastille est descendue sous le téléphone
+                    const sous = lisse((y - (Z.basTelephone - diametre * 0.1)) / (diametre * 0.5));
+                    const devant = Math.max(orbite.devant, sous);
+                    const transform = `translate(${n2(x - diametre / 2)}px, ${n2(y - diametre / 2)}px) scale(${echelle.toFixed(4)})`;
+                    poser(avant, transform, opacite * devant);
+                    poser(arriere, transform, opacite * (1 - devant));
+
+                    // reflet qui traverse les pastilles alignées, de gauche à droite
+                    const r = (t - (groupe.reflet + rang * Z.reflet.cascade)) / Z.reflet.duree;
+                    const dansReflet = r > 0 && r < 1;
+                    poser(
+                        refletsLogosRef.current[`${cle}-${i}`],
+                        `translateX(${n2(-100 + 270 * (dansReflet ? entreeSortie(r) : 0))}%)`,
+                        dansReflet ? Math.sin(Math.PI * r) : 0,
+                    );
                 });
             }
 
-            // libellés sous le téléphone (apparition par glissement dans un masque)
+            // libellés de l'espace sous le téléphone (apparition par glissement dans un masque)
             const mm = CFG.mobileMoney;
             const cr = CFG.crypto;
-            const sortieMm = fixe ? 0 : fenetre(t, mm.sortie.debut, mm.sortie.debut + 500);
+            const sortieMm = fixe ? 0 : fenetre(t, mm.sortie.debut, mm.sortie.debut + 450);
             const lm = fixe ? 1 : fenetre(t, mm.debut + 400, mm.debut + 1000) * (1 - sortieMm);
             poser(libelleMobileRef.current, `translateY(${n2((1 - lm) * 100 * (sortieMm > 0 ? -1 : 1))}%)`, lm);
             const sortieCr = fenetre(t, cr.sortie.debut + 200, cr.sortie.fin);
-            const lc = fixe ? 0 : fenetre(t, cr.debut + 500, cr.debut + 1100) * (1 - sortieCr);
+            const lc = fixe ? 0 : fenetre(t, cr.descente.debut + 300, cr.descente.debut + 750) * (1 - sortieCr);
             poser(libelleCryptoRef.current, `translateY(${n2((1 - lc) * 100 * (sortieCr > 0 ? -1 : 1))}%)`, lc);
 
             const centieme = String(Math.round(t / 100) * 100);
@@ -692,7 +840,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
         };
         id = requestAnimationFrame(image);
         return () => cancelAnimationFrame(id);
-    }, [etat, compact, diametre]);
+    }, [etat, compact, diametre, zone, rangs, largeur]);
 
     const echelle = largeur / SCENE;
     const logos = (plan: 'avant' | 'arriere') =>
@@ -713,7 +861,19 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                     className={`absolute left-0 top-0 opacity-0 ${ANIME}`}
                     style={{ width: diametre, height: diametre }}
                 >
-                    <Pastille moyen={moyen} diametre={diametre} flou={plan === 'arriere'} charger={logosCharges} />
+                    <Pastille
+                        moyen={moyen}
+                        diametre={diametre}
+                        flou={plan === 'arriere' && !compact}
+                        charger={logosCharges}
+                        reflet={
+                            plan === 'avant'
+                                ? (el) => {
+                                      refletsLogosRef.current[`${cle}-${i}`] = el;
+                                  }
+                                : undefined
+                        }
+                    />
                 </div>
             )),
         );
@@ -723,7 +883,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             <div
                 ref={cadreRef}
                 role="img"
-                aria-label={`Application ${COMPANY.name} : des billets entrent dans le téléphone et créditent le solde, puis les logos Mobile Money et crypto tournent autour du téléphone.`}
+                aria-label={`Application ${COMPANY.name} : des billets entrent dans le téléphone et créditent le solde, puis les logos Mobile Money et crypto tournent autour du téléphone et s'alignent dessous.`}
                 data-hero-animation=""
                 data-etat={etat}
                 className="group/scene relative h-full w-full overflow-hidden"
@@ -834,19 +994,23 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                     </div>
                 </div>
 
-                <div className="pointer-events-none absolute bottom-[3%] left-[44%] flex -translate-x-1/2 justify-center" aria-hidden="true">
-                    <div className="grid h-7 overflow-hidden md:h-8">
+                <div
+                    className="pointer-events-none absolute flex -translate-x-1/2 justify-center"
+                    style={{ left: Math.round(zone.libelle.x), top: Math.round(zone.libelle.y) }}
+                    aria-hidden="true"
+                >
+                    <div className="grid h-[26px] overflow-hidden md:h-[30px]">
                         <div
                             ref={libelleMobileRef}
                             data-libelle="mobile-money"
-                            className={`col-start-1 row-start-1 flex items-center justify-center whitespace-nowrap text-[13px] font-semibold tracking-tight text-[#071A4D] md:text-[16px] ${fixe ? '' : 'opacity-0'} ${ANIME}`}
+                            className={`col-start-1 row-start-1 flex items-center justify-center whitespace-nowrap text-[13px] font-semibold tracking-tight text-[#071A4D] md:text-[15px] ${fixe ? '' : 'opacity-0'} ${ANIME}`}
                         >
                             {CFG.mobileMoney.libelle}
                         </div>
                         <div
                             ref={libelleCryptoRef}
                             data-libelle="crypto"
-                            className={`col-start-1 row-start-1 flex items-center justify-center gap-1.5 whitespace-nowrap text-[13px] font-semibold tracking-tight text-[#071A4D] opacity-0 md:text-[16px] ${ANIME}`}
+                            className={`col-start-1 row-start-1 flex items-center justify-center gap-1.5 whitespace-nowrap text-[13px] font-semibold tracking-tight text-[#071A4D] opacity-0 md:text-[15px] ${ANIME}`}
                         >
                             {CFG.crypto.libelle}
                             <span className="rounded-full bg-[#E8EEFB] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0646D8] md:text-[11px]">
@@ -869,7 +1033,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                     onClick={() => setPauseUtilisateur((v) => !v)}
                     aria-label={pauseUtilisateur ? "Reprendre l'animation" : "Mettre l'animation en pause"}
                     aria-pressed={pauseUtilisateur}
-                    className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-[#0646D8] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0646D8]"
+                    className="absolute left-0 top-0 flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-[#0646D8] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0646D8] md:left-auto md:top-auto md:bottom-0 md:right-0"
                 >
                     {pauseUtilisateur ? <Play size={16} /> : <Pause size={16} />}
                 </button>

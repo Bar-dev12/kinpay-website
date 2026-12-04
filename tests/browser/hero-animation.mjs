@@ -164,9 +164,14 @@ for (const width of LARGEURS) {
     else ok(ctx, 'aucun débordement horizontal');
     if (!(await page.locator(SEL).isVisible())) echec(ctx, "l'animation n'est pas affichée");
     else {
+        // Le cadre est carré sur ordinateur ; plus haut que large en dessous,
+        // pour couvrir l'espace sous le téléphone où s'alignent les logos.
         const b = await page.locator(SEL).boundingBox();
-        if (Math.abs(b.width - b.height) > 1) echec(ctx, `cadre non carré (${b.width} × ${b.height})`);
-        else ok(ctx, `animation affichée, cadre ${Math.round(b.width)} × ${Math.round(b.height)} px`);
+        const section = await page.locator('main section').first().boundingBox();
+        const forme = width >= 1280 ? Math.abs(b.width - b.height) <= 1 : b.height > b.width;
+        if (!forme) echec(ctx, `proportions du cadre inattendues (${b.width} × ${b.height})`);
+        else if (b.y + b.height > section.y + section.height + 1) echec(ctx, 'le cadre dépasse du hero');
+        else ok(ctx, `animation affichée, cadre ${Math.round(b.width)} × ${Math.round(b.height)} px, dans le hero`);
     }
     const decalages = await page.evaluate(() => window.__decalages);
     const hero = decalages.filter((d) => d.touche).reduce((t, d) => t + d.valeur, 0);
@@ -213,7 +218,7 @@ for (const width of [1440, 360]) {
     const t1 = await libelles();
     await allerA(page, 7500);
     const t2 = await libelles();
-    await allerA(page, 13000);
+    await allerA(page, 13500);
     const t3 = await libelles();
     if (t1.mobile > 0.05 || t1.crypto > 0.05) echec(ctx, 'un libellé est visible pendant le temps 1');
     else if (t2.mobile < 0.95 || t2.crypto > 0.05) echec(ctx, '« Mobile Money » absent pendant le temps 2');

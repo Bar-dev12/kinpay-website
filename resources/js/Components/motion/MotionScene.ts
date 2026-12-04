@@ -16,18 +16,23 @@ import {
     mouvementReduit,
     quandVisible,
 } from '@/lib/mouvement';
+import { accordeons } from './Accordeon';
 import { preparerCompteur } from './Counter';
 import { type Contexte, type Effet, libererTout } from './effet';
 import { poserFond } from './FinanceBackground';
 import { cartesEnVerre, marquerBoutons } from './GlassCard';
 import { preparerIcone } from './IconDraw';
+import { preparerJauge } from './Jauge';
 import { animerBarre } from './NavbarMotion';
 import { transitionsDePage } from './PageTransition';
 import { parallaxeImages } from './Parallax';
+import { vagueDuPied } from './PiedDePage';
 import { REGLES } from './regles';
+import { animerServices } from './ReseauServices';
 import { preparerApparition } from './Reveal';
 import { preparerSeparateur } from './Separator';
 import { preparerTitre } from './SplitLines';
+import { preparerMotCle, preparerSouligne } from './TitreLumineux';
 
 type Etape = { effet: Effet; dependants: { effet: Effet; delai: number }[] };
 type Groupe = { declencheur: HTMLElement; membres: { el: HTMLElement; delai: number }[] };
@@ -87,6 +92,13 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
         const separateurs = new Set(tous(main, REGLES.separateurs));
         for (const titre of titresSection) {
             ajouterEtape(titre, preparerTitre(titre, ctx));
+            // Trait lumineux sous le titre, s'il n'est pas déjà encadré de traits.
+            const encadre = [...titre.parentElement!.children].some((el) => separateurs.has(el as HTMLElement));
+            if (!encadre) {
+                const { effet, retirer } = preparerSouligne(titre, ctx);
+                nettoyages.push(retirer);
+                if (effet) etapes.get(titre)!.dependants.push({ effet, delai: titres.duree * 0.4 });
+            }
             const membres = [{ el: titre, delai: 0 }];
             const voisins = [...titre.parentElement!.children].filter(
                 (el) => el !== titre && !separateurs.has(el as HTMLElement) && !ensemble.has(el as HTMLElement),
@@ -99,7 +111,9 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
             groupes.push({ declencheur: titre, membres });
         }
         for (const bloc of blocs) {
-            ajouterEtape(bloc, preparerApparition(bloc, ctx));
+            const eleve = bloc.matches(REGLES.elevation);
+            const lisere = !eleve && bloc.matches(REGLES.cartes) && !bloc.querySelector(REGLES.compteurs);
+            ajouterEtape(bloc, preparerApparition(bloc, ctx, eleve ? 'elevation' : 'simple', lisere));
             groupes.push({ declencheur: bloc, membres: [{ el: bloc, delai: 0 }] });
         }
 
@@ -110,7 +124,10 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
                 effet: preparerIcone(svg, ctx),
                 delai: MOTION.icones.delai,
             })),
-            ...tous(main, REGLES.compteurs).map((el) => ({ el, effet: preparerCompteur(el, ctx), delai: MOTION.compteurs.delai })),
+            ...tous(main, REGLES.compteurs).flatMap((el) => [
+                { el, effet: preparerCompteur(el, ctx), delai: MOTION.compteurs.delai },
+                { el, effet: preparerJauge(el, ctx), delai: MOTION.compteurs.delai },
+            ]),
             ...[...separateurs].map((el) => ({ el, effet: preparerSeparateur(el, ctx), delai: 0 })),
         ];
         for (const { el, effet, delai } of details) {
@@ -125,6 +142,22 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
                 ajouterEtape(el, effet);
                 groupes.push({ declencheur: el, membres: [{ el, delai: 0 }] });
             }
+        }
+
+        // Mot clé bleu des titres : balayage après la révélation du titre.
+        for (const mot of tous(main, REGLES.motsCles)) {
+            const titre = mot.closest<HTMLElement>('h1, h2');
+            const etape = titre ? etapes.get(titre) : undefined;
+            const effet = preparerMotCle(mot, ctx);
+            if (etape && effet) etape.dependants.push({ effet, delai: MOTION.motCle.delai });
+        }
+
+        // Nos services : réseau entre les cartes, après leur entrée.
+        for (const grille of tous(main, REGLES.reseau)) {
+            const { effet, nettoyage } = animerServices(grille, ctx);
+            nettoyages.push(nettoyage);
+            ajouterEtape(grille, effet);
+            groupes.push({ declencheur: grille, membres: [{ el: grille, delai: MOTION.elevation.duree * 0.7 }] });
         }
 
         const jouer = (el: HTMLElement, delai: number) => {
@@ -154,7 +187,9 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
         tous(main, REGLES.fondsSombres).forEach((panneau) => nettoyages.push(poserFond(panneau, ctx, 'sombre')));
         nettoyages.push(parallaxeImages(tous(main, REGLES.images), ctx));
         nettoyages.push(cartesEnVerre(main, tous(main, REGLES.cartes), ctx));
-        nettoyages.push(marquerBoutons(tous(main.parentElement ?? main, REGLES.boutons), tous(main, REGLES.fleches)));
+        nettoyages.push(marquerBoutons(tous(main.parentElement ?? main, REGLES.boutons), tous(main, REGLES.fleches), ctx));
+        nettoyages.push(accordeons(main, ctx));
+        tous(main, REGLES.pied).forEach((pied) => nettoyages.push(vagueDuPied(pied, ctx)));
     } catch (erreur) {
         // Ce qui a déjà été préparé est rendu tel quel avant de signaler l'échec.
         annuler();
@@ -195,7 +230,7 @@ export function useMouvementDuSite(racine: RefObject<HTMLElement | null>) {
             // En cas d'échec, le contenu reste tel quel, sans mouvement.
             toutRetirer();
             libererTout();
-            el.querySelectorAll('[data-motion-fond], [data-motion-courbe]').forEach((n) => n.remove());
+            el.querySelectorAll('[data-motion-fond], [data-motion-courbe], [data-motion-decor]').forEach((n) => n.remove());
         }
         return toutRetirer;
     }, [racine]);

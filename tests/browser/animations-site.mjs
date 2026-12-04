@@ -7,7 +7,12 @@
  *   4. mouvement réduit ;
  *   5. sans JavaScript, et si l'animation échoue : tout le contenu est visible ;
  *   6. barre de navigation et transitions entre pages ;
- *   7. fluidité (requestAnimationFrame) à 1440 px, et à 360 px processeur ralenti.
+ *   7. fluidité (requestAnimationFrame) à 1440 px, et à 360 px processeur ralenti ;
+ *   8. hero de l'accueil : les logos occupent l'espace sous le téléphone aux bons
+ *      instants, sans toucher le texte ni sortir du cadre, et y restent alignés
+ *      en mouvement réduit ;
+ *   9. effets bleus : réseau de Nos services, anneau, jauges, boucles arrêtées
+ *      en mouvement réduit.
  *
  * Variables : BASE_URL (défaut http://127.0.0.1:8190), PLAYWRIGHT_DIR, CHROMIUM_PATH.
  * Le contenu lui-même est comparé par contenu-inchange.mjs.
@@ -347,6 +352,150 @@ for (const [largeur, ralenti] of [
         verifier(Number(defile.fps) >= seuil, `${chemin} @ ${largeur}${ralenti > 1 ? ` (processeur ×${ralenti})` : ''} : en défilant ${defile.fps} images/s, ${defile.longues} image(s) > 34 ms, pire ${defile.pire} ms`);
         await contexte.close();
     }
+}
+
+// 8. Hero de l'accueil : espace sous le téléphone.
+console.log("\n8. Hero : logos dans l'espace sous le téléphone");
+const DUREE_HERO = 16000;
+async function allerA(page, t) {
+    const courant = Number(await page.locator('[data-hero-animation]').getAttribute('data-temps'));
+    await page.clock.runFor((t - courant + DUREE_HERO) % DUREE_HERO || DUREE_HERO);
+    await attendre(page, 60);
+}
+/** Position des logos d'un groupe (0 : Mobile Money, 1 : crypto) par rapport au téléphone, au cadre et au texte. */
+const releverZone = (page, groupe) =>
+    page.evaluate((groupe) => {
+        const scene = document.querySelector('[data-hero-animation]');
+        const cadre = scene.getBoundingClientRect();
+        const ecran = scene.querySelector('[data-ecran]').getBoundingClientRect();
+        const largeurVue = document.documentElement.clientWidth;
+        const logos = [...scene.querySelectorAll('[data-plan="avant"]')].slice(groupe * 4, groupe * 4 + 4).map((el) => ({
+            nom: el.dataset.logo,
+            r: el.getBoundingClientRect(),
+            opacite: Number(getComputedStyle(el).opacity),
+        }));
+        const section = scene.closest('section');
+        const textes = [...section.querySelectorAll('h1, p, a, button, img')]
+            .filter((el) => !el.closest('figure') && !el.closest('[aria-hidden="true"]'))
+            .map((el) => ({ nom: el.tagName + ' ' + (el.textContent || el.getAttribute('alt') || '').trim().slice(0, 20), r: el.getBoundingClientRect() }));
+        const recouvre = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        return logos.map(({ nom, r, opacite }) => ({
+            nom,
+            opacite,
+            dessous: r.top >= ecran.bottom - 2,
+            dansCadre: r.left >= cadre.left - 1 && r.right <= cadre.right + 1 && r.top >= cadre.top - 1 && r.bottom <= cadre.bottom + 1,
+            dansVue: r.left >= 0 && r.right <= largeurVue,
+            surTexte: textes.filter((t) => recouvre(r, t.r) > 4).map((t) => t.nom),
+            diametre: Math.round(r.width),
+        }));
+    }, groupe);
+const libelleVisible = (page, nom) =>
+    page.evaluate((nom) => {
+        const el = document.querySelector(`[data-libelle="${nom}"]`);
+        const r = el.getBoundingClientRect();
+        const cadre = document.querySelector('[data-hero-animation]').getBoundingClientRect();
+        return Number(getComputedStyle(el).opacity) > 0.95 && r.bottom <= cadre.bottom + 1 && r.left >= 0;
+    }, nom);
+function verifierAlignes(releve, quoi, largeur) {
+    const visibles = releve.filter((l) => l.opacite > 0.9);
+    verifier(visibles.length === 4, `${largeur} px : les 4 logos ${quoi} sont visibles (${visibles.length})`);
+    verifier(releve.every((l) => l.dessous), `${largeur} px : logos ${quoi} sous l'écran du téléphone`);
+    verifier(releve.every((l) => l.dansCadre && l.dansVue), `${largeur} px : logos ${quoi} dans le cadre et dans l'écran`);
+    const touches = releve.flatMap((l) => l.surTexte.map((t) => `${l.nom} / ${t}`));
+    verifier(touches.length === 0, `${largeur} px : aucun logo ${quoi} sur le texte${touches.length ? ` (${touches.join(', ')})` : ''}`);
+    if (largeur < 768) verifier(releve.every((l) => l.diametre >= 44), `${largeur} px : pastilles d'au moins 44 px (${releve.map((l) => l.diametre).join(', ')})`);
+}
+for (const largeur of LARGEURS) {
+    const { contexte, page, erreurs } = await ouvrir(largeur);
+    await page.clock.install();
+    await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await page.clock.runFor(2500);
+    await page.waitForLoadState('networkidle');
+    const maintenant = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(maintenant + 50);
+    await page.clock.runFor(100);
+    // L'horloge simulée fige les entrées ponctuelles (animations Web) du hero : on les termine,
+    // comme elles le sont en temps réel au bout d'une seconde et demie.
+    await page.evaluate(() =>
+        document.getAnimations().forEach((a) => {
+            if (a.effect?.getTiming().iterations !== Infinity) a.finish();
+        }),
+    );
+
+    await allerA(page, 7000);
+    const orbite = await releverZone(page, 0);
+    verifier(orbite.some((l) => !l.dessous), `${largeur} px : pendant l'orbite (7 s), les logos tournent autour du téléphone`);
+    await allerA(page, 10600);
+    verifierAlignes(await releverZone(page, 0), 'Mobile Money (10,6 s)', largeur);
+    verifier(await libelleVisible(page, 'mobile-money'), `${largeur} px : libellé « Mobile Money » visible dans le cadre`);
+    await allerA(page, 14200);
+    verifierAlignes(await releverZone(page, 1), 'crypto (14,2 s)', largeur);
+    verifier(await libelleVisible(page, 'crypto'), `${largeur} px : libellé « Crypto · Bientôt » visible dans le cadre`);
+    await allerA(page, 15900);
+    const fin = [...(await releverZone(page, 0)), ...(await releverZone(page, 1))];
+    verifier(fin.every((l) => l.opacite < 0.05), `${largeur} px : tout s'est dissous avant la reprise de la boucle`);
+    verifier(erreursNouvelles(erreurs, '/').length === 0, `${largeur} px : aucune erreur de console pendant la boucle`);
+    await contexte.close();
+
+    const reduit = await ouvrir(largeur, { reducedMotion: 'reduce' });
+    await reduit.page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await attendre(reduit.page, 600);
+    verifierAlignes(await releverZone(reduit.page, 0), 'Mobile Money (mouvement réduit)', largeur);
+    await reduit.contexte.close();
+}
+
+// 9. Effets bleus.
+console.log('\n9. Effets bleus');
+for (const largeur of [1440, 390]) {
+    const { contexte, page } = await ouvrir(largeur, largeur < 768 ? { hasTouch: true, isMobile: true } : {});
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await parcourir(page);
+    const grille = page.locator('#services .grid');
+    await grille.scrollIntoViewIfNeeded();
+    await attendre(page, 2600);
+    const etat = await page.evaluate(() => ({
+        arcs: document.querySelectorAll('[data-motion-reseau] path').length,
+        particules: document.querySelectorAll('[data-motion-particule]').length,
+        halos: document.querySelectorAll('#services [data-motion-halo]').length,
+        jauges: document.querySelectorAll('[data-motion-jauge]').length,
+    }));
+    verifier(etat.arcs >= 1 && etat.particules === etat.arcs, `${largeur} px : réseau de Nos services (${etat.arcs} rangée(s) reliée(s), une particule chacune)`);
+    verifier(etat.halos === 8, `${largeur} px : halo sur les 8 pictogrammes`);
+    verifier(etat.jauges === 4, `${largeur} px : une jauge par chiffre clé`);
+    if (largeur >= 768) {
+        await page.locator('#services .grid > *').nth(2).hover();
+        await attendre(page, 500);
+        const actif = await page.evaluate(() => {
+            const carte = document.querySelector('#services .grid > [data-motion-anneau-actif]');
+            const anneau = carte?.querySelector('[data-motion-anneau]');
+            return { actif: !!carte, opacite: anneau ? Number(getComputedStyle(anneau).opacity) : 0 };
+        });
+        verifier(actif.actif && actif.opacite > 0.9, `${largeur} px : anneau en dégradé autour de la carte survolée`);
+    } else {
+        const actif = await page.evaluate(() => document.querySelectorAll('#services .grid > [data-motion-anneau-actif]').length);
+        verifier(actif === 1, `${largeur} px : anneau autour d'une seule carte, la plus centrée`);
+    }
+    // Les jauges finissent pleines (ou à la part du pourcentage).
+    await page.locator('[data-motion-compteur]').first().scrollIntoViewIfNeeded();
+    await attendre(page, 2600);
+    const barres = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-motion-jauge-barre]')].map((b) => b.getBoundingClientRect().width / b.parentElement.getBoundingClientRect().width),
+    );
+    verifier(barres.length === 4 && barres.every((p) => p > 0.98), `${largeur} px : jauges remplies (${barres.map((p) => p.toFixed(3)).join(', ')})`);
+    await contexte.close();
+}
+for (const chemin of PAGES) {
+    const { contexte, page } = await ouvrir(1440, { reducedMotion: 'reduce' });
+    await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
+    await parcourir(page);
+    const boucles = await page.evaluate(
+        () =>
+            document
+                .getAnimations()
+                .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity && !a.effect?.target?.closest?.('[data-hero-animation]')).length,
+    );
+    verifier(boucles === 0, `${chemin} : aucune boucle en mouvement réduit (${boucles})`);
+    await contexte.close();
 }
 
 await navigateur.close();

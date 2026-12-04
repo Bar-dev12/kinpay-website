@@ -3,8 +3,9 @@
  *
  * Une boucle de 16 secondes en trois temps :
  *   1. flux d'argent : des billets sortent du portefeuille et créditent le solde ;
- *   2. Mobile Money : les logos des opérateurs tournent autour du téléphone ;
- *   3. Crypto : les logos crypto prennent leur place sur la même orbite.
+ *   2. Mobile Money : les logos des opérateurs tournent autour du téléphone,
+ *      puis descendent s'aligner dans l'espace libre sous le téléphone ;
+ *   3. Crypto : les logos crypto font de même et prennent leur place.
  *
  * Les durées sont en millisecondes. Les positions de la scène sont exprimées
  * en pixels de la photo d'origine (public/images/hero/phone-mockup.png,
@@ -28,6 +29,8 @@ export type Moyen = {
     logo: string | null;
     /** Marge intérieure du logo dans sa pastille (fraction du diamètre). */
     marge?: number;
+    /** Découpage du nom sur deux lignes, pour les emplacements sans logo. */
+    lignes?: string[];
 };
 
 export type Operation = {
@@ -90,24 +93,53 @@ export const HERO_ANIMATION = {
         inclinaison: -10,
         /** Diamètre des pastilles. */
         diametre: 190,
-        /** Version compacte (petits écrans) : orbite resserrée, pastilles agrandies. */
-        compact: { rayonX: 520, rayonY: 140, diametre: 230 },
+        /** Version compacte (petits écrans) : orbite resserrée, pastilles de 48 px à l'écran. */
+        compact: { rayonX: 380, rayonY: 130, pastille: 48 },
         /** Vitesse de croisière, en tours par seconde. */
         vitesse: 1 / 7,
         /** Durée des phases d'accélération et de décélération. */
         rampe: 1_200,
     },
 
+    /**
+     * Espace libre sous le téléphone : les logos y descendent depuis l'orbite
+     * et s'y alignent en arc léger, sous le libellé du groupe.
+     */
+    zone: {
+        /** Diamètre des pastilles alignées (px) : 46 au moins (44 exigés, avec une marge), 56 au plus. */
+        pastille: { min: 46, max: 56, part: 0.125 },
+        /** Bas du téléphone (pixels de la photo) et marge au-dessus des pastilles (px). */
+        basTelephone: 1_225,
+        marge: 6,
+        /** Écart entre les pastilles, en fraction du diamètre. */
+        ecart: 0.22,
+        /** Hauteur réservée au libellé (px), petit écran et grand écran. */
+        libelle: { compact: 26, large: 30 },
+        /** Courbure de la rangée quand elle tient en largeur (fraction du diamètre). */
+        arc: 0.08,
+        /** Flottement individuel (fraction du diamètre) et sa période. */
+        flottement: 0.05,
+        periode: 1_900,
+        /** Décalage entre deux logos qui descendent. */
+        cascade: 90,
+        /** Reflet qui traverse les pastilles alignées. */
+        reflet: { duree: 750, cascade: 120 },
+    },
+
     mobileMoney: {
         libelle: 'Mobile Money',
         debut: 5_000,
         entree: 900,
-        sortie: { debut: 10_500, fin: 11_300 },
+        /** Descente de l'orbite vers l'espace sous le téléphone. */
+        descente: { debut: 8_700, fin: 9_700 },
+        reflet: 10_100,
+        /** Départ de l'espace, remplacés par les logos crypto. */
+        sortie: { debut: 12_300, fin: 12_800 },
         moyens: [
             { nom: 'M-Pesa', logo: '/images/paiements/m-pesa.png', marge: 0.2 },
             { nom: 'Airtel Money', logo: null },
             { nom: 'Orange Money', logo: '/images/paiements/orange-money.svg', marge: 0.26 },
-            { nom: 'Afrimoney', logo: null },
+            { nom: 'Afrimoney', logo: null, lignes: ['Afri', 'money'] },
         ] satisfies Moyen[] as Moyen[],
     },
 
@@ -116,6 +148,9 @@ export const HERO_ANIMATION = {
         mention: 'Bientôt',
         debut: 10_600,
         entree: 900,
+        descente: { debut: 12_450, fin: 13_450 },
+        reflet: 13_900,
+        /** Dissolution avant la boucle suivante. */
         sortie: { debut: 15_000, fin: 15_800 },
         moyens: [
             { nom: 'Bitcoin', logo: '/images/paiements/bitcoin.svg', marge: 0.16 },

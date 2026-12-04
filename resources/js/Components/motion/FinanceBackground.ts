@@ -1,6 +1,12 @@
 /**
- * Fond financier : fines courbes de flux qui dérivent lentement, points de
- * données qui s'allument, grille de graphique très légère en parallaxe.
+ * Fond financier : courbes de flux qui dérivent lentement, points de données
+ * qui s'allument, grille de graphique légère en parallaxe, et une pointe
+ * lumineuse qui court sur la première courbe.
+ *
+ * Sur les bandes bleues (ton « sombre »), s'ajoutent un dégradé bleu qui
+ * glisse (calque déplacé en transform, jamais recalculé) et des vagues en
+ * parallaxe. Ces calques foncent le bleu plus qu'ils ne l'éclaircissent :
+ * le contraste du texte blanc est préservé.
  *
  * Le calque est décoratif (aria-hidden), posé sous le contenu du conteneur.
  * Seuls transform et opacity sont animés. Les boucles s'arrêtent hors de
@@ -51,6 +57,86 @@ function bande(ondes: Onde[], opacites: number[]): { bande: HTMLDivElement; svg:
     return { bande: div, svg };
 }
 
+/** Vagues pleines, périodiques, pour le bas des bandes bleues et le haut du pied de page. */
+const VAGUES: Onde[] = [
+    { base: 150, amplitudes: [34, 12, 6], phases: [0.9, 2.4, 0.3] },
+    { base: 185, amplitudes: [26, 16, 5], phases: [3.1, 0.8, 1.7] },
+];
+
+/**
+ * Calque de vagues : deux surfaces bleu profond et une crête bleu vif, qui
+ * dérivent latéralement et glissent en parallaxe au défilement.
+ */
+export function creerVagues(ctx: Contexte, cote: 'haut' | 'bas'): { calque: HTMLDivElement; animations: Animation[]; parallaxe: (p: number) => void } {
+    const { fond, vague } = MOTION;
+    const calque = document.createElement('div');
+    calque.setAttribute('data-motion-vagues', cote);
+    calque.setAttribute('data-motion-decor', '');
+    calque.setAttribute('aria-hidden', 'true');
+    const flux = document.createElement('div');
+    flux.setAttribute('data-motion-fond-flux', '');
+    const dessin = document.createElementNS(SVG, 'svg');
+    dessin.setAttribute('viewBox', `0 0 ${PERIODE * 2} 260`);
+    dessin.setAttribute('preserveAspectRatio', 'none');
+    VAGUES.forEach((onde, i) => {
+        let d = '';
+        for (let x = 0; x <= PERIODE * 2; x += 25) d += `${x ? 'L' : 'M'}${x} ${hauteurOnde(onde, x).toFixed(1)}`;
+        const surface = document.createElementNS(SVG, 'path');
+        surface.setAttribute('d', `${d} L${PERIODE * 2} 260 L0 260 Z`);
+        surface.setAttribute('data-motion-vague', String(i));
+        dessin.appendChild(surface);
+        if (i === 0) {
+            const crete = document.createElementNS(SVG, 'path');
+            crete.setAttribute('d', d);
+            crete.setAttribute('data-motion-crete', '');
+            dessin.appendChild(crete);
+        }
+    });
+    flux.appendChild(dessin);
+    calque.appendChild(flux);
+    const animations = ctx.reduit
+        ? []
+        : [
+              flux.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-50%, 0, 0)' }], {
+                  duration: cote === 'haut' ? vague.derive : fond.vagues,
+                  iterations: Infinity,
+                  easing: 'linear',
+              }),
+          ];
+    const amplitude = (ctx.mobile ? 0.5 : 1) * vague.parallaxe;
+    const parallaxe = (p: number) => {
+        if (ctx.reduit) return;
+        calque.style.transform = `translate3d(0, ${((0.5 - p) * amplitude).toFixed(1)}px, 0)`;
+    };
+    return { calque, animations, parallaxe };
+}
+
+/**
+ * Images clés de la pointe lumineuse : elle traverse l'écran de gauche à
+ * droite sur la courbe telle qu'elle est affichée, alors que la courbe dérive.
+ * Une animation couvre un cycle complet de dérive, pour rester synchronisée.
+ */
+function imagesPointe(largeur: number, hauteur: number, derive: number, traversee: number): Keyframe[] {
+    const passages = Math.max(1, Math.round(derive / traversee));
+    const pas = 24;
+    const images: Keyframe[] = [];
+    for (let k = 0; k < passages; k++) {
+        for (let i = 0; i <= pas; i++) {
+            const t = (k + i / pas) / passages;
+            const xEcran = (i / pas) * PERIODE;
+            const decalage = t * PERIODE;
+            const y = hauteurOnde(ONDES[0], xEcran + decalage);
+            const opacite = i === 0 || i === pas ? 0 : Math.min(1, Math.sin((Math.PI * i) / pas) * 1.6);
+            images.push({
+                offset: Math.min(1, t),
+                transform: `translate3d(${((xEcran / PERIODE) * largeur).toFixed(1)}px, ${((y / HAUTEUR) * hauteur).toFixed(1)}px, 0)`,
+                opacity: opacite,
+            });
+        }
+    }
+    return images;
+}
+
 export function poserFond(conteneur: HTMLElement, ctx: Contexte, ton: 'clair' | 'sombre', discret = false): Nettoyage {
     const { fond, courbes } = MOTION;
 
@@ -98,11 +184,54 @@ export function poserFond(conteneur: HTMLElement, ctx: Contexte, ton: 'clair' | 
         }
     }
 
+    // Bandes bleues : dégradé qui glisse et vagues.
+    let degrade: HTMLDivElement | null = null;
+    let vagues: ReturnType<typeof creerVagues> | null = null;
+    if (ton === 'sombre') {
+        degrade = document.createElement('div');
+        degrade.setAttribute('data-motion-fond-degrade', '');
+        calque.prepend(degrade);
+        vagues = creerVagues(ctx, 'bas');
+        calque.appendChild(vagues.calque);
+    }
+
+    // Pointe lumineuse sur la première courbe (sauf sur le hero de l'accueil, où la scène prime).
+    let pointe: HTMLSpanElement | null = null;
+    if (!discret) {
+        pointe = document.createElement('span');
+        pointe.setAttribute('data-motion-fond-pointe', '');
+        calque.appendChild(pointe);
+    }
+
     conteneur.appendChild(calque);
 
     const animations: Animation[] = [];
     const nettoyages: Nettoyage[] = [];
     if (!ctx.reduit) {
+        if (degrade) {
+            animations.push(
+                degrade.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-50%, 0, 0)' }], {
+                    duration: fond.bande,
+                    iterations: Infinity,
+                    easing: 'linear',
+                }),
+            );
+        }
+        if (vagues) animations.push(...vagues.animations);
+        if (pointe) {
+            const course = pointe.animate(imagesPointe(calque.offsetWidth, calque.offsetHeight, fond.derive, fond.pointe), {
+                duration: fond.derive,
+                iterations: Infinity,
+                easing: 'linear',
+            });
+            animations.push(course);
+            const redimensionner = () =>
+                (course.effect as KeyframeEffect | null)?.setKeyframes(
+                    imagesPointe(calque.offsetWidth, calque.offsetHeight, fond.derive, fond.pointe),
+                );
+            window.addEventListener('resize', redimensionner);
+            nettoyages.push(() => window.removeEventListener('resize', redimensionner));
+        }
         animations.push(
             principale.bande.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-50%, 0, 0)' }], {
                 duration: fond.derive,
@@ -145,6 +274,7 @@ export function poserFond(conteneur: HTMLElement, ctx: Contexte, ton: 'clair' | 
                 if (rect.bottom < 0 || rect.top > vue) return;
                 const progression = borner((vue - rect.top) / (vue + rect.height), 0, 1);
                 grille.style.transform = `translate3d(0, ${((progression - 0.5) * amplitude).toFixed(1)}px, 0)`;
+                vagues?.parallaxe(progression);
             }),
         );
     }

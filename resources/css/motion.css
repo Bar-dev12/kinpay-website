@@ -4,6 +4,50 @@
  * la page reste telle quelle.
  */
 
+/*
+ * Palette des effets : bleus vifs, sans gris (mêmes valeurs que BLEUS dans
+ * resources/js/config/motion.ts). Les dégradés sont peints une fois sur un
+ * calque que l'on déplace en transform ; ils ne sont jamais recalculés.
+ */
+[data-motion] {
+    --motion-marque: #0646d8;
+    --motion-electrique: #1d6bff;
+    --motion-clair: #3d8bff;
+    --motion-cyan: #19b5fe;
+    --motion-profond: #0a2a8f;
+    --motion-degrade-anneau: conic-gradient(
+        from 0deg,
+        var(--motion-marque),
+        var(--motion-electrique),
+        var(--motion-cyan),
+        var(--motion-clair),
+        var(--motion-marque) 55%,
+        var(--motion-profond) 75%,
+        var(--motion-marque)
+    );
+    /* Périodique : la seconde moitié reprend la première, le glissement boucle sans raccord. */
+    --motion-degrade-bande: linear-gradient(
+        90deg,
+        var(--motion-marque),
+        var(--motion-electrique) 12.5%,
+        var(--motion-profond) 25%,
+        var(--motion-electrique) 37.5%,
+        var(--motion-marque) 50%,
+        var(--motion-electrique) 62.5%,
+        var(--motion-profond) 75%,
+        var(--motion-electrique) 87.5%,
+        var(--motion-marque)
+    );
+    --motion-degrade-trait: linear-gradient(90deg, var(--motion-marque), var(--motion-electrique) 60%, var(--motion-cyan));
+    --motion-degrade-halo: radial-gradient(
+        circle,
+        rgb(29 107 255 / 0.55),
+        rgb(25 181 254 / 0.25) 45%,
+        rgb(29 107 255 / 0) 70%
+    );
+    --motion-lueur: 0 0 0 1px rgb(255 255 255 / 0.9), 0 0 10px 2px rgb(29 107 255 / 0.85), 0 0 22px 6px rgb(25 181 254 / 0.45);
+}
+
 /* Barre de navigation : collante, effacée à la lecture, verre dépoli après quelques pixels. */
 [data-motion] [data-motion-barre] {
     position: sticky;
@@ -60,16 +104,16 @@
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
-    --motion-trait: rgb(6 70 216 / 0.2);
-    --motion-grille: rgb(6 70 216 / 0.055);
-    --motion-point: rgb(6 70 216 / 0.65);
-    --motion-halo: rgb(6 70 216 / 0.12);
+    --motion-trait: rgb(29 107 255 / 0.32);
+    --motion-grille: rgb(6 70 216 / 0.06);
+    --motion-point: var(--motion-electrique);
+    --motion-halo: rgb(25 181 254 / 0.22);
 }
 [data-motion-fond='sombre'] {
-    --motion-trait: rgb(255 255 255 / 0.22);
-    --motion-grille: rgb(255 255 255 / 0.06);
-    --motion-point: rgb(255 255 255 / 0.85);
-    --motion-halo: rgb(255 255 255 / 0.14);
+    --motion-trait: rgb(255 255 255 / 0.3);
+    --motion-grille: rgb(255 255 255 / 0.07);
+    --motion-point: #fff;
+    --motion-halo: rgb(25 181 254 / 0.4);
 }
 [data-motion-fond][data-motion-discret] {
     opacity: 0.6;
@@ -100,24 +144,101 @@
     height: 100%;
     overflow: visible;
 }
-[data-motion-fond-flux] path {
+[data-motion-fond] [data-motion-fond-flux] path {
     fill: none;
     stroke: var(--motion-trait);
-    stroke-width: 1.25;
+    stroke-width: 1.5;
     vector-effect: non-scaling-stroke;
 }
 [data-motion-fond-point] {
     position: absolute;
-    width: 6px;
-    height: 6px;
-    margin: -3px 0 0 -3px;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
     border-radius: 9999px;
     background: var(--motion-point);
-    box-shadow: 0 0 0 4px var(--motion-halo);
+    box-shadow:
+        0 0 0 4px var(--motion-halo),
+        0 0 14px 3px var(--motion-halo);
     opacity: 0;
 }
+/* Pointe lumineuse qui court sur la première courbe. */
+[data-motion-fond-pointe] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: var(--motion-lueur);
+    opacity: 0;
+    will-change: transform, opacity;
+}
+/* Bandes bleues : dégradé qui glisse (calque deux fois plus large, déplacé de moitié). */
+[data-motion-fond-degrade] {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    /* Le bleu profond domine : le fond fonce plus qu'il ne s'éclaircit. */
+    background: linear-gradient(
+        90deg,
+        rgb(10 42 143 / 0.55),
+        rgb(29 107 255 / 0.3) 12.5%,
+        rgb(6 70 216 / 0) 25%,
+        rgb(10 42 143 / 0.5) 37.5%,
+        rgb(10 42 143 / 0.55) 50%,
+        rgb(29 107 255 / 0.3) 62.5%,
+        rgb(6 70 216 / 0) 75%,
+        rgb(10 42 143 / 0.5) 87.5%,
+        rgb(10 42 143 / 0.55)
+    );
+    will-change: transform;
+}
+/* Vagues : surfaces bleu profond (elles foncent le fond) et crête bleu vif. */
+[data-motion-vagues] {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -12px;
+    height: 46%;
+    overflow: hidden;
+    pointer-events: none;
+    will-change: transform;
+}
+[data-motion-vagues='haut'] {
+    top: -14px;
+    bottom: auto;
+    height: 96px;
+    z-index: 0;
+}
+[data-motion-vagues='haut'] svg {
+    transform: scaleY(-1);
+}
+[data-motion-vagues] svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+[data-motion-vagues] [data-motion-vague='0'] {
+    fill: rgb(10 42 143 / 0.45);
+}
+[data-motion-vagues] [data-motion-vague='1'] {
+    fill: rgb(10 42 143 / 0.38);
+}
+[data-motion-vagues] [data-motion-crete] {
+    fill: none;
+    stroke: var(--motion-cyan);
+    stroke-opacity: 0.55;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+}
 [data-motion='reduit'] [data-motion-fond-point] {
-    opacity: 0.4;
+    opacity: 0.5;
 }
 
 /* Cartes : reflet de verre et bordure lumineuse sous la souris. */
@@ -138,14 +259,15 @@
     [data-motion='actif'] [data-motion-carte]::before {
         background:
             linear-gradient(135deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 45%),
-            radial-gradient(420px circle at var(--motion-x, 50%) var(--motion-y, 0%), rgb(10 84 255 / 0.07), transparent 55%);
+            radial-gradient(420px circle at var(--motion-x, 50%) var(--motion-y, 0%), rgb(29 107 255 / 0.1), transparent 55%);
     }
     [data-motion='actif'] [data-motion-carte]::after {
-        padding: 1px;
+        padding: 1.5px;
         background: radial-gradient(
-            240px circle at var(--motion-x, 50%) var(--motion-y, 0%),
-            rgb(10 84 255 / 0.6),
-            rgb(10 84 255 / 0) 70%
+            260px circle at var(--motion-x, 50%) var(--motion-y, 0%),
+            rgb(25 181 254 / 0.95),
+            rgb(29 107 255 / 0.7) 35%,
+            rgb(29 107 255 / 0) 72%
         );
         -webkit-mask:
             linear-gradient(#000 0 0) content-box,
@@ -157,6 +279,17 @@
     [data-motion='actif'] [data-motion-carte]:hover::after {
         opacity: 1;
     }
+    /* Lueur bleue autour de la carte survolée. */
+    [data-motion='actif'] [data-motion-carte] {
+        transition-property: transform, box-shadow, border-color, background-color, color;
+        transition-duration: 300ms;
+    }
+    [data-motion='actif'] [data-motion-carte]:hover {
+        box-shadow:
+            0 0 0 1px rgb(29 107 255 / 0.25),
+            0 18px 40px -18px rgb(29 107 255 / 0.55),
+            0 0 28px -8px rgb(25 181 254 / 0.45);
+    }
 }
 
 /* Boutons : balayage de lumière au survol, retour discret au toucher. */
@@ -165,7 +298,8 @@
     overflow: hidden;
     isolation: isolate;
 }
-[data-motion='actif'] [data-motion-bouton]::after {
+[data-motion='actif'] [data-motion-bouton='']::after,
+[data-motion='actif'] [data-motion-bouton-fond]::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -173,14 +307,58 @@
     background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.3) 50%, transparent 70%);
     transform: translate3d(-120%, 0, 0);
 }
-[data-motion='actif'] [data-motion-bouton='clair']::after {
-    background: linear-gradient(110deg, transparent 30%, rgb(6 70 216 / 0.12) 50%, transparent 70%);
+[data-motion='actif'] [data-motion-bouton='']::after {
+    background: linear-gradient(110deg, transparent 28%, rgb(29 107 255 / 0.55) 46%, rgb(25 181 254 / 0.45) 54%, transparent 72%);
+}
+[data-motion='actif'] [data-motion-bouton='clair'] [data-motion-bouton-fond]::after {
+    background: linear-gradient(110deg, transparent 30%, rgb(29 107 255 / 0.16) 50%, transparent 70%);
+}
+/* Boutons principaux : le bouton n'est plus rogné, ses calques le sont. */
+[data-motion] [data-motion-bouton='principal'],
+[data-motion] [data-motion-bouton='clair'] {
+    overflow: visible;
+}
+[data-motion-bouton-fond],
+[data-motion-bouton-halo] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+}
+[data-motion-bouton-fond] {
+    overflow: hidden;
+}
+[data-motion-bouton-fond] > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 400%;
+    background: var(--motion-degrade-bande);
+    will-change: transform;
+}
+[data-motion-bouton='clair'] [data-motion-bouton-fond] > span {
+    background: linear-gradient(90deg, #fff, #e3edff 12.5%, #fff 25%, #eaf6ff 37.5%, #fff 50%, #e3edff 62.5%, #fff 75%, #eaf6ff 87.5%, #fff);
+}
+[data-motion-bouton-halo] {
+    box-shadow:
+        0 0 0 1px rgb(61 139 255 / 0.5),
+        0 6px 20px -2px rgb(29 107 255 / 0.75),
+        0 0 26px 2px rgb(25 181 254 / 0.35);
+    opacity: 0;
+}
+[data-motion-bouton='clair'] [data-motion-bouton-halo] {
+    box-shadow:
+        0 0 0 1px rgb(255 255 255 / 0.6),
+        0 0 24px 4px rgb(25 181 254 / 0.55);
 }
 [data-motion='actif'] [data-motion-fleche] svg.lucide-arrow-right {
     transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 @media (hover: hover) and (pointer: fine) {
-    [data-motion='actif'] [data-motion-bouton]:hover::after {
+    [data-motion='actif'] [data-motion-bouton]:hover::after,
+    [data-motion='actif'] [data-motion-bouton]:hover [data-motion-bouton-fond]::after {
         transform: translate3d(120%, 0, 0);
         transition: transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -188,13 +366,215 @@
         transform: translate3d(4px, 0, 0);
     }
 }
-@media (hover: none) {
-    [data-motion='actif'] [data-motion-bouton],
-    [data-motion='actif'] [data-motion-fleche] {
-        transition: transform 120ms ease;
-    }
-    [data-motion='actif'] [data-motion-bouton]:active,
-    [data-motion='actif'] [data-motion-fleche]:active {
-        transform: scale(0.97);
-    }
+/* Retour tactile marqué : enfoncement rapide, relâchement plus lent. */
+[data-motion='actif'] [data-motion-bouton],
+[data-motion='actif'] [data-motion-fleche] {
+    transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-motion='actif'] [data-motion-bouton]:active,
+[data-motion='actif'] [data-motion-fleche]:active {
+    transform: scale(0.94);
+    transition-duration: 90ms;
+}
+
+/* Anneau en dégradé qui tourne autour d'une carte (Nos services) ou en fait le tour à son entrée. */
+[data-motion-anneau] {
+    position: absolute;
+    inset: -1px;
+    z-index: 2;
+    padding: 2px;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 400ms ease;
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+}
+[data-motion-anneau] > span {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    background: var(--motion-degrade-anneau);
+    will-change: transform;
+}
+[data-motion-anneau-actif] > [data-motion-anneau] {
+    opacity: 1;
+}
+[data-motion-anneau='lisere'] {
+    transition: none;
+}
+
+/* Halo bleu vif : derrière le pictogramme (Nos services), en anneau autour d'une icône tracée. */
+[data-motion-halo] {
+    position: absolute;
+    inset: -9px;
+    z-index: -1;
+    border-radius: 9999px;
+    background: var(--motion-degrade-halo);
+    pointer-events: none;
+    opacity: 0;
+}
+[data-motion-halo='icone'] {
+    inset: -2px;
+    z-index: auto;
+    border-radius: inherit;
+    background: none;
+    border: 2px solid rgb(29 107 255 / 0.7);
+    box-shadow: 0 0 16px 2px rgb(25 181 254 / 0.45);
+}
+[data-motion='reduit'] [data-motion-halo]:not([data-motion-halo='icone']) {
+    opacity: 0.6;
+}
+
+/* Réseau de Nos services. */
+[data-motion-reseau] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+[data-motion-reseau] path {
+    fill: none;
+    stroke: url(#motion-reseau-trait);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-opacity: 0.8;
+}
+[data-motion-reseau] circle {
+    fill: #fff;
+    stroke: var(--motion-electrique);
+    stroke-width: 1.5;
+}
+[data-motion-particule] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: var(--motion-lueur);
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform;
+}
+
+/* Jauges des chiffres clés. */
+[data-motion-jauge] {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 5px;
+    height: 3px;
+    border-radius: 9999px;
+    background: rgb(29 107 255 / 0.1);
+    pointer-events: none;
+}
+[data-motion-jauge-barre] {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--motion-degrade-trait);
+    transform-origin: left center;
+}
+[data-motion-jauge-pointe],
+[data-motion-jauge-eclat] {
+    position: absolute;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+}
+[data-motion-jauge-pointe] {
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: var(--motion-lueur);
+    opacity: 0;
+}
+[data-motion-jauge-eclat] > i {
+    position: absolute;
+    inset: 2px;
+    border-radius: 9999px;
+    background: var(--motion-cyan);
+    box-shadow: 0 0 6px 1px rgb(29 107 255 / 0.8);
+    opacity: 0;
+}
+[data-motion='reduit'] [data-motion-jauge-pointe] {
+    opacity: 0.55;
+}
+
+/* Titres : fenêtre de lumière qui glisse sur le mot clé bleu (copie en bleu vif). */
+[data-motion-balayage] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
+    will-change: transform;
+}
+[data-motion-balayage] > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    color: #2f80ff;
+    text-shadow: 0 0 18px rgb(25 181 254 / 0.55);
+    will-change: transform;
+}
+
+/* Trait sous les titres de section, avec sa pointe. */
+[data-motion-souligne] {
+    position: absolute;
+    bottom: -9px;
+    height: 3px;
+    pointer-events: none;
+}
+[data-motion-souligne] > span:first-child {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: var(--motion-degrade-trait);
+    transform-origin: left center;
+}
+[data-motion-souligne='clair'] > span:first-child {
+    background: linear-gradient(90deg, #fff, var(--motion-cyan));
+}
+[data-motion-souligne] > span:last-child {
+    position: absolute;
+    right: -4px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: var(--motion-lueur);
+    opacity: 0;
+}
+
+/* Pointe lumineuse des séparateurs. */
+[data-motion-pointe] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: var(--motion-lueur);
+    opacity: 0;
+    pointer-events: none;
 }

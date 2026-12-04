@@ -292,9 +292,9 @@ export default function Home() {
                             </div>
 
                             {/* Bloc droite */}
-                            <div className="w-[60%] flex justify-center md:w-1/2 mt-4 md:mt-0">
+                            <div className="w-[60%] flex justify-center md:w-1/2 mt-4 md:mt-0 md:self-stretch">
 
-                                <HeroAnimation className="h-60 w-60 shrink-0 md:aspect-square md:h-auto md:w-112.5 md:max-w-full md:shrink" />
+                                <HeroAnimation className="h-75 w-60 shrink-0 md:aspect-square md:h-auto md:min-h-full md:w-112.5 md:max-w-full md:shrink" />
 
                             </div>
 
