@@ -1,124 +1,225 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, Pause, Play } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Banknote, Check, Eye, Pause, Play, QrCode } from 'lucide-react';
 import { COMPANY } from '@/config/company';
-import { HERO_ANIMATION, formaterMontant, soldeFinal, type Billet } from '@/config/hero-animation';
+import { HERO_ANIMATION, formaterMontant, soldeFinal, type Billet, type Moyen } from '@/config/hero-animation';
 
 /**
- * Animation du hero (ordinateur), superposée à la photo phone-mockup.png.
+ * Animation du hero de l'accueil.
+ *
+ * La photo d'origine a été séparée en calques (téléphone, portefeuille, ombre).
+ * Une seule horloge (requestAnimationFrame) pilote toute la scène : à chaque image,
+ * la position de chaque élément est calculée à partir du temps de la boucle,
+ * ce qui garde tout synchronisé et permet une reprise exacte après une pause.
+ * Seules les propriétés transform et opacity sont modifiées.
  *
  * Ordre des calques, du fond vers l'avant :
- * photo → billets → portefeuille (copie découpée de la photo) →
- * téléphone (copie découpée) → effets à l'écran (entrée, lueur, solde).
- * Les copies découpées masquent les billets : ils sortent de derrière la
- * liasse du portefeuille et passent derrière le bord du téléphone.
- * Seules les propriétés transform et opacity sont animées.
+ * ombre → billets → portefeuille → logos à l'arrière → téléphone (écran
+ * redessiné, reflet) → logos à l'avant.
  */
 
-const IMAGE = '/images/hero/phone-mockup.png';
-const TAILLE = 1254; // dimensions de l'image, en pixels
-const COURBE = 'cubic-bezier(0.45, 0, 0.25, 1)';
-const L = HERO_ANIMATION.dureeBoucle;
-const P = HERO_ANIMATION.phases;
+const CFG = HERO_ANIMATION;
+const L = CFG.dureeBoucle;
+const SCENE = 1000; // côté de la scène, en unités de scène
+const COMPO = { x: 170, y: 40, echelle: 0.62 }; // placement de la photo dans la scène
+const IMAGES = {
+    telephone: { src: '/images/hero/scene/telephone.webp', x: 0, y: 0, l: 810, h: 1236 },
+    portefeuille: { src: '/images/hero/scene/portefeuille.webp', x: 536, y: 244, l: 700, h: 958 },
+    ombre: { src: '/images/hero/scene/ombre.webp', x: 70, y: 1098, l: 1100, h: 275 },
+};
+const CENTRE_TELEPHONE = { x: 400, y: 615 };
+const CENTRE_PORTEFEUILLE = { x: 886, y: 723 };
 
-/** Silhouette du téléphone dans l'image (relevée sur les pixels). */
+/** Silhouette extérieure du téléphone (pixels de la photo). */
 const CONTOUR_TELEPHONE = [
     [280, 32], [300, 16], [320, 6], [340, 2], [380, 3], [420, 6], [500, 13], [600, 21], [700, 29],
     [740, 37], [760, 49], [775, 60], [793, 80], [801, 100], [804, 120], [803, 140], [799, 160],
-    [791, 200], [782, 240], [773, 280], [764, 320], [760, 340], [751, 380], [747, 400], [738, 440],
-    [729, 480], [723, 560], [711, 680], [674, 860], [600, 1000], [588, 1060], [578, 1100], [560, 1160],
-    [549, 1180], [533, 1200], [503, 1220], [480, 1226], [460, 1227], [400, 1217], [300, 1195],
-    [200, 1172], [100, 1150], [60, 1131], [40, 1116], [20, 1089], [14, 1050], [23, 1000], [33, 960],
-    [49, 900], [75, 800], [100, 700], [126, 600], [152, 500], [176, 400], [201, 300], [226, 200],
-    [250, 100], [256, 80], [263, 60], [274, 40], [293, 20],
+    [791, 200], [782, 240], [773, 280], [764, 320], [745, 400], [722, 500], [698, 600], [675, 700],
+    [652, 800], [628, 900], [605, 1000], [588, 1060], [578, 1100], [560, 1160], [549, 1180],
+    [533, 1200], [503, 1220], [480, 1226], [460, 1227], [400, 1217], [300, 1195], [200, 1172],
+    [100, 1150], [60, 1131], [40, 1116], [20, 1089], [14, 1050], [23, 1000], [33, 960], [49, 900],
+    [75, 800], [100, 700], [126, 600], [152, 500], [176, 400], [201, 300], [226, 200], [250, 100],
+    [256, 80], [263, 60], [274, 40], [293, 20],
 ];
+/** Vitre : la silhouette resserrée de quelques pixels (le cadre métallique est exclu). */
+const VITRE = `polygon(${CONTOUR_TELEPHONE.map(([x, y]) => {
+    const dx = CENTRE_TELEPHONE.x - x;
+    const dy = CENTRE_TELEPHONE.y - y;
+    const d = Math.hypot(dx, dy) || 1;
+    return `${(x + (dx / d) * 14).toFixed(1)}px ${(y + (dy / d) * 14).toFixed(1)}px`;
+}).join(', ')})`;
 
-/** Avant de la liasse et du portefeuille, sous le bord supérieur du billet visible. */
-const CONTOUR_PORTEFEUILLE = [
-    [700, 250], [800, 253], [900, 292], [1000, 336], [1100, 381], [1180, 416], [1200, 460],
-    [1222, 555], [1240, 600], [1240, 1180], [700, 1180],
-];
-
-const polygone = (points: number[][]) => `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(', ')})`;
-
-/** Carte du solde posée dans le plan de l'écran (coin, largeur, hauteur, inclinaison). */
-const CARTE = { x: 220, y: 297, largeur: 486, hauteur: 130, penteX: 30, penteY: -17 };
-const POINT_ENTREE = { x: 712, y: 250 };
-const CENTRE_CARTE = {
-    x: CARTE.x + CARTE.largeur / 2 + CARTE.penteY / 2,
-    y: CARTE.y + CARTE.hauteur / 2 + CARTE.penteX / 2,
+/**
+ * Zone de contenu de l'écran, entre l'en-tête bleu et la barre de navigation
+ * de la photo (coins relevés sur les pixels). Elle est entièrement redessinée.
+ */
+const ECRAN = {
+    largeur: 390,
+    hauteur: 660,
+    coins: [
+        [245.8, 209],
+        [725.1, 261.8],
+        [534, 1083.8],
+        [45.3, 992.4],
+    ],
 };
 
-const dimensions = (b: Billet) => (b.type === 'piece' ? { l: 64, h: 64 } : { l: 170, h: 86 });
+/** Transformation projective du rectangle de l'écran vers ses quatre coins dans la photo. */
+const PROJECTION = (() => {
+    const [p0, p1, p2, p3] = ECRAN.coins;
+    const sx = p0[0] - p1[0] + p2[0] - p3[0];
+    const sy = p0[1] - p1[1] + p2[1] - p3[1];
+    const dx1 = p1[0] - p2[0];
+    const dx2 = p3[0] - p2[0];
+    const dy1 = p1[1] - p2[1];
+    const dy2 = p3[1] - p2[1];
+    const den = dx1 * dy2 - dx2 * dy1;
+    const g = (sx * dy2 - dx2 * sy) / den;
+    const h = (dx1 * sy - sx * dy1) / den;
+    const a = p1[0] - p0[0] + g * p1[0];
+    const b = p3[0] - p0[0] + h * p3[0];
+    const d = p1[1] - p0[1] + g * p1[1];
+    const e = p3[1] - p0[1] + h * p3[1];
+    const W = ECRAN.largeur;
+    const H = ECRAN.hauteur;
+    return {
+        matrice: `matrix3d(${[a / W, d / W, 0, g / W, b / H, e / H, 0, h / H, 0, 0, 1, 0, p0[0], p0[1], 0, 1].join(',')})`,
+        projeter(u: number, v: number) {
+            const U = u / W;
+            const V = v / H;
+            const w = g * U + h * V + 1;
+            return { x: (a * U + b * V + p0[0]) / w, y: (d * U + e * V + p0[1]) / w };
+        },
+    };
+})();
 
-function place(b: Billet, x: number, y: number, rotation = 0, echelle = 1, echelleX = 1): string {
-    const { l, h } = dimensions(b);
-    return `translate(${x - l / 2}px, ${y - h / 2}px) rotate(${rotation}deg) scale(${echelle * echelleX}, ${echelle})`;
+const POINT_ENTREE = PROJECTION.projeter(372, 16);
+const CIBLE_SOLDE = PROJECTION.projeter(120, 112);
+const HAUTEUR_LIGNE = 54;
+const NOUVELLES = CFG.operations.filter((o) => o.apparition !== null).length;
+
+// ---------- outils de calcul ----------
+
+const borne = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = (u: number) => {
+    const x = borne(u);
+    return x * x * (3 - 2 * x);
+};
+const entreeSortie = (u: number) => {
+    const x = borne(u);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+const fenetre = (t: number, debut: number, fin: number) => lisse((t - debut) / (fin - debut));
+const onde = (t: number, periode: number, phase = 0) => Math.sin((2 * Math.PI * t) / periode + phase);
+const n2 = (v: number) => Math.round(v * 100) / 100;
+
+type Cle = { t: number; x: number; y: number; r?: number; s?: number; sx?: number; o?: number; lisse?: boolean };
+
+function interpoler(cles: Cle[], t: number) {
+    let i = 0;
+    while (i < cles.length - 2 && t >= cles[i + 1].t) i++;
+    const a = cles[i];
+    const b = cles[i + 1];
+    let u = b.t === a.t ? 1 : borne((t - a.t) / (b.t - a.t));
+    if (a.lisse) u = entreeSortie(u);
+    const m = (p: number | undefined, q: number | undefined, def: number) => (p ?? def) + ((q ?? def) - (p ?? def)) * u;
+    return { x: m(a.x, b.x, 0), y: m(a.y, b.y, 0), r: m(a.r, b.r, 0), s: m(a.s, b.s, 1), sx: m(a.sx, b.sx, 1), o: m(a.o, b.o, 1) };
 }
 
-/** Fin de la traversée : le billet est passé derrière le bord du téléphone. */
-const finTraversee = (b: Billet) => b.depart + P.montee + P.traversee;
-/** Instant où le montant est crédité (milieu de l'entrée dans l'écran). */
-const instantCredit = (b: Billet) => finTraversee(b) + P.entree * 0.6;
+const dimensions = (b: Billet) => (b.type === 'piece' ? { l: 64, h: 64 } : { l: 170, h: 86 });
+const finTraversee = (b: Billet) => b.depart + CFG.trajet.montee + CFG.trajet.traversee;
+const instantCredit = (b: Billet) => finTraversee(b) + CFG.trajet.entree * 0.6;
 
-function trajet(b: Billet): Keyframe[] {
+function trajet(b: Billet): Cle[] {
     const d = b.decalage;
     const piece = b.type === 'piece';
+    const T = CFG.trajet;
     const depart = { x: 940 + d * 0.6, y: 470 + d * 0.3 };
-    const milieu = { x: 955 - d * 0.2, y: 300 + d * 0.2 };
-    const haut = { x: 900 - d * 0.5, y: 150 + d * 0.4 };
-    const bord = { x: 760, y: 215 + d * 0.3 };
-    const cache = { x: 640, y: 240 + d * 0.3 };
-    const s = b.depart;
     const f = finTraversee(b);
     return [
-        { offset: 0, opacity: 1, transform: place(b, depart.x, depart.y, -10) },
-        { offset: s, opacity: 1, transform: place(b, depart.x, depart.y, -10), easing: COURBE },
-        { offset: s + P.montee * 0.5, opacity: 1, transform: place(b, milieu.x, milieu.y, -2, 1, piece ? 0.35 : 1) },
-        { offset: s + P.montee, opacity: 1, transform: place(b, haut.x, haut.y, 6), easing: COURBE },
-        { offset: f, opacity: 1, transform: place(b, bord.x, bord.y, -4, 0.96, piece ? 0.4 : 1) },
-        { offset: f + 0.03, opacity: 1, transform: place(b, cache.x, cache.y, -4, 0.94) },
-        { offset: f + 0.035, opacity: 0, transform: place(b, cache.x, cache.y, -4, 0.94) },
-        { offset: 0.99, opacity: 0, transform: place(b, depart.x, depart.y, -10) },
-        { offset: 1, opacity: 1, transform: place(b, depart.x, depart.y, -10) },
+        { t: 0, ...depart, r: -10, o: 1 },
+        { t: b.depart, ...depart, r: -10, o: 1, lisse: true },
+        { t: b.depart + T.montee * 0.5, x: 955 - d * 0.2, y: 300 + d * 0.2, r: -2, sx: piece ? 0.35 : 1, o: 1 },
+        { t: b.depart + T.montee, x: 900 - d * 0.5, y: 150 + d * 0.4, r: 6, o: 1, lisse: true },
+        { t: f, x: 760, y: 215 + d * 0.3, r: -4, s: 0.96, sx: piece ? 0.4 : 1, o: 1 },
+        { t: f + 260, x: 640, y: 240 + d * 0.3, r: -4, s: 0.94, o: 1 },
+        { t: f + 280, x: 640, y: 240 + d * 0.3, r: -4, s: 0.94, o: 0 },
+        { t: L, ...depart, r: -10, o: 0 },
     ];
 }
 
-function entreeEcran(b: Billet): Keyframe[] {
-    const f = finTraversee(b) - 0.01;
-    const debut = place(b, POINT_ENTREE.x, POINT_ENTREE.y, -4, 0.42);
+function entreeEcran(b: Billet): Cle[] {
+    const f = finTraversee(b) - 120;
+    const e = CFG.trajet.entree;
+    const p = POINT_ENTREE;
     return [
-        { offset: 0, opacity: 0, transform: debut },
-        { offset: f, opacity: 0, transform: debut },
-        { offset: f + 0.015, opacity: 0.95, transform: place(b, POINT_ENTREE.x - 8, POINT_ENTREE.y + 4, -4, 0.4), easing: COURBE },
-        { offset: f + P.entree, opacity: 0, transform: place(b, CENTRE_CARTE.x, CENTRE_CARTE.y, 0, 0.08) },
-        { offset: 1, opacity: 0, transform: place(b, CENTRE_CARTE.x, CENTRE_CARTE.y, 0, 0.08) },
+        { t: 0, x: p.x, y: p.y, r: -4, s: 0.42, o: 0 },
+        { t: f, x: p.x, y: p.y, r: -4, s: 0.42, o: 0 },
+        { t: f + 140, x: p.x - 8, y: p.y + 4, r: -4, s: 0.4, o: 0.95, lisse: true },
+        { t: f + e, x: CIBLE_SOLDE.x, y: CIBLE_SOLDE.y, r: 0, s: 0.08, o: 0 },
+        { t: L, x: CIBLE_SOLDE.x, y: CIBLE_SOLDE.y, r: 0, s: 0.08, o: 0 },
     ];
 }
 
-function pulsations(instants: number[], largeur: number, haut: Keyframe, bas: Keyframe): Keyframe[] {
-    const images: Keyframe[] = [{ offset: 0, ...bas }];
-    const tries = [...instants].sort((a, b) => a - b);
-    let precedent = 0;
-    tries.forEach((t, i) => {
-        const suivant = tries[i + 1];
-        const avant = Math.max(t - largeur, precedent, 0.001);
-        // Deux pulsations rapprochées s'enchaînent sans se chevaucher.
-        const apres = Math.min(t + largeur * 1.6, suivant === undefined ? 0.999 : (t + suivant) / 2);
-        images.push({ offset: avant, ...bas }, { offset: t, ...haut }, { offset: apres, ...bas });
-        precedent = apres;
-    });
-    images.push({ offset: 1, ...bas });
-    return images;
-}
-
-const lisser = (x: number) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
+const TRAJETS = CFG.billets.map(trajet);
+const ENTREES = CFG.billets.map(entreeEcran);
 
 function soldeA(t: number): number {
-    if (t >= P.retour + 0.025) return HERO_ANIMATION.soldeInitial;
-    let solde = HERO_ANIMATION.soldeInitial;
-    for (const b of HERO_ANIMATION.billets) solde += b.montant * lisser((t - instantCredit(b)) / 0.05);
+    if (t >= CFG.retour.bascule) return CFG.soldeInitial;
+    let solde = CFG.soldeInitial;
+    for (const b of CFG.billets) solde += b.montant * lisse((t - instantCredit(b)) / 380);
+    solde += CFG.receptionMobile.montant * lisse((t - CFG.receptionMobile.instant) / 420);
     return Math.round(solde / 100) * 100;
 }
+
+/** Angle parcouru sur l'orbite : accélération douce, vitesse constante, décélération douce. */
+function angleOrbite(t: number, debut: number, fin: number): number {
+    const w = (2 * Math.PI * CFG.orbite.vitesse) / 1000;
+    const D = CFG.orbite.rampe;
+    if (t <= debut) return 0;
+    const primitive = (u: number) => u * u * u - (u * u * u * u) / 2; // intégrale de la courbe en S
+    if (t < debut + D) return w * D * primitive((t - debut) / D);
+    const plein = w * (D / 2);
+    if (t < fin - D) return plein + w * (t - debut - D);
+    const croisiere = plein + w * (fin - debut - 2 * D);
+    if (t < fin) {
+        const u = (t - (fin - D)) / D;
+        return croisiere + w * D * (u - primitive(u));
+    }
+    return croisiere + w * (D / 2);
+}
+
+type Groupe = typeof CFG.mobileMoney | typeof CFG.crypto;
+
+/** Position d'un logo de l'orbite à l'instant t. */
+function positionLogo(t: number, groupe: Groupe, index: number, compact: boolean, centre: { x: number; y: number }) {
+    const o = CFG.orbite;
+    const rx = compact ? o.compact.rayonX : o.rayonX;
+    const ry = compact ? o.compact.rayonY : o.rayonY;
+    const phi = angleOrbite(t, groupe.debut, groupe.sortie.fin);
+    const decalage = groupe === CFG.crypto ? Math.PI / 4 : 0;
+    const theta = Math.PI / 2 + decalage + (index * Math.PI) / 2 + phi;
+    const entree = fenetre(t, groupe.debut, groupe.debut + groupe.entree);
+    const sortie = fenetre(t, groupe.sortie.debut, groupe.sortie.fin);
+    // à l'entrée, les logos s'écartent du téléphone ; à la sortie, ils rétrécissent et glissent vers l'extérieur
+    const etirement = 0.72 + 0.28 * entree + 0.22 * sortie;
+    const ex = rx * etirement * Math.cos(theta);
+    const ey = ry * etirement * Math.sin(theta) + 40 * sortie;
+    const inc = (o.inclinaison * Math.PI) / 180;
+    const x = centre.x + ex * Math.cos(inc) - ey * Math.sin(inc);
+    const y = centre.y + ex * Math.sin(inc) + ey * Math.cos(inc);
+    const profondeur = Math.sin(theta); // 1 devant, -1 derrière
+    const p = (profondeur + 1) / 2;
+    const presence = entree * (1 - sortie);
+    return {
+        x,
+        y,
+        echelle: (0.74 + 0.34 * p) * (0.35 + 0.65 * entree) * (1 - 0.6 * sortie),
+        opacite: presence * (0.5 + 0.5 * p),
+        devant: lisse((profondeur + 0.14) / 0.28),
+    };
+}
+
+// ---------- éléments graphiques ----------
 
 function DessinBillet({ billet }: { billet: Billet }) {
     if (billet.type === 'piece') {
@@ -146,9 +247,15 @@ function DessinBillet({ billet }: { billet: Billet }) {
                     <stop offset="0" stopColor={debut} />
                     <stop offset="1" stopColor={fin} />
                 </linearGradient>
+                <linearGradient id={`${id}-eclat`} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
+                    <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.18" />
+                    <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+                </linearGradient>
             </defs>
             <rect width="170" height="86" rx="10" fill={`url(#${id})`} />
             <rect x="6" y="6" width="158" height="74" rx="7" fill="none" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="2" />
+            <path d="M0 70 L60 0 H96 L36 86 H0 Z" fill={`url(#${id}-eclat)`} />
             <circle cx="128" cy="43" r="21" fill="#FFFFFF" fillOpacity="0.16" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="2" />
             <circle cx="128" cy="43" r="9" fill="#FFFFFF" fillOpacity="0.35" />
             <rect x="18" y="22" width="62" height="7" rx="3.5" fill="#FFFFFF" fillOpacity="0.55" />
@@ -158,37 +265,195 @@ function DessinBillet({ billet }: { billet: Billet }) {
     );
 }
 
+/** Pastille blanche portant un logo (ou le nom, si aucun logo officiel n'est disponible). */
+function Pastille({ moyen, diametre, flou, charger }: { moyen: Moyen; diametre: number; flou?: boolean; charger: boolean }) {
+    const marge = (moyen.marge ?? 0.2) * diametre;
+    return (
+        <div
+            className={`relative h-full w-full rounded-full bg-white shadow-[0_14px_30px_rgba(7,26,77,0.24),0_2px_6px_rgba(7,26,77,0.12)] ring-1 ring-[#E4E9F2] ${flou ? 'blur-[3px]' : ''}`}
+        >
+            {moyen.logo ? (
+                charger && (
+                    <img
+                        src={moyen.logo}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        className="absolute inset-0 h-full w-full object-contain"
+                        style={{ padding: marge }}
+                    />
+                )
+            ) : (
+                <div
+                    data-emplacement={moyen.nom}
+                    className="absolute flex flex-col items-center justify-center rounded-full bg-[#F1F3F7] text-center font-semibold leading-[1.05] text-[#5B6475]"
+                    style={{ inset: diametre * 0.08, fontSize: diametre * 0.17 }}
+                >
+                    {moyen.nom.split(' ').map((mot) => (
+                        <span key={mot} className="block">
+                            {mot}
+                        </span>
+                    ))}
+                </div>
+            )}
+            <div className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(120%_80%_at_30%_8%,rgba(255,255,255,0.75),rgba(255,255,255,0)_45%)]" />
+        </div>
+    );
+}
+
+function Action({ icone, libelle }: { icone: ReactNode; libelle: string }) {
+    return (
+        <div className="flex flex-col items-center gap-1.5">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF3FF] text-[#0646D8]">{icone}</span>
+            <span className="text-[12px] font-medium text-[#344054]">{libelle}</span>
+        </div>
+    );
+}
+
+// ---------- composant ----------
+
+type Ref<T> = { current: T };
+type Refs = {
+    blocMontant: Ref<HTMLDivElement | null>;
+    montant: Ref<HTMLSpanElement | null>;
+    confirmation: Ref<HTMLDivElement | null>;
+    liste: Ref<HTMLDivElement | null>;
+    lignes: Ref<(HTMLDivElement | null)[]>;
+};
+
+/** Écran redessiné (390 × 660 px d'application), projeté dans le plan de l'écran de la photo. */
+function Ecran({ refs, fixe }: { refs: Refs; fixe: boolean }) {
+    return (
+        <div className="flex h-full w-full flex-col bg-[#F6F7FA] px-4 pt-3 font-sans text-[#071A4D]">
+            <div className="flex gap-2">
+                <span className="flex h-10 flex-1 items-center justify-center rounded-full bg-[#0646D8] text-[14px] font-semibold text-white">
+                    Monnaie fiduciaire
+                </span>
+                <span className="flex h-10 flex-1 items-center justify-center rounded-full border border-[#E1E5EC] bg-white text-[14px] font-medium text-[#344054]">
+                    Crypto-monnaie
+                </span>
+            </div>
+
+            <div className="mt-3 rounded-[22px] bg-white px-5 py-4 shadow-[0_8px_24px_rgba(7,26,77,0.07)] ring-1 ring-[#EEF1F6]">
+                <div className="flex items-center justify-between">
+                    <span className="text-[13px] font-medium text-[#667085]">{CFG.libelleSolde}</span>
+                    <Eye size={16} className="text-[#98A2B3]" />
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                    <div ref={refs.blocMontant} className="origin-left">
+                        <span ref={refs.montant} className="whitespace-nowrap text-[29px] font-bold tabular-nums tracking-tight" data-montant="">
+                            {formaterMontant(fixe ? soldeFinal() : CFG.soldeInitial)}
+                        </span>
+                    </div>
+                    <div
+                        ref={refs.confirmation}
+                        data-confirmation=""
+                        className={`flex shrink-0 items-center gap-1 rounded-full bg-[#E7F8F1] py-1 pl-1 pr-2.5 text-[13px] font-semibold text-[#0E9F6E] ${fixe ? '' : 'opacity-0'}`}
+                    >
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#10B981] text-white">
+                            <Check size={13} strokeWidth={3} />
+                        </span>
+                        {CFG.confirmation}
+                    </div>
+                </div>
+                <div className="mt-1 text-[12px] text-[#98A2B3]">Compte principal · {CFG.devise}</div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-4">
+                <Action icone={<ArrowUpRight size={22} />} libelle="Envoyer" />
+                <Action icone={<ArrowDownLeft size={22} />} libelle="Recevoir" />
+                <Action icone={<Banknote size={22} />} libelle="Retirer" />
+                <Action icone={<QrCode size={22} />} libelle="Payer" />
+            </div>
+
+            <div className="mt-5 flex items-center justify-between">
+                <span className="text-[15px] font-semibold">Opérations récentes</span>
+                <span className="text-[12px] font-medium text-[#0646D8]">Voir tout</span>
+            </div>
+
+            <div className="relative mt-2 min-h-0 flex-1 overflow-hidden">
+                <div ref={refs.liste} data-liste="">
+                    {CFG.operations.map((op, i) => (
+                        <div
+                            key={op.titre}
+                            ref={(el) => {
+                                refs.lignes.current[i] = el;
+                            }}
+                            className="flex h-[54px] items-center gap-3 border-b border-[#EEF1F6]"
+                        >
+                            <span
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${op.montant > 0 ? 'bg-[#E7F8F1] text-[#0E9F6E]' : 'bg-[#F1F3F7] text-[#667085]'}`}
+                            >
+                                {op.montant > 0 ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[14px] font-semibold">{op.titre}</span>
+                                <span className="block text-[12px] text-[#98A2B3]">{op.detail}</span>
+                            </span>
+                            <span
+                                className={`whitespace-nowrap text-[14px] font-semibold tabular-nums ${op.montant > 0 ? 'text-[#0E9F6E]' : 'text-[#071A4D]'}`}
+                            >
+                                {formaterMontant(op.montant, true)}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 type Etat = 'lecture' | 'pause' | 'fixe';
+
+const CALQUE: CSSProperties = { position: 'absolute', left: 0, top: 0 };
+/** Les calques animés ne sont promus (will-change) que pendant la lecture. */
+const ANIME = 'group-data-[etat=lecture]/scene:will-change-transform';
 
 export default function HeroAnimation({ className = '' }: { className?: string }) {
     const cadreRef = useRef<HTMLDivElement>(null);
-    const sceneRef = useRef<HTMLDivElement>(null);
-    const flotteRef = useRef<HTMLDivElement>(null);
-    const ombreRef = useRef<HTMLDivElement>(null);
+    const telephoneRef = useRef<HTMLDivElement>(null);
+    const portefeuilleRef = useRef<HTMLDivElement>(null);
+    const billetsGroupeRef = useRef<HTMLDivElement>(null);
+    const ombreRef = useRef<HTMLImageElement>(null);
+    const refletRef = useRef<HTMLDivElement>(null);
+    const lueurRef = useRef<HTMLDivElement>(null);
     const billetsRef = useRef<(HTMLDivElement | null)[]>([]);
     const entreesRef = useRef<(HTMLDivElement | null)[]>([]);
-    const lueurRef = useRef<HTMLDivElement>(null);
-    const montantRef = useRef<HTMLSpanElement>(null);
+    const logosRef = useRef<Record<string, HTMLDivElement | null>>({});
+    const libelleMobileRef = useRef<HTMLDivElement>(null);
+    const libelleCryptoRef = useRef<HTMLDivElement>(null);
     const blocMontantRef = useRef<HTMLDivElement>(null);
+    const montantRef = useRef<HTMLSpanElement>(null);
     const confirmationRef = useRef<HTMLDivElement>(null);
-    const animationsRef = useRef<Animation[]>([]);
+    const listeRef = useRef<HTMLDivElement>(null);
+    const lignesRef = useRef<(HTMLDivElement | null)[]>([]);
+    const refs: Refs = { blocMontant: blocMontantRef, montant: montantRef, confirmation: confirmationRef, liste: listeRef, lignes: lignesRef };
+    const tempsRef = useRef(0);
+    const parallaxeRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
+    const valeursRef = useRef(new WeakMap<HTMLElement, { t?: string; o?: string }>());
+    const soldeAfficheRef = useRef<number | null>(null);
 
-    const [echelle, setEchelle] = useState(450 / TAILLE);
+    const [largeur, setLargeur] = useState(450);
     const [visible, setVisible] = useState(false);
     const [ongletVisible, setOngletVisible] = useState(true);
     const [pauseUtilisateur, setPauseUtilisateur] = useState(false);
+    const [logosCharges, setLogosCharges] = useState(false);
     const [mouvementReduit, setMouvementReduit] = useState(
         () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     );
 
     const etat: Etat = mouvementReduit ? 'fixe' : visible && ongletVisible && !pauseUtilisateur ? 'lecture' : 'pause';
+    const fixe = etat === 'fixe';
+    const compact = largeur < 320;
+    const diametre = compact ? CFG.orbite.compact.diametre : CFG.orbite.diametre;
     const final = formaterMontant(soldeFinal());
 
-    // Mise à l'échelle de la scène (dimensions réservées par le cadre : aucun saut de mise en page).
+    // Mise à l'échelle de la scène : le cadre a des dimensions fixes, rien ne bouge autour.
     useLayoutEffect(() => {
         const cadre = cadreRef.current;
         if (!cadre) return;
-        const maj = () => cadre.clientWidth > 0 && setEchelle(cadre.clientWidth / TAILLE);
+        const maj = () => cadre.clientWidth > 0 && setLargeur(cadre.clientWidth);
         maj();
         const obs = new ResizeObserver(maj);
         obs.observe(cadre);
@@ -221,272 +486,390 @@ export default function HeroAnimation({ className = '' }: { className?: string }
         return () => document.removeEventListener('visibilitychange', maj);
     }, []);
 
-    // Création des animations (une seule fois, toutes de la même durée : elles restent synchronisées).
+    // Logos chargés après le premier affichage, quand le navigateur est disponible.
     useEffect(() => {
-        if (mouvementReduit) {
-            animationsRef.current.forEach((a) => a.cancel());
-            animationsRef.current = [];
-            return;
+        const charger = () => setLogosCharges(true);
+        if ('requestIdleCallback' in window) {
+            const id = window.requestIdleCallback(charger, { timeout: 2500 });
+            return () => window.cancelIdleCallback(id);
         }
-        const options: KeyframeAnimationOptions = { duration: L, iterations: Infinity };
-        const liste: Animation[] = [];
-        const ajouter = (el: Element | null | undefined, images: Keyframe[], easing = 'linear') => {
-            if (el && typeof el.animate === 'function') liste.push(el.animate(images, { ...options, easing }));
-        };
-        const a = HERO_ANIMATION.flottement;
-        ajouter(
-            flotteRef.current,
-            [{ transform: 'translateY(0)' }, { transform: `translateY(${-a}px)` }, { transform: 'translateY(0)' }],
-            'ease-in-out',
-        );
-        ajouter(
-            ombreRef.current,
-            [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0.75, transform: 'scale(0.94)' }, { opacity: 1, transform: 'scale(1)' }],
-            'ease-in-out',
-        );
-        HERO_ANIMATION.billets.forEach((b, i) => {
-            ajouter(billetsRef.current[i], trajet(b));
-            ajouter(entreesRef.current[i], entreeEcran(b));
-        });
-        const entrees = HERO_ANIMATION.billets.map((b) => finTraversee(b) + 0.01);
-        ajouter(
-            lueurRef.current,
-            pulsations(entrees, 0.02, { opacity: 0.9, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.6)' }),
-        );
-        ajouter(
-            blocMontantRef.current,
-            [
-                ...pulsations(
-                    HERO_ANIMATION.billets.map(instantCredit),
-                    0.02,
-                    { opacity: 1, transform: 'scale(1.06)' },
-                    { opacity: 1, transform: 'scale(1)' },
-                ).filter((k) => (k.offset as number) < P.retour),
-                { offset: P.retour, opacity: 1, transform: 'scale(1)' },
-                { offset: P.retour + 0.025, opacity: 0, transform: 'scale(1)' },
-                { offset: Math.min(P.retour + 0.05, 1), opacity: 1, transform: 'scale(1)' },
-                { offset: 1, opacity: 1, transform: 'scale(1)' },
-            ],
-        );
-        ajouter(confirmationRef.current, [
-            { offset: 0, opacity: 0, transform: 'scale(0.6)' },
-            { offset: P.confirmation, opacity: 0, transform: 'scale(0.6)', easing: COURBE },
-            { offset: P.confirmation + 0.04, opacity: 1, transform: 'scale(1)' },
-            { offset: P.retour, opacity: 1, transform: 'scale(1)' },
-            { offset: P.retour + 0.025, opacity: 0, transform: 'scale(0.9)' },
-            { offset: 1, opacity: 0, transform: 'scale(0.6)' },
-        ]);
-        liste.forEach((anim) => anim.pause());
-        animationsRef.current = liste;
-        return () => {
-            liste.forEach((anim) => anim.cancel());
-            animationsRef.current = [];
-        };
-    }, [mouvementReduit]);
+        const id = globalThis.setTimeout(charger, 1200);
+        return () => globalThis.clearTimeout(id);
+    }, []);
 
-    // Lecture, pause et compteur du solde (lu sur l'horloge des animations).
+    // Parallaxe au survol (souris uniquement, jamais en mouvement réduit).
     useEffect(() => {
         const cadre = cadreRef.current;
-        const liste = animationsRef.current;
-        if (cadre) cadre.dataset.etat = etat;
-        const afficher = (solde: number) => {
-            if (montantRef.current) montantRef.current.textContent = formaterMontant(solde);
-            if (cadre) cadre.dataset.solde = String(solde);
+        if (!cadre || fixe) return;
+        const bouger = (e: PointerEvent) => {
+            if (e.pointerType !== 'mouse') return;
+            const r = cadre.getBoundingClientRect();
+            parallaxeRef.current.cx = borne(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+            parallaxeRef.current.cy = borne(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
         };
-        if (etat === 'fixe') {
-            afficher(soldeFinal());
-            return;
-        }
+        const sortir = () => {
+            parallaxeRef.current.cx = 0;
+            parallaxeRef.current.cy = 0;
+        };
+        cadre.addEventListener('pointermove', bouger);
+        cadre.addEventListener('pointerleave', sortir);
+        return () => {
+            cadre.removeEventListener('pointermove', bouger);
+            cadre.removeEventListener('pointerleave', sortir);
+            sortir();
+        };
+    }, [fixe]);
+
+    // Horloge unique de la scène.
+    useEffect(() => {
+        const cadre = cadreRef.current;
+        if (!cadre) return;
+        cadre.dataset.etat = etat;
+
+        const poser = (el: HTMLElement | null | undefined, transform: string | null, opacite: number | null) => {
+            if (!el) return;
+            const v = valeursRef.current.get(el) ?? {};
+            if (transform !== null && v.t !== transform) {
+                el.style.transform = transform;
+                v.t = transform;
+            }
+            if (opacite !== null) {
+                const o = opacite < 0.002 ? '0' : opacite > 0.998 ? '1' : opacite.toFixed(3);
+                if (v.o !== o) {
+                    el.style.opacity = o;
+                    v.o = o;
+                }
+            }
+            valeursRef.current.set(el, v);
+        };
+
+        const rendre = (t: number) => {
+            const M = CFG.mouvement;
+            const p = parallaxeRef.current;
+            if (fixe) {
+                p.x = 0;
+                p.y = 0;
+            } else {
+                p.x += (p.cx - p.x) * 0.08;
+                p.y += (p.cy - p.y) * 0.08;
+            }
+            const ampl = fixe ? 0 : 1;
+
+            // téléphone : flottement, légère rotation 3D, parallaxe
+            const hauteur = onde(t, L / 2) * ampl;
+            const ty = -M.flottement * hauteur + p.y * M.parallaxe * 0.5;
+            const tx = p.x * M.parallaxe * 0.6;
+            const rx = (M.rotationX * onde(t, L / 2, 1.1) - p.y * 2) * ampl;
+            const ry = (M.rotationY * onde(t, L, 0.4) + p.x * 3) * ampl;
+            poser(
+                telephoneRef.current,
+                `translate(${n2(tx)}px, ${n2(ty)}px) perspective(2600px) rotateX(${n2(rx)}deg) rotateY(${n2(ry)}deg)`,
+                null,
+            );
+
+            // portefeuille : mouvement propre et déphasé (parallaxe avec le téléphone)
+            const P = M.portefeuille;
+            const pty = (-P.flottement * onde(t, L / 2, 1.9) + p.y * M.parallaxe * 0.25) * ampl;
+            const ptx = (P.glissement * onde(t, L, 2.4) + p.x * M.parallaxe * 0.3) * ampl;
+            const prot = P.balancement * onde(t, L / 2, 2.8) * ampl;
+            const pech = 1 + 0.008 * onde(t, L, 0.9) * ampl;
+            const tPortefeuille = `translate(${n2(ptx)}px, ${n2(pty)}px) rotate(${n2(prot)}deg) scale(${pech.toFixed(4)})`;
+            poser(portefeuilleRef.current, tPortefeuille, null);
+            poser(billetsGroupeRef.current, tPortefeuille, null);
+
+            // ombre au sol : plus petite et plus pâle quand le téléphone monte
+            const h = (hauteur + 1) / 2;
+            poser(ombreRef.current, `translateX(${n2(p.x * 4)}px) scale(${(1 - 0.07 * h).toFixed(4)}, ${(1 - 0.12 * h).toFixed(4)})`, 0.9 - 0.25 * h);
+
+            // reflet de lumière sur la vitre
+            let reflet = -1;
+            for (const d of M.reflet.departs) if (t >= d && t <= d + M.reflet.duree) reflet = (t - d) / M.reflet.duree;
+            poser(
+                refletRef.current,
+                `translateX(${n2(-700 + 1900 * entreeSortie(Math.max(reflet, 0)))}px) rotate(18deg)`,
+                reflet < 0 || fixe ? 0 : Math.sin(Math.PI * reflet),
+            );
+
+            // temps 1 : billets
+            CFG.billets.forEach((b, i) => {
+                const { l, h: hb } = dimensions(b);
+                const v = interpoler(TRAJETS[i], t);
+                poser(
+                    billetsRef.current[i],
+                    `translate(${n2(v.x - l / 2)}px, ${n2(v.y - hb / 2)}px) rotate(${n2(v.r)}deg) scale(${n2(v.s * v.sx)}, ${n2(v.s)})`,
+                    fixe ? 0 : v.o,
+                );
+                const e = interpoler(ENTREES[i], t);
+                poser(
+                    entreesRef.current[i],
+                    `translate(${n2(e.x - l / 2)}px, ${n2(e.y - hb / 2)}px) rotate(${n2(e.r)}deg) scale(${n2(e.s)})`,
+                    fixe ? 0 : e.o,
+                );
+            });
+            let lueur = 0;
+            for (const b of CFG.billets) {
+                const c = finTraversee(b) + 40;
+                lueur = Math.max(lueur, t < c ? lisse((t - c + 160) / 160) : 1 - lisse((t - c) / 360));
+            }
+            poser(lueurRef.current, `scale(${(0.6 + 0.4 * lueur).toFixed(3)})`, fixe ? 0 : lueur * 0.9);
+
+            // écran : solde, coche, opérations
+            const solde = fixe ? soldeFinal() : soldeA(t);
+            if (soldeAfficheRef.current !== solde && montantRef.current) {
+                montantRef.current.textContent = formaterMontant(solde);
+                soldeAfficheRef.current = solde;
+                cadre.dataset.solde = String(solde);
+            }
+            const R = CFG.retour;
+            const retour = fixe ? 1 : t < R.bascule ? 1 - fenetre(t, R.debut, R.bascule) : fenetre(t, R.bascule, R.fin);
+            let pulsation = 0;
+            for (const c of [...CFG.billets.map(instantCredit), CFG.receptionMobile.instant + 200]) {
+                pulsation = Math.max(pulsation, 1 - Math.abs(t - c) / 260);
+            }
+            poser(blocMontantRef.current, `scale(${(1 + 0.05 * borne(pulsation) * ampl).toFixed(4)})`, retour);
+            const coche = fixe ? 1 : fenetre(t, CFG.confirmationA, CFG.confirmationA + 320) * (1 - fenetre(t, R.debut, R.bascule));
+            const rebond = 1 - Math.abs(t - (CFG.receptionMobile.instant + 250)) / 300;
+            poser(confirmationRef.current, `scale(${(0.7 + 0.3 * coche + 0.12 * borne(rebond) * ampl).toFixed(4)})`, coche);
+
+            let decalageListe = NOUVELLES;
+            CFG.operations.forEach((op, i) => {
+                if (op.apparition === null) return;
+                const arrivee = fixe ? 1 : t < R.bascule ? fenetre(t, op.apparition, op.apparition + 450) : 0;
+                decalageListe -= arrivee;
+                poser(lignesRef.current[i], null, 0.15 + 0.85 * arrivee);
+            });
+            poser(listeRef.current, `translateY(${n2(-decalageListe * HAUTEUR_LIGNE)}px)`, retour);
+
+            // temps 2 et 3 : orbites
+            const o = CFG.orbite;
+            const centre = { x: o.centre.x + p.x * M.parallaxe * 1.2, y: o.centre.y + p.y * M.parallaxe * 0.7 };
+            for (const [cle, groupe] of [
+                ['mm', CFG.mobileMoney],
+                ['crypto', CFG.crypto],
+            ] as const) {
+                groupe.moyens.forEach((_, i) => {
+                    const avant = logosRef.current[`${cle}-${i}-avant`];
+                    const arriere = logosRef.current[`${cle}-${i}-arriere`];
+                    if (fixe) {
+                        const x = CENTRE_TELEPHONE.x + 40 + (i - 1.5) * (diametre + 34);
+                        poser(avant, `translate(${n2(x - diametre / 2)}px, ${n2(1300 - diametre / 2)}px)`, cle === 'mm' ? 1 : 0);
+                        poser(arriere, null, 0);
+                        return;
+                    }
+                    const pos = positionLogo(t, groupe, i, compact, centre);
+                    const transform = `translate(${n2(pos.x - diametre / 2)}px, ${n2(pos.y - diametre / 2)}px) scale(${pos.echelle.toFixed(4)})`;
+                    poser(avant, transform, pos.opacite * pos.devant);
+                    poser(arriere, transform, pos.opacite * (1 - pos.devant));
+                });
+            }
+
+            // libellés sous le téléphone (apparition par glissement dans un masque)
+            const mm = CFG.mobileMoney;
+            const cr = CFG.crypto;
+            const sortieMm = fixe ? 0 : fenetre(t, mm.sortie.debut, mm.sortie.debut + 500);
+            const lm = fixe ? 1 : fenetre(t, mm.debut + 400, mm.debut + 1000) * (1 - sortieMm);
+            poser(libelleMobileRef.current, `translateY(${n2((1 - lm) * 100 * (sortieMm > 0 ? -1 : 1))}%)`, lm);
+            const sortieCr = fenetre(t, cr.sortie.debut + 200, cr.sortie.fin);
+            const lc = fixe ? 0 : fenetre(t, cr.debut + 500, cr.debut + 1100) * (1 - sortieCr);
+            poser(libelleCryptoRef.current, `translateY(${n2((1 - lc) * 100 * (sortieCr > 0 ? -1 : 1))}%)`, lc);
+
+            const centieme = String(Math.round(t / 100) * 100);
+            if (cadre.dataset.temps !== centieme) cadre.dataset.temps = centieme;
+        };
+
         if (etat !== 'lecture') {
-            liste.forEach((a) => a.pause());
+            rendre(tempsRef.current);
             return;
         }
-        liste.forEach((a) => a.play());
         let id = 0;
-        const image = () => {
-            const temps = Number(liste[0]?.currentTime ?? 0);
-            const t = (temps % L) / L;
-            if (cadre) cadre.dataset.temps = String(Math.round(temps % L));
-            afficher(soldeA(t));
+        let precedent = performance.now();
+        const image = (maintenant: number) => {
+            const dt = Math.min(Math.max(maintenant - precedent, 0), 50);
+            precedent = maintenant;
+            tempsRef.current = (tempsRef.current + dt) % L;
+            rendre(tempsRef.current);
             id = requestAnimationFrame(image);
         };
         id = requestAnimationFrame(image);
         return () => cancelAnimationFrame(id);
-    }, [etat]);
+    }, [etat, compact, diametre]);
 
-    const fixe = etat === 'fixe';
-    const calque: CSSProperties = { position: 'absolute', left: 0, top: 0, width: TAILLE, height: TAILLE };
-    const anime: CSSProperties = { position: 'absolute', left: 0, top: 0, willChange: fixe ? undefined : 'transform, opacity' };
-    const matrice = `matrix(1, ${CARTE.penteX / CARTE.largeur}, ${CARTE.penteY / CARTE.hauteur}, 1, ${CARTE.x}, ${CARTE.y})`;
+    const echelle = largeur / SCENE;
+    const logos = (plan: 'avant' | 'arriere') =>
+        (
+            [
+                ['mm', CFG.mobileMoney.moyens],
+                ['crypto', CFG.crypto.moyens],
+            ] as const
+        ).flatMap(([cle, moyens]) =>
+            moyens.map((moyen, i) => (
+                <div
+                    key={`${cle}-${i}-${plan}`}
+                    ref={(el) => {
+                        logosRef.current[`${cle}-${i}-${plan}`] = el;
+                    }}
+                    data-logo={moyen.nom}
+                    data-plan={plan}
+                    className={`absolute left-0 top-0 opacity-0 ${ANIME}`}
+                    style={{ width: diametre, height: diametre }}
+                >
+                    <Pastille moyen={moyen} diametre={diametre} flou={plan === 'arriere'} charger={logosCharges} />
+                </div>
+            )),
+        );
 
     return (
         <figure className={`relative m-0 ${className}`}>
             <div
                 ref={cadreRef}
                 role="img"
-                aria-label={`Application ${COMPANY.name} : des billets sortent du portefeuille et entrent dans le téléphone, le solde augmente.`}
+                aria-label={`Application ${COMPANY.name} : des billets entrent dans le téléphone et créditent le solde, puis les logos Mobile Money et crypto tournent autour du téléphone.`}
                 data-hero-animation=""
                 data-etat={etat}
-                className="relative aspect-square w-full overflow-hidden"
+                className="group/scene relative h-full w-full overflow-hidden"
             >
-                <div
-                    ref={sceneRef}
-                    aria-hidden="true"
-                    style={{ ...calque, transform: `scale(${echelle})`, transformOrigin: '0 0' }}
-                >
+                <div aria-hidden="true" style={{ ...CALQUE, width: SCENE, height: SCENE, transform: `scale(${echelle})`, transformOrigin: '0 0' }}>
                     <div
-                        ref={ombreRef}
                         style={{
-                            position: 'absolute',
-                            left: 130,
-                            top: 1196,
-                            width: 1000,
-                            height: 56,
-                            borderRadius: '50%',
-                            background: 'radial-gradient(closest-side, rgba(7, 26, 77, 0.22), rgba(7, 26, 77, 0))',
+                            ...CALQUE,
+                            width: 1254,
+                            height: 1254,
+                            transform: `translate(${COMPO.x}px, ${COMPO.y}px) scale(${COMPO.echelle})`,
+                            transformOrigin: '0 0',
                         }}
-                    />
-
-                    <div ref={flotteRef} style={{ ...calque, willChange: fixe ? undefined : 'transform' }}>
-                        <img src={IMAGE} alt="" width={TAILLE} height={TAILLE} decoding="async" draggable={false} style={calque} />
-
-                        {HERO_ANIMATION.billets.map((b, i) => (
-                            <div
-                                key={`billet-${i}`}
-                                ref={(el) => {
-                                    billetsRef.current[i] = el;
-                                }}
-                                data-billet={i}
-                                style={{
-                                    ...anime,
-                                    opacity: fixe ? 0 : 1,
-                                    transform: trajet(b)[0].transform as string,
-                                    filter: 'drop-shadow(0 10px 14px rgba(7, 26, 77, 0.28))',
-                                }}
-                            >
-                                <DessinBillet billet={b} />
-                            </div>
-                        ))}
-
+                    >
                         <img
-                            src={IMAGE}
+                            ref={ombreRef}
+                            src={IMAGES.ombre.src}
                             alt=""
-                            width={TAILLE}
-                            height={TAILLE}
                             decoding="async"
                             draggable={false}
-                            data-calque="portefeuille"
-                            style={{ ...calque, clipPath: polygone(CONTOUR_PORTEFEUILLE) }}
-                        />
-                        <img
-                            src={IMAGE}
-                            alt=""
-                            width={TAILLE}
-                            height={TAILLE}
-                            decoding="async"
-                            draggable={false}
-                            data-calque="telephone"
-                            style={{ ...calque, clipPath: polygone(CONTOUR_TELEPHONE) }}
+                            className={ANIME}
+                            style={{ ...CALQUE, left: IMAGES.ombre.x, top: IMAGES.ombre.y, width: IMAGES.ombre.l, height: IMAGES.ombre.h }}
                         />
 
-                        {/* Carte du solde, dans le plan de l'écran */}
+                        {/* billets : derrière le portefeuille, qui les masque au départ */}
                         <div
-                            style={{
-                                position: 'absolute',
-                                left: 0,
-                                top: 0,
-                                width: CARTE.largeur,
-                                height: CARTE.hauteur,
-                                transform: matrice,
-                                transformOrigin: '0 0',
-                            }}
+                            ref={billetsGroupeRef}
+                            className={ANIME}
+                            style={{ ...CALQUE, width: 1254, height: 1254, transformOrigin: `${CENTRE_PORTEFEUILLE.x}px ${CENTRE_PORTEFEUILLE.y}px` }}
                         >
-                            <div
-                                className="flex h-full w-full items-center justify-between bg-white"
-                                style={{
-                                    borderRadius: 24,
-                                    padding: '14px 26px',
-                                    border: '2px solid #EEF2F6',
-                                    boxShadow: '0 6px 18px rgba(7, 26, 77, 0.08)',
-                                }}
-                            >
-                                <div ref={blocMontantRef} style={{ transformOrigin: 'left center' }}>
-                                    <div style={{ fontSize: 22, color: '#667085', fontWeight: 500 }}>{HERO_ANIMATION.libelleSolde}</div>
-                                    <span
-                                        ref={montantRef}
-                                        data-montant=""
-                                        style={{ fontSize: 46, lineHeight: 1.15, fontWeight: 700, color: '#071A4D', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
-                                    >
-                                        {fixe ? final : formaterMontant(HERO_ANIMATION.soldeInitial)}
-                                    </span>
-                                </div>
+                            {CFG.billets.map((b, i) => (
                                 <div
-                                    ref={confirmationRef}
-                                    data-confirmation=""
-                                    className="flex items-center"
-                                    style={{
-                                        gap: 6,
-                                        padding: '8px 14px',
-                                        borderRadius: 999,
-                                        background: '#E7F8F1',
-                                        color: '#0E9F6E',
-                                        fontSize: 24,
-                                        fontWeight: 600,
-                                        opacity: fixe ? 1 : 0,
+                                    key={`billet-${i}`}
+                                    ref={(el) => {
+                                        billetsRef.current[i] = el;
                                     }}
+                                    data-billet={i}
+                                    className={`absolute left-0 top-0 opacity-0 drop-shadow-[0_10px_14px_rgba(7,26,77,0.28)] ${ANIME}`}
                                 >
-                                    <span
-                                        className="flex items-center justify-center"
-                                        style={{ width: 30, height: 30, borderRadius: 999, background: '#10B981', color: '#FFFFFF' }}
-                                    >
-                                        <Check size={20} strokeWidth={3} />
-                                    </span>
-                                    {HERO_ANIMATION.confirmation}
+                                    <DessinBillet billet={b} />
                                 </div>
+                            ))}
+                        </div>
+
+                        <div
+                            ref={portefeuilleRef}
+                            className={ANIME}
+                            style={{ ...CALQUE, width: 1254, height: 1254, transformOrigin: `${CENTRE_PORTEFEUILLE.x}px ${CENTRE_PORTEFEUILLE.y}px` }}
+                        >
+                            <img
+                                src={IMAGES.portefeuille.src}
+                                alt=""
+                                decoding="async"
+                                draggable={false}
+                                data-calque="portefeuille"
+                                style={{ ...CALQUE, left: IMAGES.portefeuille.x, top: IMAGES.portefeuille.y, width: IMAGES.portefeuille.l, height: IMAGES.portefeuille.h }}
+                            />
+                        </div>
+
+                        {logos('arriere')}
+
+                        <div
+                            ref={telephoneRef}
+                            className={ANIME}
+                            style={{ ...CALQUE, width: 1254, height: 1254, transformOrigin: `${CENTRE_TELEPHONE.x}px ${CENTRE_TELEPHONE.y}px` }}
+                        >
+                            <img
+                                src={IMAGES.telephone.src}
+                                alt=""
+                                decoding="async"
+                                draggable={false}
+                                data-calque="telephone"
+                                style={{ ...CALQUE, left: IMAGES.telephone.x, top: IMAGES.telephone.y, width: IMAGES.telephone.l, height: IMAGES.telephone.h }}
+                            />
+                            <div
+                                data-ecran=""
+                                className="overflow-hidden"
+                                style={{ ...CALQUE, width: ECRAN.largeur, height: ECRAN.hauteur, transform: PROJECTION.matrice, transformOrigin: '0 0' }}
+                            >
+                                <Ecran refs={refs} fixe={fixe} />
+                            </div>
+                            <div
+                                ref={lueurRef}
+                                className={`rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.95),rgba(59,116,255,0.45)_45%,rgba(59,116,255,0))] opacity-0 ${ANIME}`}
+                                style={{ ...CALQUE, left: POINT_ENTREE.x - 80, top: POINT_ENTREE.y - 80, width: 160, height: 160 }}
+                            />
+                            {CFG.billets.map((b, i) => (
+                                <div
+                                    key={`entree-${i}`}
+                                    ref={(el) => {
+                                        entreesRef.current[i] = el;
+                                    }}
+                                    className={`absolute left-0 top-0 opacity-0 ${ANIME}`}
+                                >
+                                    <DessinBillet billet={b} />
+                                </div>
+                            ))}
+                            <div className="pointer-events-none" style={{ ...CALQUE, width: 1254, height: 1254, clipPath: VITRE }}>
+                                <div
+                                    ref={refletRef}
+                                    className={`bg-[linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,0.26)_45%,rgba(255,255,255,0.08)_60%,rgba(255,255,255,0))] opacity-0 ${ANIME}`}
+                                    style={{ ...CALQUE, top: -300, width: 260, height: 1900 }}
+                                />
                             </div>
                         </div>
 
-                        {/* Lueur au point d'entrée dans l'écran */}
-                        <div
-                            ref={lueurRef}
-                            style={{
-                                ...anime,
-                                left: POINT_ENTREE.x + 18 - 90,
-                                top: POINT_ENTREE.y - 90,
-                                width: 180,
-                                height: 180,
-                                borderRadius: '50%',
-                                opacity: 0,
-                                background: 'radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(59, 116, 255, 0.45) 45%, rgba(59, 116, 255, 0))',
-                            }}
-                        />
+                        {logos('avant')}
+                    </div>
+                </div>
 
-                        {HERO_ANIMATION.billets.map((b, i) => (
-                            <div
-                                key={`entree-${i}`}
-                                ref={(el) => {
-                                    entreesRef.current[i] = el;
-                                }}
-                                style={{ ...anime, opacity: 0, transform: entreeEcran(b)[0].transform as string }}
-                            >
-                                <DessinBillet billet={b} />
-                            </div>
-                        ))}
+                <div className="pointer-events-none absolute bottom-[3%] left-[44%] flex -translate-x-1/2 justify-center" aria-hidden="true">
+                    <div className="grid h-7 overflow-hidden md:h-8">
+                        <div
+                            ref={libelleMobileRef}
+                            data-libelle="mobile-money"
+                            className={`col-start-1 row-start-1 flex items-center justify-center whitespace-nowrap text-[13px] font-semibold tracking-tight text-[#071A4D] md:text-[16px] ${fixe ? '' : 'opacity-0'} ${ANIME}`}
+                        >
+                            {CFG.mobileMoney.libelle}
+                        </div>
+                        <div
+                            ref={libelleCryptoRef}
+                            data-libelle="crypto"
+                            className={`col-start-1 row-start-1 flex items-center justify-center gap-1.5 whitespace-nowrap text-[13px] font-semibold tracking-tight text-[#071A4D] opacity-0 md:text-[16px] ${ANIME}`}
+                        >
+                            {CFG.crypto.libelle}
+                            <span className="rounded-full bg-[#E8EEFB] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0646D8] md:text-[11px]">
+                                {CFG.crypto.mention}
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <figcaption className="sr-only">
-                {HERO_ANIMATION.libelleSolde} : {final}, {HERO_ANIMATION.confirmation.toLowerCase()}.
+                {CFG.libelleSolde} : {final}, {CFG.confirmation.toLowerCase()}. {CFG.mobileMoney.libelle} :{' '}
+                {CFG.mobileMoney.moyens.map((m) => m.nom).join(', ')}. {CFG.crypto.libelle} ({CFG.crypto.mention.toLowerCase()}) :{' '}
+                {CFG.crypto.moyens.map((m) => m.nom).join(', ')}.
             </figcaption>
 
             {!fixe && (
                 <button
                     type="button"
-                    onClick={() => setPauseUtilisateur((p) => !p)}
+                    onClick={() => setPauseUtilisateur((v) => !v)}
                     aria-label={pauseUtilisateur ? "Reprendre l'animation" : "Mettre l'animation en pause"}
                     aria-pressed={pauseUtilisateur}
-                    className="absolute bottom-1 right-1 flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-[#0646D8] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0646D8]"
+                    className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-[#0646D8] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0646D8]"
                 >
                     {pauseUtilisateur ? <Play size={16} /> : <Pause size={16} />}
                 </button>

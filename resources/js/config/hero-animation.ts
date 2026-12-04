@@ -1,62 +1,154 @@
 /**
- * Animation du hero de l'accueil (ordinateur) : des billets sortent du
- * portefeuille, entrent dans le téléphone et créditent le solde affiché.
+ * Animation du hero de l'accueil.
  *
- * Les positions sont exprimées en pixels de l'image
- * public/images/hero/phone-mockup.png (1254 × 1254) : si l'image change,
- * les coordonnées de la géométrie doivent être reprises.
+ * Une boucle de 16 secondes en trois temps :
+ *   1. flux d'argent : des billets sortent du portefeuille et créditent le solde ;
+ *   2. Mobile Money : les logos des opérateurs tournent autour du téléphone ;
+ *   3. Crypto : les logos crypto prennent leur place sur la même orbite.
+ *
+ * Les durées sont en millisecondes. Les positions de la scène sont exprimées
+ * en pixels de la photo d'origine (public/images/hero/phone-mockup.png,
+ * 1254 × 1254), dont sont tirés les calques de public/images/hero/scene/.
  */
 
 export type Billet = {
-    /** Début de la sortie du portefeuille, en fraction de la boucle (0 à 1). */
+    /** Sortie du portefeuille (ms depuis le début de la boucle). */
     depart: number;
     /** Montant crédité à l'entrée dans l'écran, en CDF. */
     montant: number;
     type: 'billet' | 'piece';
     couleur: 'bleu' | 'marine' | 'or';
-    /** Décalage du trajet (pixels de l'image), pour varier les billets. */
+    /** Décalage du trajet (pixels de la photo), pour varier les billets. */
     decalage: number;
 };
 
+export type Moyen = {
+    nom: string;
+    /** Fichier du logo officiel, ou null si aucun logo officiel n'a pu être obtenu. */
+    logo: string | null;
+    /** Marge intérieure du logo dans sa pastille (fraction du diamètre). */
+    marge?: number;
+};
+
+export type Operation = {
+    titre: string;
+    detail: string;
+    montant: number;
+    /** Instant d'apparition dans la liste (ms), ou null pour une opération déjà présente. */
+    apparition: number | null;
+};
+
 export const HERO_ANIMATION = {
-    /** Durée d'une boucle complète, en millisecondes. */
-    dureeBoucle: 7000,
+    /** Durée d'une boucle complète. */
+    dureeBoucle: 16_000,
 
     devise: 'CDF',
     libelleSolde: 'Solde disponible',
     confirmation: 'Reçu',
     soldeInitial: 1_250_000,
 
+    /** Temps 1 : flux d'argent (0 à 5 s). */
     billets: [
-        { depart: 0.04, montant: 50_000, type: 'billet', couleur: 'bleu', decalage: 0 },
-        { depart: 0.1, montant: 5_000, type: 'piece', couleur: 'or', decalage: 30 },
-        { depart: 0.13, montant: 50_000, type: 'billet', couleur: 'marine', decalage: 40 },
-        { depart: 0.22, montant: 50_000, type: 'billet', couleur: 'bleu', decalage: 75 },
+        { depart: 300, montant: 50_000, type: 'billet', couleur: 'bleu', decalage: 0 },
+        { depart: 800, montant: 5_000, type: 'piece', couleur: 'or', decalage: 30 },
+        { depart: 1_100, montant: 50_000, type: 'billet', couleur: 'marine', decalage: 40 },
+        { depart: 1_600, montant: 50_000, type: 'billet', couleur: 'bleu', decalage: 75 },
     ] satisfies Billet[] as Billet[],
+    trajet: {
+        /** Montée hors du portefeuille. */
+        montee: 1_300,
+        /** Trajet jusqu'au bord du téléphone, derrière lequel le billet passe. */
+        traversee: 900,
+        /** Entrée dans l'écran. */
+        entree: 700,
+    },
+    /** Apparition de la coche « Reçu ». */
+    confirmationA: 4_500,
 
-    /** Phases de la boucle (fractions de 0 à 1). */
-    phases: {
-        /** Durée de la montée hors du portefeuille. */
-        montee: 0.2,
-        /** Durée du trajet jusqu'au bord du téléphone. */
-        traversee: 0.14,
-        /** Durée de l'entrée dans l'écran. */
-        entree: 0.13,
-        /** Apparition de la coche « Reçu ». */
-        confirmation: 0.74,
-        /** Retour au solde initial, en fondu, avant la boucle suivante. */
-        retour: 0.93,
+    /** Réception Mobile Money pendant le temps 2. */
+    receptionMobile: { instant: 8_300, montant: 25_000 },
+
+    /** Opérations affichées à l'écran, de la plus récente à la plus ancienne. */
+    operations: [
+        { titre: 'Réception M-Pesa', detail: "À l'instant", montant: 25_000, apparition: 8_400 },
+        { titre: 'Dépôt en espèces', detail: "À l'instant", montant: 155_000, apparition: 4_400 },
+        { titre: 'Réception Airtel Money', detail: 'Hier, 18:42', montant: 40_000, apparition: null },
+        { titre: 'Facture SNEL', detail: 'Hier, 09:15', montant: -32_500, apparition: null },
+        { titre: 'Recharge mobile', detail: 'Lundi, 08:15', montant: -5_000, apparition: null },
+        { titre: 'Transfert envoyé', detail: 'Dimanche, 17:03', montant: -20_000, apparition: null },
+    ] satisfies Operation[] as Operation[],
+
+    /** Remise à l'état initial de l'écran, en fondu, avant la boucle suivante. */
+    retour: { debut: 15_300, bascule: 15_600, fin: 15_950 },
+
+    /** Temps 2 et 3 : orbite des logos autour du téléphone. */
+    orbite: {
+        /** Centre de l'orbite et demi-axes (pixels de la photo), inclinaison en degrés. */
+        centre: { x: 400, y: 640 },
+        rayonX: 560,
+        rayonY: 150,
+        inclinaison: -10,
+        /** Diamètre des pastilles. */
+        diametre: 190,
+        /** Version compacte (petits écrans) : orbite resserrée, pastilles agrandies. */
+        compact: { rayonX: 520, rayonY: 140, diametre: 230 },
+        /** Vitesse de croisière, en tours par seconde. */
+        vitesse: 1 / 7,
+        /** Durée des phases d'accélération et de décélération. */
+        rampe: 1_200,
     },
 
-    /** Amplitude du flottement de la photo, en pixels de l'image. */
-    flottement: 10,
+    mobileMoney: {
+        libelle: 'Mobile Money',
+        debut: 5_000,
+        entree: 900,
+        sortie: { debut: 10_500, fin: 11_300 },
+        moyens: [
+            { nom: 'M-Pesa', logo: '/images/paiements/m-pesa.png', marge: 0.2 },
+            { nom: 'Airtel Money', logo: null },
+            { nom: 'Orange Money', logo: '/images/paiements/orange-money.svg', marge: 0.26 },
+            { nom: 'Afrimoney', logo: null },
+        ] satisfies Moyen[] as Moyen[],
+    },
+
+    crypto: {
+        libelle: 'Crypto',
+        mention: 'Bientôt',
+        debut: 10_600,
+        entree: 900,
+        sortie: { debut: 15_000, fin: 15_800 },
+        moyens: [
+            { nom: 'Bitcoin', logo: '/images/paiements/bitcoin.svg', marge: 0.16 },
+            { nom: 'USDT', logo: '/images/paiements/tether-usdt.svg', marge: 0.16 },
+            { nom: 'Ethereum', logo: '/images/paiements/ethereum.svg', marge: 0.18 },
+            { nom: 'USDC', logo: null },
+        ] satisfies Moyen[] as Moyen[],
+    },
+
+    /** Mouvements permanents du téléphone et du portefeuille (pixels de la photo, degrés). */
+    mouvement: {
+        flottement: 12,
+        rotationX: 2.2,
+        rotationY: 4,
+        portefeuille: { flottement: 7, glissement: 5, balancement: 1.1 },
+        /** Balayage de lumière sur la vitre (instants de départ, durée). */
+        reflet: { departs: [900, 8_900], duree: 1_800 },
+        /** Amplitude de la parallaxe au survol (pixels de la photo). */
+        parallaxe: 14,
+    },
 };
 
 export function soldeFinal(): number {
-    return HERO_ANIMATION.soldeInitial + HERO_ANIMATION.billets.reduce((total, b) => total + b.montant, 0);
+    return (
+        HERO_ANIMATION.soldeInitial +
+        HERO_ANIMATION.billets.reduce((total, b) => total + b.montant, 0) +
+        HERO_ANIMATION.receptionMobile.montant
+    );
 }
 
 /** Format français : espace fine insécable entre les milliers, espace insécable avant la devise. */
-export function formaterMontant(montant: number): string {
-    return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(montant)} ${HERO_ANIMATION.devise}`;
+export function formaterMontant(montant: number, signe = false): string {
+    const texte = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.abs(montant));
+    const prefixe = signe ? (montant < 0 ? '− ' : '+ ') : montant < 0 ? '−' : '';
+    return `${prefixe}${texte} ${HERO_ANIMATION.devise}`;
 }

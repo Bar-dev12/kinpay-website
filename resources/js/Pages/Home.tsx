@@ -294,12 +294,7 @@ export default function Home() {
                             {/* Bloc droite */}
                             <div className="w-[60%] flex justify-center md:w-1/2 mt-4 md:mt-0">
 
-                                <HeroAnimation className="hidden md:block w-112.5 max-w-full" />
-                                <img
-                                    src="/images/hero/phone-hero-2.png"
-                                    alt="Application {COMPANY.name}"
-                                    className="md:hidden block w-auto h-60 md:h-auto"
-                                />
+                                <HeroAnimation className="h-60 w-60 shrink-0 md:aspect-square md:h-auto md:w-112.5 md:max-w-full md:shrink" />
 
                             </div>
 

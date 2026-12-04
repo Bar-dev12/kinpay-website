@@ -9,6 +9,10 @@
  *   CHROMIUM_PATH   exécutable Chromium à utiliser ;
  *   SCREENSHOT_DIR  dossier où enregistrer les captures ;
  *   HTTP_USER / HTTP_PASSWORD  identifiants si le site est protégé.
+ *
+ * Les instants précis de la boucle sont atteints avec l'horloge simulée de
+ * Playwright (page.clock) : l'animation suit requestAnimationFrame, que cette
+ * horloge pilote. La fluidité est mesurée à part, en temps réel.
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -22,17 +26,15 @@ const { chromium } = require('playwright');
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8190/';
 const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR;
 const LARGEURS = [360, 768, 1280, 1440];
-const DUREE = 7000;
-const TAILLE = 1254;
+const DUREE = 16000;
 const SOLDE_INITIAL = 1250000;
-const SOLDE_FINAL = 1405000;
-/** Zone nettement à l'intérieur du téléphone, en pixels de l'image. */
-const INTERIEUR = { x: 560, y: 120, l: 180, h: 160 };
+const SOLDE_FINAL = 1430000;
 const SEL = '[data-hero-animation]';
 
 const echecs = [];
 const echec = (ctx, message) => echecs.push(`[${ctx}] ${message}`);
 const ok = (ctx, message) => console.log(`✓ [${ctx}] ${message}`);
+const info = (ctx, message) => console.log(`• [${ctx}] ${message}`);
 
 if (SCREENSHOT_DIR) mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
@@ -40,9 +42,10 @@ const browser = await chromium.launch(
     process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
 );
 
-async function nouvellePage({ width = 1440, height = 900, reducedMotion = 'no-preference' } = {}) {
+async function nouvellePage({ width = 1440, height = 900, reducedMotion = 'no-preference', horloge = false, echelle = 1 } = {}) {
     const context = await browser.newContext({
         viewport: { width, height },
+        deviceScaleFactor: echelle,
         reducedMotion,
         ...(process.env.HTTP_USER
             ? { httpCredentials: { username: process.env.HTTP_USER, password: process.env.HTTP_PASSWORD || '' } }
@@ -67,27 +70,39 @@ async function nouvellePage({ width = 1440, height = 900, reducedMotion = 'no-pr
         erreurs.push(`requête en échec : ${r.url()}`);
     });
     page.on('response', (r) => r.status() >= 400 && erreurs.push(`HTTP ${r.status()} : ${r.url()}`));
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    if (horloge) await page.clock.install();
+    await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+    if (horloge) {
+        await page.clock.runFor(2500);
+        await page.waitForLoadState('networkidle');
+        const maintenant = await page.evaluate(() => Date.now());
+        await page.clock.pauseAt(maintenant + 50);
+        await page.clock.runFor(100);
+    } else {
+        await page.waitForLoadState('networkidle');
+    }
     return { context, page, erreurs };
 }
 
-const etat = (page) => page.locator(SEL).getAttribute('data-etat');
+const attribut = (page, nom) => page.locator(SEL).getAttribute(nom);
 
-/** Fige toutes les animations de la scène à l'instant t (fraction de la boucle). */
-async function figer(page, t) {
-    await page.evaluate(
-        ({ sel, ms }) => {
-            for (const a of document.querySelector(sel).getAnimations({ subtree: true })) {
-                a.pause();
-                a.currentTime = ms;
-            }
-        },
-        { sel: SEL, ms: t * DUREE },
-    );
-    await page.waitForTimeout(60);
+/** Avance l'horloge simulée jusqu'à l'instant t de la boucle. */
+async function allerA(page, t) {
+    const courant = Number(await attribut(page, 'data-temps'));
+    await page.clock.runFor((t - courant + DUREE) % DUREE || DUREE);
+    await page.waitForTimeout(80);
 }
 
-/** Nombre de pixels magenta (couleur témoin des billets) dans une capture PNG. */
+async function capture(page, nom) {
+    if (!SCREENSHOT_DIR) return;
+    const b = await page.locator(SEL).boundingBox();
+    await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, nom),
+        clip: { x: Math.max(b.x - 16, 0), y: Math.max(b.y - 16, 0), width: b.width + 32, height: b.height + 32 },
+    });
+}
+
+/** Nombre de pixels magenta (couleur témoin) dans une capture PNG. */
 async function pixelsTemoins(page, png) {
     return page.evaluate(async (donnees) => {
         const image = new Image();
@@ -105,201 +120,280 @@ async function pixelsTemoins(page, png) {
     }, png.toString('base64'));
 }
 
-async function capture(page, nom) {
-    if (!SCREENSHOT_DIR) return;
-    const b = await page.locator(SEL).boundingBox();
-    await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, nom),
-        clip: { x: b.x - 24, y: b.y - 24, width: b.width + 48, height: b.height + 48 },
-    });
+/** Recouvre d'une couleur témoin les éléments visés, mesure, puis retire le témoin. */
+async function mesurerTemoins(page, selecteur, zone) {
+    await page.evaluate((s) => {
+        document.querySelectorAll(s).forEach((el) => {
+            const t = document.createElement('div');
+            t.dataset.temoin = '';
+            t.style.cssText = 'position:absolute;inset:0;background:#ff00ff;border-radius:50%';
+            el.appendChild(t);
+        });
+    }, selecteur);
+    const n = await pixelsTemoins(page, await page.screenshot({ clip: zone }));
+    await page.evaluate(() => document.querySelectorAll('[data-temoin]').forEach((el) => el.remove()));
+    return n;
 }
 
-// 1. Débordement horizontal et affichage selon la largeur.
+/** Zone nettement à l'intérieur de l'écran du téléphone (coordonnées de la page). */
+async function zoneEcran(page) {
+    const r = await page.locator('[data-ecran]').boundingBox();
+    return { x: r.x + r.width * 0.2, y: r.y + r.height * 0.15, width: r.width * 0.5, height: r.height * 0.7 };
+}
+
+const chevauche = (page, selecteur, zone, seuil) =>
+    page.evaluate(
+        ({ s, z, seuil }) =>
+            [...document.querySelectorAll(s)].some((el) => {
+                const r = el.getBoundingClientRect();
+                return Number(getComputedStyle(el).opacity) > seuil && r.right > z.x && r.left < z.x + z.width && r.bottom > z.y && r.top < z.y + z.height;
+            }),
+        { s: selecteur, z: zone, seuil },
+    );
+
+// 1. Débordement horizontal, cadre réservé, décalages de mise en page.
 for (const width of LARGEURS) {
     const ctx = `${width}px`;
     const { context, page, erreurs } = await nouvellePage({ width, height: 900 });
+    await page.waitForTimeout(600);
     const mesure = await page.evaluate(() => ({
         defilement: document.documentElement.scrollWidth,
         fenetre: document.documentElement.clientWidth,
     }));
     if (mesure.defilement > mesure.fenetre) echec(ctx, `débordement horizontal (${mesure.defilement} > ${mesure.fenetre})`);
     else ok(ctx, 'aucun débordement horizontal');
-
-    const visible = await page.locator(SEL).isVisible();
-    if (width < 768) {
-        if (visible) echec(ctx, "l'animation ne doit pas s'afficher sur mobile");
-        else ok(ctx, 'image fixe du mobile conservée');
-        if (SCREENSHOT_DIR) await page.screenshot({ path: path.join(SCREENSHOT_DIR, `mobile-${width}.png`) });
-    } else if (!visible) {
-        echec(ctx, "l'animation n'est pas affichée");
-    } else {
+    if (!(await page.locator(SEL).isVisible())) echec(ctx, "l'animation n'est pas affichée");
+    else {
         const b = await page.locator(SEL).boundingBox();
         if (Math.abs(b.width - b.height) > 1) echec(ctx, `cadre non carré (${b.width} × ${b.height})`);
-        else ok(ctx, `cadre ${Math.round(b.width)} × ${Math.round(b.height)} px`);
-        await page.waitForTimeout(500);
-        const decalages = await page.evaluate(() => window.__decalages);
-        const hero = decalages.filter((d) => d.touche).reduce((t, d) => t + d.valeur, 0);
-        const total = decalages.reduce((t, d) => t + d.valeur, 0);
-        if (hero > 0) echec(ctx, `décalage de mise en page dû au hero : ${hero.toFixed(4)}`);
-        else ok(ctx, `aucun décalage de mise en page dû au hero (CLS total de la page : ${total.toFixed(4)})`);
+        else ok(ctx, `animation affichée, cadre ${Math.round(b.width)} × ${Math.round(b.height)} px`);
     }
+    const decalages = await page.evaluate(() => window.__decalages);
+    const hero = decalages.filter((d) => d.touche).reduce((t, d) => t + d.valeur, 0);
+    const total = decalages.reduce((t, d) => t + d.valeur, 0);
+    if (hero > 0) echec(ctx, `décalage de mise en page dû au hero : ${hero.toFixed(4)}`);
+    else ok(ctx, `aucun décalage de mise en page dû au hero (CLS total de la page : ${total.toFixed(4)})`);
     if (erreurs.length) echec(ctx, erreurs.join(' | '));
     await context.close();
 }
 
-// 2. Lecture, boucle, compteur et absence d'erreur.
-{
-    const ctx = 'lecture';
-    const { context, page, erreurs } = await nouvellePage();
-    await page.waitForFunction((sel) => document.querySelector(sel)?.dataset.etat === 'lecture', SEL, { timeout: 5000 });
+// 2. Boucle complète, compteur, libellés, FCFA, profondeur (horloge simulée).
+for (const width of [1440, 360]) {
+    const ctx = `boucle ${width}px`;
+    const { context, page, erreurs } = await nouvellePage({ width, horloge: true, echelle: 2 });
+    if ((await attribut(page, 'data-etat')) !== 'lecture') echec(ctx, "l'animation n'a pas démarré");
+    else ok(ctx, "l'animation démarre");
+
     const releves = [];
-    const fin = Date.now() + DUREE + 1500;
-    while (Date.now() < fin) {
-        releves.push(
-            await page.evaluate((sel) => {
-                const el = document.querySelector(sel);
-                return { temps: Number(el.dataset.temps), solde: Number(el.dataset.solde) };
-            }, SEL),
-        );
-        await page.waitForTimeout(100);
+    for (let i = 0; i < 90; i++) {
+        await page.clock.runFor(200);
+        releves.push({ temps: Number(await attribut(page, 'data-temps')), solde: Number(await attribut(page, 'data-solde')) });
     }
     const tours = releves.filter((r, i) => i > 0 && r.temps < releves[i - 1].temps - DUREE / 2).length;
     const soldes = releves.map((r) => r.solde);
     if (tours < 1) echec(ctx, "la boucle n'a pas recommencé");
-    else ok(ctx, `la boucle recommence (${tours} tour(s) observé(s))`);
-    if (!soldes.includes(SOLDE_FINAL)) echec(ctx, `solde final ${SOLDE_FINAL} jamais atteint`);
-    else ok(ctx, 'le solde atteint le montant final');
-    if (!soldes.some((s) => s > SOLDE_INITIAL && s < SOLDE_FINAL)) echec(ctx, 'aucune valeur intermédiaire du compteur');
-    else ok(ctx, 'le compteur passe par des valeurs intermédiaires');
+    else ok(ctx, `la boucle recommence (${tours} tour(s) en ${(90 * 200) / 1000} s)`);
+    if (!soldes.includes(SOLDE_FINAL) || !soldes.includes(SOLDE_INITIAL)) echec(ctx, 'le solde ne passe pas du montant initial au montant final');
+    else if (!soldes.some((s) => s > SOLDE_INITIAL && s < SOLDE_FINAL)) echec(ctx, 'aucune valeur intermédiaire du compteur');
+    else ok(ctx, 'le compteur monte de 1 250 000 à 1 430 000 CDF puis revient au départ');
+
     const texte = await page.locator('[data-montant]').textContent();
     if (!/^\d{1,3}( \d{3})* CDF$/.test(texte)) echec(ctx, `format du montant inattendu : ${JSON.stringify(texte)}`);
     else ok(ctx, `format français du montant (${texte})`);
-    const legende = await page.locator(`figure:has(${SEL}) figcaption`).textContent();
-    if (!legende.includes('1 405 000 CDF')) echec(ctx, `légende accessible inattendue : ${legende}`);
-    else ok(ctx, 'solde final lisible par un lecteur d’écran (légende fixe)');
-    const masque = await page.locator(`${SEL} > div`).first().getAttribute('aria-hidden');
-    if (masque !== 'true') echec(ctx, 'la scène animée doit être aria-hidden');
-    else ok(ctx, 'éléments décoratifs masqués aux lecteurs d’écran');
+    const contenu = await page.locator(`figure:has(${SEL})`).textContent();
+    if (/FCFA/i.test(contenu)) echec(ctx, 'mention FCFA dans le hero');
+    else ok(ctx, 'aucune mention FCFA dans le hero');
 
-    // Pause hors écran puis reprise.
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.waitForTimeout(400);
-    if ((await etat(page)) !== 'pause') echec(ctx, 'pas de pause hors écran');
-    else ok(ctx, 'pause quand le hero sort de l’écran');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(400);
-    if ((await etat(page)) !== 'lecture') echec(ctx, 'pas de reprise au retour à l’écran');
-    else ok(ctx, 'reprise au retour à l’écran');
+    const libelles = async () =>
+        page.evaluate(() => ({
+            mobile: Number(getComputedStyle(document.querySelector('[data-libelle="mobile-money"]')).opacity),
+            crypto: Number(getComputedStyle(document.querySelector('[data-libelle="crypto"]')).opacity),
+        }));
+    await allerA(page, 2500);
+    const t1 = await libelles();
+    await allerA(page, 7500);
+    const t2 = await libelles();
+    await allerA(page, 13000);
+    const t3 = await libelles();
+    if (t1.mobile > 0.05 || t1.crypto > 0.05) echec(ctx, 'un libellé est visible pendant le temps 1');
+    else if (t2.mobile < 0.95 || t2.crypto > 0.05) echec(ctx, '« Mobile Money » absent pendant le temps 2');
+    else if (t3.crypto < 0.95 || t3.mobile > 0.05) echec(ctx, '« Crypto » absent pendant le temps 3');
+    else ok(ctx, 'libellés au bon moment : aucun (temps 1), « Mobile Money » (temps 2), « Crypto · Bientôt » (temps 3)');
 
-    // Pause quand l'onglet est masqué.
+    // Profondeur : billets puis logos derrière le téléphone, logos devant visibles.
+    let derriere = 0;
+    let devant = 0;
+    for (const t of [2350, 2700, 3150, 3600, 5800, 6200, 6600, 7000, 7400, 7800, 8200, 8600, 9000, 11600, 12000, 12400, 12800, 13200, 13600, 14000]) {
+        await allerA(page, t);
+        const zone = await zoneEcran(page);
+        const arriere = t < 5000 ? '[data-billet]' : '[data-plan="arriere"]';
+        const passeDerriere = await chevauche(page, arriere, zone, 0.3);
+        const nDerriere = await mesurerTemoins(page, arriere, zone);
+        if (nDerriere > 0) echec(ctx, `t=${t} : ${nDerriere} pixel(s) d'un élément arrière visibles sur l'écran`);
+        else if (passeDerriere) derriere++;
+        if (t >= 5000) {
+            const passeDevant = await chevauche(page, '[data-plan="avant"]', zone, 0.6);
+            if (passeDevant) {
+                const nDevant = await mesurerTemoins(page, '[data-plan="avant"]', zone);
+                if (nDevant === 0) echec(ctx, `t=${t} : un logo de premier plan est masqué par le téléphone`);
+                else devant++;
+            }
+        }
+    }
+    if (derriere === 0) echec(ctx, "aucun instant mesuré où un élément passe derrière l'écran");
+    else ok(ctx, `${derriere} instant(s) où un élément passe derrière le téléphone : entièrement masqué`);
+    if (devant === 0) echec(ctx, "aucun instant mesuré où un logo passe devant l'écran");
+    else ok(ctx, `${devant} instant(s) où un logo passe devant le téléphone : visible`);
+
+    if (width === 1440) {
+        for (const [t, nom] of [
+            [600, 'temps1-depart'],
+            [2600, 'temps1-billets'],
+            [3500, 'temps1-entree-ecran'],
+            [4800, 'temps1-recu'],
+            [6400, 'temps2-mobile-money'],
+            [9000, 'temps2-orbite'],
+            [10900, 'temps3-transition'],
+            [12800, 'temps3-crypto'],
+        ]) {
+            await allerA(page, t);
+            await capture(page, `${nom}.png`);
+        }
+    } else {
+        for (const [t, nom] of [
+            [3500, 'mobile-temps1'],
+            [7000, 'mobile-temps2'],
+            [12800, 'mobile-temps3'],
+        ]) {
+            await allerA(page, t);
+            await capture(page, `${nom}.png`);
+        }
+    }
+    if (erreurs.length) echec(ctx, erreurs.join(' | '));
+    else ok(ctx, 'aucune erreur dans la console sur une boucle complète');
+    await context.close();
+}
+
+// 3. Pause et reprise (temps réel).
+{
+    const ctx = 'pause';
+    const { context, page, erreurs } = await nouvellePage();
+    await page.waitForFunction((s) => document.querySelector(s)?.dataset.etat === 'lecture', SEL, { timeout: 5000 });
+    const etat = () => attribut(page, 'data-etat');
+    const temps = () => attribut(page, 'data-temps');
+
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    await page.waitForTimeout(400);
+    const avant = await temps();
+    await page.waitForTimeout(600);
+    if ((await etat()) !== 'pause' || (await temps()) !== avant) echec(ctx, "pas de pause quand le hero sort de l'écran");
+    else ok(ctx, "pause quand le hero sort de l'écran (horloge arrêtée)");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(400);
+    const repris = Number(await temps());
+    if ((await etat()) !== 'lecture' || (repris - Number(avant) + DUREE) % DUREE > 700) echec(ctx, 'reprise incorrecte au retour à l’écran');
+    else ok(ctx, `reprise au retour à l'écran, à l'instant où l'animation s'était arrêtée (${avant} → ${repris} ms)`);
+
     await page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
         document.dispatchEvent(new Event('visibilitychange'));
     });
     await page.waitForTimeout(200);
-    if ((await etat(page)) !== 'pause') echec(ctx, 'pas de pause quand l’onglet est masqué');
+    if ((await etat()) !== 'pause') echec(ctx, 'pas de pause quand l’onglet est masqué');
     else ok(ctx, 'pause quand l’onglet est masqué');
     await page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
         document.dispatchEvent(new Event('visibilitychange'));
     });
     await page.waitForTimeout(200);
-    if ((await etat(page)) !== 'lecture') echec(ctx, 'pas de reprise quand l’onglet redevient visible');
+    if ((await etat()) !== 'lecture') echec(ctx, 'pas de reprise quand l’onglet redevient visible');
     else ok(ctx, 'reprise quand l’onglet redevient visible');
 
-    // Bouton de pause.
     await page.getByRole('button', { name: "Mettre l'animation en pause" }).click();
-    if ((await etat(page)) !== 'pause') echec(ctx, 'le bouton ne met pas en pause');
-    else ok(ctx, 'bouton de pause fonctionnel');
+    if ((await etat()) !== 'pause') echec(ctx, 'le bouton ne met pas en pause');
     await page.getByRole('button', { name: "Reprendre l'animation" }).click();
+    if ((await etat()) !== 'lecture') echec(ctx, 'le bouton ne relance pas');
+    else ok(ctx, 'bouton pause / lecture fonctionnel');
 
+    const legende = await page.locator(`figure:has(${SEL}) figcaption`).textContent();
+    const masque = await page.locator(`${SEL} > div`).first().getAttribute('aria-hidden');
+    if (!legende.includes('1 430 000 CDF') || masque !== 'true') echec(ctx, 'accessibilité : légende ou masquage des éléments décoratifs incorrect');
+    else ok(ctx, 'légende fixe lue une seule fois, scène décorative en aria-hidden');
     if (erreurs.length) echec(ctx, erreurs.join(' | '));
-    else ok(ctx, 'aucune erreur dans la console');
     await context.close();
 }
 
-// 3. Les billets passent derrière le téléphone.
-{
-    const ctx = 'profondeur';
-    const { context, page, erreurs } = await nouvellePage();
-    await page.waitForFunction((sel) => document.querySelector(sel)?.dataset.etat === 'lecture', SEL);
-    const cadre = await page.locator(SEL).boundingBox();
-    const k = cadre.width / TAILLE;
-    let derriere = 0;
-    for (const t of [0.36, 0.42, 0.45, 0.52]) {
-        await figer(page, t);
-        // Rectangle de l'intérieur du téléphone, en coordonnées de la page (flottement compris).
-        const decalage = await page.evaluate(
-            (sel) => document.querySelector(`${sel} img`).getBoundingClientRect().top,
-            SEL,
-        );
-        const zone = {
-            x: cadre.x + INTERIEUR.x * k,
-            y: decalage + INTERIEUR.y * k,
-            width: INTERIEUR.l * k,
-            height: INTERIEUR.h * k,
-        };
-        const chevauchement = await page.evaluate(
-            ({ z }) =>
-                [...document.querySelectorAll('[data-billet]')].some((el) => {
-                    const r = el.getBoundingClientRect();
-                    return getComputedStyle(el).opacity > 0.5 && r.right > z.x && r.left < z.x + z.width && r.bottom > z.y && r.top < z.y + z.height;
-                }),
-            { z: zone },
-        );
-        // Les billets sont recouverts d'une couleur témoin (magenta) le temps de la mesure.
-        await page.evaluate(() =>
-            document.querySelectorAll('[data-billet]').forEach((el) => {
-                const temoin = document.createElement('div');
-                temoin.dataset.temoin = '';
-                temoin.style.cssText = 'position:absolute;inset:0;background:#ff00ff';
-                el.appendChild(temoin);
+// 4. Fluidité : images par seconde mesurées avec requestAnimationFrame (temps réel).
+for (const [width, ralenti, nom] of [
+    [1440, 1, 'ordinateur'],
+    [360, 4, 'mobile, processeur ralenti ×4'],
+]) {
+    const ctx = `fluidité ${nom}`;
+    const { context, page } = await nouvellePage({ width, echelle: width < 768 ? 3 : 1 });
+    if (ralenti > 1) {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: ralenti });
+    }
+    await page.waitForTimeout(1000);
+    const r = await page.evaluate(
+        () =>
+            new Promise((fin) => {
+                const instants = [];
+                const debut = performance.now();
+                const image = (t) => {
+                    instants.push(t);
+                    if (t - debut < 5000) requestAnimationFrame(image);
+                    else {
+                        const ecarts = instants.slice(1).map((v, i) => v - instants[i]);
+                        ecarts.sort((a, b) => a - b);
+                        fin({
+                            ips: (instants.length - 1) / ((instants.at(-1) - instants[0]) / 1000),
+                            p95: ecarts[Math.floor(ecarts.length * 0.95)],
+                            longues: ecarts.filter((e) => e > 34).length,
+                        });
+                    }
+                };
+                requestAnimationFrame(image);
             }),
-        );
-        const dansEcran = await pixelsTemoins(page, await page.screenshot({ clip: zone }));
-        const dansScene = await pixelsTemoins(page, await page.screenshot({ clip: cadre }));
-        await page.evaluate(() => document.querySelectorAll('[data-temoin]').forEach((el) => el.remove()));
-        const nom = `t=${t}`;
-        if (dansEcran > 0) echec(ctx, `${nom} : ${dansEcran} pixel(s) de billet devant l'écran du téléphone`);
-        else if (dansScene === 0) echec(ctx, `${nom} : aucun billet visible dans la scène`);
-        else {
-            if (chevauchement) derriere++;
-            ok(ctx, `${nom} : billets visibles (${dansScene} px), aucun devant l'écran${chevauchement ? ', un billet passe derrière' : ''}`);
-        }
-        await capture(page, `instant-${String(Math.round(t * 100)).padStart(2, '0')}.png`);
-    }
-    if (derriere === 0) echec(ctx, "aucun instant mesuré où un billet passe derrière l'écran");
-    for (const t of [0.12, 0.8]) {
-        await figer(page, t);
-        await capture(page, `instant-${String(Math.round(t * 100)).padStart(2, '0')}.png`);
-    }
-    if (erreurs.length) echec(ctx, erreurs.join(' | '));
+    );
+    info(ctx, `${r.ips.toFixed(1)} images/s, 95e centile ${r.p95.toFixed(1)} ms, ${r.longues} image(s) au-delà de 34 ms sur 5 s`);
+    if (ralenti === 1 && r.ips < 50) echec(ctx, `fluidité insuffisante (${r.ips.toFixed(1)} images/s)`);
     await context.close();
 }
 
-// 4. Mouvement réduit : image fixe avec le solde final.
+// 5. Mouvement réduit : image fixe, solde final, logos Mobile Money alignés.
 {
     const ctx = 'mouvement réduit';
     const { context, page, erreurs } = await nouvellePage({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(500);
-    const infos = await page.evaluate((sel) => {
-        const el = document.querySelector(sel);
-        return {
-            etat: el.dataset.etat,
-            animations: el.getAnimations({ subtree: true }).length,
-            montant: el.querySelector('[data-montant]').textContent,
-            confirmation: getComputedStyle(el.querySelector('[data-confirmation]')).opacity,
-            billets: [...el.querySelectorAll('[data-billet]')].map((b) => getComputedStyle(b).opacity),
-            bouton: !!el.closest('figure').querySelector('button'),
-        };
-    }, SEL);
-    if (infos.etat !== 'fixe') echec(ctx, `état ${infos.etat} au lieu de fixe`);
-    else if (infos.animations !== 0) echec(ctx, `${infos.animations} animation(s) active(s)`);
-    else if (infos.montant !== '1 405 000 CDF') echec(ctx, `montant affiché : ${infos.montant}`);
-    else if (infos.confirmation !== '1') echec(ctx, 'la coche « Reçu » doit être visible');
-    else if (infos.billets.some((o) => o !== '0')) echec(ctx, 'des billets restent visibles');
-    else if (infos.bouton) echec(ctx, 'le bouton de pause est inutile en mouvement réduit');
-    else ok(ctx, 'image fixe, solde final et coche « Reçu », aucune animation');
+    await page.waitForTimeout(600);
+    const lire = () =>
+        page.evaluate((sel) => {
+            const el = document.querySelector(sel);
+            const op = (s) => [...el.querySelectorAll(s)].map((x) => Number(getComputedStyle(x).opacity));
+            const avant = [...el.querySelectorAll('[data-plan="avant"]')].map((x) => Number(getComputedStyle(x).opacity));
+            return {
+                etat: el.dataset.etat,
+                transform: getComputedStyle(el.querySelector('[data-calque="telephone"]').parentElement).transform,
+                montant: el.querySelector('[data-montant]').textContent,
+                confirmation: Number(getComputedStyle(el.querySelector('[data-confirmation]')).opacity),
+                billets: op('[data-billet]'),
+                mobile: avant.slice(0, 4),
+                crypto: avant.slice(4),
+                libelle: Number(getComputedStyle(el.querySelector('[data-libelle="mobile-money"]')).opacity),
+                bouton: !!el.closest('figure').querySelector('button'),
+            };
+        }, SEL);
+    const a = await lire();
+    await page.waitForTimeout(800);
+    const b = await lire();
+    if (a.etat !== 'fixe') echec(ctx, `état ${a.etat} au lieu de fixe`);
+    else if (a.transform !== b.transform) echec(ctx, 'le téléphone bouge encore');
+    else if (a.montant !== '1 430 000 CDF') echec(ctx, `montant affiché : ${a.montant}`);
+    else if (a.confirmation !== 1) echec(ctx, 'la coche « Reçu » doit être visible');
+    else if (a.billets.some((o) => o !== 0)) echec(ctx, 'des billets restent visibles');
+    else if (a.mobile.some((o) => o !== 1) || a.crypto.some((o) => o !== 0) || a.libelle !== 1) echec(ctx, 'les logos Mobile Money doivent être alignés et visibles');
+    else if (a.bouton) echec(ctx, 'le bouton de pause est inutile en mouvement réduit');
+    else ok(ctx, 'image fixe : solde final, coche « Reçu », logos Mobile Money alignés, aucun mouvement');
     await capture(page, 'mouvement-reduit.png');
     if (erreurs.length) echec(ctx, erreurs.join(' | '));
     await context.close();
