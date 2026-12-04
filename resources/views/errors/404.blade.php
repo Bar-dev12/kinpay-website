@@ -25,7 +25,30 @@
             font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
         }
         header {
+            position: relative;
+            z-index: 1;
             background: #0646d8;
+        }
+        /* Ligne dorée sous la barre, comme sur les autres pages. */
+        .ligne-doree {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 100%;
+            height: 1.5px;
+            pointer-events: none;
+            background: linear-gradient(90deg, rgb(234 179 8 / 0), #eab308 22%, #f5c542 50%, #eab308 78%, rgb(234 179 8 / 0));
+        }
+        .ligne-doree::after {
+            content: '';
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            top: -3px;
+            height: 7px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, rgb(234 179 8 / 0), rgb(245 197 66 / 0.55) 30%, rgb(245 197 66 / 0.7) 50%, rgb(245 197 66 / 0.55) 70%, rgb(234 179 8 / 0));
+            filter: blur(4px);
         }
         .barre {
             max-width: 1280px;
@@ -88,9 +111,10 @@
     <header>
         <div class="barre">
             <a href="/" aria-label="KinPay - Accueil">
-                <img src="/images/brand/logo-lkinpay-blanc.webp" alt="KinPay" width="84" height="56">
+                <img src="/images/brand/logo-kinpay-cash-84.webp" srcset="/images/brand/logo-kinpay-cash-84.webp 1x, /images/brand/logo-kinpay-cash-168.webp 2x" alt="KinPay" width="84" height="56">
             </a>
         </div>
+        <span class="ligne-doree" aria-hidden="true"></span>
     </header>
 
     <main>

@@ -297,11 +297,11 @@ for (const [largeur, hauteur] of [[1440, 900], [360, 800]]) {
     const bilan = () =>
         page.evaluate(() => {
             const boucles = document.getAnimations().filter((a) => a.effect?.getTiming().iterations === Infinity);
-            // Les boucles sont suspendues par conteneur (fond, grille des services, bouton,
-            // pied de page, scène du hero) : c'est la visibilité du conteneur qui compte.
+            // Les boucles sont suspendues par conteneur (lumière d'un fond bleu, scène du hero) :
+            // c'est la visibilité du conteneur qui compte.
             const visible = (a) => {
                 const cible = a.effect?.target;
-                const el = cible?.closest?.('[data-motion-fond], #services .grid, [data-motion-bouton], footer, [data-hero-animation]') ?? cible;
+                const el = cible?.closest?.('[data-motion-lumiere], [data-hero-animation]') ?? cible;
                 const r = el?.getBoundingClientRect?.();
                 return r && r.bottom > 0 && r.top < innerHeight;
             };

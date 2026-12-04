@@ -68,7 +68,9 @@ export default function Navbar() {
                     aria-label="KinPay - Accueil"
                 >
                     <img
-                        src={COMPANY.logo.light}
+                        src={COMPANY.logo.src}
+                        srcSet={COMPANY.logo.srcSet}
+                        sizes="84px"
                         alt={COMPANY.name}
                         width={84}
                         height={56}
@@ -174,6 +176,9 @@ export default function Navbar() {
                     )}
                 </button>
             </div>
+
+            {/* Ligne dorée sous la barre : décorative, hors du flux. */}
+            <span aria-hidden="true" className="ligne-doree" />
 
             {/* Menu très petit écran */}
             {mobileMenuOpen && (

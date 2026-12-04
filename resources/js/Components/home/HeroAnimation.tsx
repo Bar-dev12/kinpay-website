@@ -1027,13 +1027,14 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                 {CFG.crypto.moyens.map((m) => m.nom).join(', ')}.
             </figcaption>
 
+            {/* Commande de pause : invisible, elle n'apparaît qu'au focus clavier (44 px, contour de focus). */}
             {!fixe && (
                 <button
                     type="button"
                     onClick={() => setPauseUtilisateur((v) => !v)}
                     aria-label={pauseUtilisateur ? "Reprendre l'animation" : "Mettre l'animation en pause"}
                     aria-pressed={pauseUtilisateur}
-                    className="absolute left-[calc(15vw+74px)] top-[calc(100%+6px)] flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-[#0646D8] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0646D8] md:left-auto md:top-auto md:bottom-0 md:right-0"
+                    className="pointer-events-none absolute left-[calc(15vw+74px)] top-[calc(100%+6px)] flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#0646D8] opacity-0 shadow-sm focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#0646D8] md:left-auto md:top-auto md:bottom-0 md:right-0"
                 >
                     {pauseUtilisateur ? <Play size={16} /> : <Pause size={16} />}
                 </button>

@@ -11,8 +11,10 @@
  *   8. hero de l'accueil : les logos occupent l'espace sous le téléphone aux bons
  *      instants, sans toucher le texte ni sortir du cadre, et y restent alignés
  *      en mouvement réduit ;
- *   9. effets bleus : réseau de Nos services, anneau, jauges, boucles arrêtées
- *      en mouvement réduit.
+ *   9. effets sobres : aucun arc, jauge, trait ni particule ; cartes de Nos services
+ *      en cascade, projecteur et pictogrammes au survol ; éclat des chiffres clés,
+ *      une fois ; numéros d'étapes illuminés ; lumière des fonds bleus par transform ;
+ *      boucles arrêtées en mouvement réduit.
  *
  * Variables : BASE_URL (défaut http://127.0.0.1:8190), PLAYWRIGHT_DIR, CHROMIUM_PATH.
  * Le contenu lui-même est comparé par contenu-inchange.mjs.
@@ -83,7 +85,8 @@ for (const largeur of LARGEURS) {
         const etat = await page.evaluate(() => ({
             deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             mots: document.querySelectorAll('[data-motion-mot]').length,
-            courbes: document.querySelectorAll('[data-motion-courbe]').length,
+            // Calques temporaires (éclat, halo d'étape, balayage) : retirés à la fin ; seule la lumière des fonds bleus reste.
+            calques: document.querySelectorAll('[data-motion-decor]:not([data-motion-lumiere])').length,
             enCours: document.querySelectorAll('[data-motion-etat="joue"]').length,
             cls: window.__cls,
             actif: document.querySelector('[data-motion]')?.getAttribute('data-motion'),
@@ -92,7 +95,7 @@ for (const largeur of LARGEURS) {
         verifier(etat.actif === 'actif', `${chemin} @ ${largeur} : mouvement actif`);
         verifier(etat.deborde <= 0, `${chemin} @ ${largeur} : aucun débordement horizontal (${etat.deborde} px)`);
         verifier(nouvelles.length === 0, `${chemin} @ ${largeur} : aucune erreur de console${nouvelles.length ? ' — ' + nouvelles.map((e) => e.texte).join(' | ') : ''}`);
-        verifier(etat.mots === 0 && etat.courbes === 0 && etat.enCours === 0, `${chemin} @ ${largeur} : DOM rendu tel quel après les animations`);
+        verifier(etat.mots === 0 && etat.calques === 0 && etat.enCours === 0, `${chemin} @ ${largeur} : DOM rendu tel quel après les animations`);
         verifier(etat.cls < 0.02, `${chemin} @ ${largeur} : CLS ${etat.cls.toFixed(4)}`);
         await contexte.close();
     }
@@ -220,8 +223,14 @@ console.log('\n5. Sans JavaScript, et si l\'animation échoue');
         await parcourir(page);
         const etat = await page.evaluate(() => ({
             actif: document.querySelector('[data-motion]')?.getAttribute('data-motion') ?? null,
+            // Invisibles par conception, hors mouvement : décors masqués aux lecteurs d'écran
+            // (barres de signal du pictogramme E-SIM) et commande de pause du hero,
+            // visible seulement au focus clavier.
             opacites: [...document.querySelectorAll('main *')].filter(
-                (el) => !el.closest('[data-hero-animation]') && getComputedStyle(el).opacity === '0',
+                (el) =>
+                    !el.closest('[data-hero-animation], [aria-hidden="true"]') &&
+                    !el.matches('figure > button') &&
+                    getComputedStyle(el).opacity === '0',
             ).length,
         }));
         const { releve: contenu, ecarts } = retirerEcartsAutorises('/ @ 1440', await releverContenu(page));
@@ -451,45 +460,114 @@ for (const largeur of LARGEURS) {
     await reduit.contexte.close();
 }
 
-// 9. Effets bleus.
-console.log('\n9. Effets bleus');
+// 9. Effets sobres.
+console.log('\n9. Effets sobres');
+/** Décors retirés : arcs et particule de Nos services, jauges, traits, courbes, grille, vagues. */
+const RETIRES = [
+    '[data-motion-reseau]', '[data-motion-particule]', '[data-motion-anneau]', '[data-motion-halo]',
+    '[data-motion-jauge]', '[data-motion-souligne]', '[data-motion-courbe]', '[data-motion-pointe]',
+    '[data-motion-fond]', '[data-motion-fond-grille]', '[data-motion-vagues]', '[data-motion-bouton-fond]',
+].join(', ');
 for (const largeur of [1440, 390]) {
     const { contexte, page } = await ouvrir(largeur, largeur < 768 ? { hasTouch: true, isMobile: true } : {});
     await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-    await parcourir(page);
-    const grille = page.locator('#services .grid');
-    await grille.scrollIntoViewIfNeeded();
-    await attendre(page, 2600);
-    const etat = await page.evaluate(() => ({
-        arcs: document.querySelectorAll('[data-motion-reseau] path').length,
-        particules: document.querySelectorAll('[data-motion-particule]').length,
-        halos: document.querySelectorAll('#services [data-motion-halo]').length,
-        jauges: document.querySelectorAll('[data-motion-jauge]').length,
-    }));
-    verifier(etat.arcs >= 1 && etat.particules === etat.arcs, `${largeur} px : réseau de Nos services (${etat.arcs} rangée(s) reliée(s), une particule chacune)`);
-    verifier(etat.halos === 8, `${largeur} px : halo sur les 8 pictogrammes`);
-    verifier(etat.jauges === 4, `${largeur} px : une jauge par chiffre clé`);
-    if (largeur >= 768) {
-        await page.locator('#services .grid > *').nth(2).hover();
-        await attendre(page, 500);
-        const actif = await page.evaluate(() => {
-            const carte = document.querySelector('#services .grid > [data-motion-anneau-actif]');
-            const anneau = carte?.querySelector('[data-motion-anneau]');
-            return { actif: !!carte, opacite: anneau ? Number(getComputedStyle(anneau).opacity) : 0 };
-        });
-        verifier(actif.actif && actif.opacite > 0.9, `${largeur} px : anneau en dégradé autour de la carte survolée`);
-    } else {
-        const actif = await page.evaluate(() => document.querySelectorAll('#services .grid > [data-motion-anneau-actif]').length);
-        verifier(actif === 1, `${largeur} px : anneau autour d'une seule carte, la plus centrée`);
-    }
-    // Les jauges finissent pleines (ou à la part du pourcentage).
-    await page.locator('[data-motion-compteur]').first().scrollIntoViewIfNeeded();
-    await attendre(page, 2600);
-    const barres = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-motion-jauge-barre]')].map((b) => b.getBoundingClientRect().width / b.parentElement.getBoundingClientRect().width),
+
+    // Cartes de Nos services : entrée en cascade (départs réguliers), glissement court, sans rotation.
+    const entrees = await page.evaluate(() =>
+        [...document.querySelectorAll('#services .grid > *')].map((carte) => {
+            const a = carte.getAnimations()[0];
+            const images = a?.effect?.getKeyframes() ?? [];
+            return { duree: a?.effect?.getTiming().duration, depart: images[0]?.transform ?? '' };
+        }),
     );
-    verifier(barres.length === 4 && barres.every((p) => p > 0.98), `${largeur} px : jauges remplies (${barres.map((p) => p.toFixed(3)).join(', ')})`);
+    const sobres = entrees.every((e) => e.duree >= 500 && e.duree <= 700 && /translate3d\(0px, 24px, 0px\)|translate3d\(0, 24px, 0\)/.test(e.depart) && !/rotate|scale/.test(e.depart));
+    verifier(entrees.length === 8 && sobres, `${largeur} px : cartes de Nos services en attente d'une entrée nette (24 px, 500 à 700 ms, sans rotation)`);
+    await page.locator('#services .grid').scrollIntoViewIfNeeded();
+    await attendre(page, 120);
+    const delais = await page.evaluate(() => [...document.querySelectorAll('#services .grid > *')].map((c) => c.getAnimations()[0]?.effect?.getTiming().delay ?? -1));
+    const ecarts = delais.slice(1).map((d, i) => d - delais[i]);
+    verifier(delais.every((d) => d >= 0) && ecarts.every((e) => e > 0 && e <= 120), `${largeur} px : cascade régulière (${ecarts.join(', ')} ms)`);
+    await parcourir(page);
+    await attendre(page, 1500);
+    const etat = await page.evaluate((retires) => ({
+        retires: document.querySelectorAll(retires).length,
+        lumieres: document.querySelectorAll('[data-motion-lumiere]').length,
+        imagesLumiere: document
+            .getAnimations()
+            .filter((a) => a.effect?.target?.closest?.('[data-motion-lumiere]'))
+            .flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((c) => !['offset', 'easing', 'composite', 'computedOffset'].includes(c)))),
+    }), RETIRES);
+    verifier(etat.retires === 0, `${largeur} px : aucun arc, jauge, trait, courbe, grille ni particule dans le DOM`);
+    verifier(etat.lumieres === 2, `${largeur} px : lumière douce sur le bandeau bleu et le pied de page (${etat.lumieres})`);
+    verifier(etat.imagesLumiere.length > 0 && etat.imagesLumiere.every((c) => c === 'transform'), `${largeur} px : la lumière ne bouge que par transform`);
+
+    if (largeur >= 768) {
+        // Survol : projecteur, élévation et pictogramme.
+        const carteDe = (titre) => page.locator('#services .grid > a').filter({ has: page.locator('h3', { hasText: new RegExp(`^\\s*${titre}$`) }) });
+        const carte = carteDe('Transfert');
+        await carte.hover();
+        await attendre(page, 600);
+        const survol = await carte.evaluate((c) => ({
+            projecteur: Number(getComputedStyle(c, '::before').opacity),
+            ombre: getComputedStyle(c).boxShadow !== 'none',
+            picto: getComputedStyle(c.querySelector('[data-picto] img')).transform,
+        }));
+        verifier(survol.projecteur > 0.9 && survol.ombre, `${largeur} px : projecteur et ombre douce au survol d'une carte`);
+        verifier(survol.picto !== 'none', `${largeur} px : flèches de Transfert retournées au survol (${survol.picto})`);
+        const esim = carteDe('E-SIM');
+        await esim.hover();
+        await attendre(page, 700);
+        const barres = await esim.evaluate((c) => [...c.querySelectorAll('[data-picto-signal] > i')].map((i) => Number(getComputedStyle(i).opacity)));
+        verifier(barres.length === 3 && barres.every((o) => o > 0.95), `${largeur} px : barres de signal d'E-SIM montées au survol`);
+        await page.mouse.move(2, 2);
+    }
+
+    // Chiffres clés : chiffres à largeur fixe, éclat une seule fois puis retiré.
+    const { contexte: c2, page: p2 } = await ouvrir(largeur, largeur < 768 ? { hasTouch: true, isMobile: true } : {});
+    await p2.goto(BASE + '/', { waitUntil: 'networkidle' });
+    const tabulaires = await p2.$$eval('[data-motion-compteur]', (els) => els.every((e) => getComputedStyle(e).fontVariantNumeric.includes('tabular-nums')));
+    verifier(tabulaires, `${largeur} px : chiffres clés à largeur fixe`);
+    await p2.$eval('[data-motion-compteur]', (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const releve = await p2.evaluate(
+        () =>
+            new Promise((fin) => {
+                let max = 0;
+                const debut = performance.now();
+                const pas = () => {
+                    max = Math.max(max, document.querySelectorAll('[data-motion-eclat]').length);
+                    if (performance.now() - debut < 4500) requestAnimationFrame(pas);
+                    else fin({ max, reste: document.querySelectorAll('[data-motion-eclat]').length });
+                };
+                requestAnimationFrame(pas);
+            }),
+    );
+    verifier(releve.max >= 1 && releve.reste === 0, `${largeur} px : éclat de lumière sur les chiffres clés, une fois, puis retiré`);
+    await c2.close();
+
     await contexte.close();
+
+    // Numéros d'étapes illuminés à leur entrée.
+    const { contexte: c3, page: p3 } = await ouvrir(largeur, largeur < 768 ? { hasTouch: true, isMobile: true } : {});
+    await p3.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await p3.evaluate(() => {
+        const h = [...document.querySelectorAll('h3')].find((e) => e.textContent.includes('Comment ça marche'));
+        h.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    const halos = await p3.evaluate(
+        () =>
+            new Promise((fin) => {
+                let max = 0;
+                const debut = performance.now();
+                const pas = () => {
+                    max = Math.max(max, document.querySelectorAll('[data-motion-etape]').length);
+                    if (performance.now() - debut < 3000) requestAnimationFrame(pas);
+                    else fin({ max, reste: document.querySelectorAll('[data-motion-etape]').length });
+                };
+                requestAnimationFrame(pas);
+            }),
+    );
+    verifier(halos.max >= 1 && halos.reste === 0, `${largeur} px : numéros d'étapes illuminés à l'entrée, puis rendus tels quels (${halos.max} au plus)`);
+    await c3.close();
 }
 for (const chemin of PAGES) {
     const { contexte, page } = await ouvrir(1440, { reducedMotion: 'reduce' });

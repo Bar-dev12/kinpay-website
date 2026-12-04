@@ -17,22 +17,18 @@ import {
     quandVisible,
 } from '@/lib/mouvement';
 import { accordeons } from './Accordeon';
+import { marquerBoutons, projecteurSurCartes } from './Cartes';
 import { preparerCompteur } from './Counter';
 import { type Contexte, type Effet, libererTout } from './effet';
-import { poserFond } from './FinanceBackground';
-import { cartesEnVerre, marquerBoutons } from './GlassCard';
-import { preparerIcone } from './IconDraw';
-import { preparerJauge } from './Jauge';
+import { preparerEtape } from './Etapes';
+import { poserLumiere } from './Lumiere';
+import { preparerMotCle } from './MotCle';
 import { animerBarre } from './NavbarMotion';
 import { transitionsDePage } from './PageTransition';
 import { parallaxeImages } from './Parallax';
-import { vagueDuPied } from './PiedDePage';
 import { REGLES } from './regles';
-import { animerServices } from './ReseauServices';
 import { preparerApparition } from './Reveal';
-import { preparerSeparateur } from './Separator';
 import { preparerTitre } from './SplitLines';
-import { preparerMotCle, preparerSouligne } from './TitreLumineux';
 
 type Etape = { effet: Effet; dependants: { effet: Effet; delai: number }[] };
 type Groupe = { declencheur: HTMLElement; membres: { el: HTMLElement; delai: number }[] };
@@ -87,21 +83,13 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
         });
         const dansUnBloc = (el: Element) => blocs.some((b) => b.contains(el));
 
-        // 3. Titres de section, révélés avec leurs voisins (surtitre, paragraphe).
+        // 3. Titres de section, révélés avec leurs voisins (traits fixes, surtitre, paragraphe).
         const titresSection = tous(main, REGLES.titres).filter((el) => !hero?.contains(el) && !dansUnBloc(el));
-        const separateurs = new Set(tous(main, REGLES.separateurs));
         for (const titre of titresSection) {
             ajouterEtape(titre, preparerTitre(titre, ctx));
-            // Trait lumineux sous le titre, s'il n'est pas déjà encadré de traits.
-            const encadre = [...titre.parentElement!.children].some((el) => separateurs.has(el as HTMLElement));
-            if (!encadre) {
-                const { effet, retirer } = preparerSouligne(titre, ctx);
-                nettoyages.push(retirer);
-                if (effet) etapes.get(titre)!.dependants.push({ effet, delai: titres.duree * 0.4 });
-            }
             const membres = [{ el: titre, delai: 0 }];
             const voisins = [...titre.parentElement!.children].filter(
-                (el) => el !== titre && !separateurs.has(el as HTMLElement) && !ensemble.has(el as HTMLElement),
+                (el) => el !== titre && !ensemble.has(el as HTMLElement),
             ) as HTMLElement[];
             voisins.forEach((el, i) => {
                 ajouterEtape(el, preparerApparition(el, ctx));
@@ -110,25 +98,33 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
             });
             groupes.push({ declencheur: titre, membres });
         }
+        // Les cartes de Nos services entrent ensemble, en cascade régulière.
+        const cartesServices = new Set(tous(main, REGLES.cartesServices));
+        const cascadeCartes = new Map<HTMLElement, { el: HTMLElement; delai: number }[]>();
         for (const bloc of blocs) {
-            const eleve = bloc.matches(REGLES.elevation);
-            const lisere = !eleve && bloc.matches(REGLES.cartes) && !bloc.querySelector(REGLES.compteurs);
-            ajouterEtape(bloc, preparerApparition(bloc, ctx, eleve ? 'elevation' : 'simple', lisere));
-            groupes.push({ declencheur: bloc, membres: [{ el: bloc, delai: 0 }] });
+            const carte = cartesServices.has(bloc);
+            ajouterEtape(bloc, preparerApparition(bloc, ctx, carte ? 'carte' : 'simple'));
+            if (!carte) {
+                groupes.push({ declencheur: bloc, membres: [{ el: bloc, delai: 0 }] });
+                continue;
+            }
+            const grille = bloc.parentElement!;
+            if (!cascadeCartes.has(grille)) {
+                cascadeCartes.set(grille, []);
+                groupes.push({ declencheur: grille, membres: cascadeCartes.get(grille)! });
+            }
+            const membres = cascadeCartes.get(grille)!;
+            membres.push({ el: bloc, delai: membres.length * MOTION.cartes.cascade });
         }
 
-        // 4. Détails : icônes, chiffres clés et séparateurs suivent l'élément qui les porte.
+        // 4. Détails : chiffres clés et numéros d'étapes suivent l'élément qui les porte.
         const details: { el: HTMLElement; effet: Effet | null; delai: number }[] = [
-            ...tous<SVGSVGElement>(main, REGLES.icones).map((svg) => ({
-                el: svg as unknown as HTMLElement,
-                effet: preparerIcone(svg, ctx),
-                delai: MOTION.icones.delai,
-            })),
-            ...tous(main, REGLES.compteurs).flatMap((el) => [
-                { el, effet: preparerCompteur(el, ctx), delai: MOTION.compteurs.delai },
-                { el, effet: preparerJauge(el, ctx), delai: MOTION.compteurs.delai },
-            ]),
-            ...[...separateurs].map((el) => ({ el, effet: preparerSeparateur(el, ctx), delai: 0 })),
+            ...tous(main, REGLES.compteurs).map((el) => ({ el, effet: preparerCompteur(el, ctx), delai: MOTION.compteurs.delai })),
+            ...tous(main, REGLES.etapes).map((el, i, liste) => {
+                // Rang de la pastille dans sa liste d'étapes : elles s'allument l'une après l'autre.
+                const rang = liste.filter((autre) => autre.closest('[class*="rounded-"]:not(.rounded-full)') === el.closest('[class*="rounded-"]:not(.rounded-full)')).indexOf(el);
+                return { el, effet: preparerEtape(el, ctx), delai: MOTION.etapes.delai + rang * MOTION.etapes.cascade };
+            }),
         ];
         for (const { el, effet, delai } of details) {
             if (!effet) continue;
@@ -150,14 +146,6 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
             const etape = titre ? etapes.get(titre) : undefined;
             const effet = preparerMotCle(mot, ctx);
             if (etape && effet) etape.dependants.push({ effet, delai: MOTION.motCle.delai });
-        }
-
-        // Nos services : réseau entre les cartes, après leur entrée.
-        for (const grille of tous(main, REGLES.reseau)) {
-            const { effet, nettoyage } = animerServices(grille, ctx);
-            nettoyages.push(nettoyage);
-            ajouterEtape(grille, effet);
-            groupes.push({ declencheur: grille, membres: [{ el: grille, delai: MOTION.elevation.duree * 0.7 }] });
         }
 
         const jouer = (el: HTMLElement, delai: number) => {
@@ -182,14 +170,12 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
             }),
         );
 
-        // 6. Fonds financiers, parallaxe, cartes et boutons.
-        if (hero) nettoyages.push(poserFond(hero, ctx, 'clair', !!hero.querySelector(REGLES.exclus)));
-        tous(main, REGLES.fondsSombres).forEach((panneau) => nettoyages.push(poserFond(panneau, ctx, 'sombre')));
+        // 6. Lumière des fonds bleus, parallaxe, cartes, boutons et questions.
+        tous(main, REGLES.fondsBleus).forEach((panneau) => nettoyages.push(poserLumiere(panneau, ctx)));
         nettoyages.push(parallaxeImages(tous(main, REGLES.images), ctx));
-        nettoyages.push(cartesEnVerre(main, tous(main, REGLES.cartes), ctx));
-        nettoyages.push(marquerBoutons(tous(main.parentElement ?? main, REGLES.boutons), tous(main, REGLES.fleches), ctx));
+        nettoyages.push(projecteurSurCartes(main, tous(main, REGLES.cartes), ctx));
+        nettoyages.push(marquerBoutons(tous(main.parentElement ?? main, REGLES.boutons), tous(main, REGLES.fleches)));
         nettoyages.push(accordeons(main, ctx));
-        tous(main, REGLES.pied).forEach((pied) => nettoyages.push(vagueDuPied(pied, ctx)));
     } catch (erreur) {
         // Ce qui a déjà été préparé est rendu tel quel avant de signaler l'échec.
         annuler();
@@ -230,7 +216,7 @@ export function useMouvementDuSite(racine: RefObject<HTMLElement | null>) {
             // En cas d'échec, le contenu reste tel quel, sans mouvement.
             toutRetirer();
             libererTout();
-            el.querySelectorAll('[data-motion-fond], [data-motion-courbe], [data-motion-decor]').forEach((n) => n.remove());
+            el.querySelectorAll('[data-motion-decor]').forEach((n) => n.remove());
         }
         return toutRetirer;
     }, [racine]);

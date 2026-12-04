@@ -78,6 +78,8 @@ export async function releverContenu(page) {
 
 const CONNEXION = process.env.LIEN_CONNEXION ?? 'https://cps.kinpaycash.com/login';
 const INSCRIPTION = process.env.LIEN_INSCRIPTION ?? 'https://cps.kinpaycash.com/inscription';
+/** Nouveau logo (source par défaut de l'image ; les autres tailles sont dans son srcset). */
+const LOGO = '/images/brand/logo-kinpay-cash-108.webp';
 const TITRES_SERVICES = ['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliExpress', 'E-SIM', 'Mobile Money', 'Western Union', 'Ria'];
 
 /**
@@ -93,8 +95,17 @@ const TITRES_SERVICES = ['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliEx
  *   F20 : l'étape « Créez votre compte » devient un lien vers l'inscription.
  * Remplacements :
  *   F3 : le lien « Contact » du pied de page passe de /contact à /help#contact.
- *   F7 : le logo blanc passe de PNG à WebP ; le fond du hero est servi en WebP,
- *        le PNG d'origine restant déclaré en repli (deux adresses relevées).
+ *   F7 : le fond du hero est servi en WebP, le PNG d'origine restant déclaré en
+ *        repli (deux adresses relevées).
+ *
+ * Finitions (branche finitions-pro) :
+ *   Logo : seule sa source change. Le nouveau logo (WebP tiré de
+ *   public/images/logo.jpeg) remplace l'ancien partout ; il est ramené ici à
+ *   l'adresse de la référence. L'ancien logo, en PNG ou en WebP, ne doit plus
+ *   apparaître : il ferait échouer la comparaison.
+ *   Éléments décoratifs ajoutés (ligne dorée sous la barre, barres de signal du
+ *   pictogramme E-SIM, lumière des fonds bleus) : vides, masqués aux lecteurs
+ *   d'écran, sans texte, lien ni image ; ils ne changent pas le relevé.
  */
 export function retirerEcartsAutorises(cle, releve) {
     const [chemin, largeurTexte] = cle.split(' @ ');
@@ -140,9 +151,9 @@ export function retirerEcartsAutorises(cle, releve) {
     if (contact === -1) ecarts.push('lien « Contact » vers /help#contact absent');
     else r.liens[contact] = '/contact | Contact';
 
-    r.images = r.images.map((src) =>
-        src === '/images/brand/logo-lkinpay-blanc.webp' ? '/images/brand/logo-lkinpay-blanc.png' : src,
-    );
+    const logos = r.images.filter((src) => src === LOGO).length;
+    if (logos !== 2) ecarts.push(`nouveau logo : ${logos} trouvé(s), 2 attendus (barre et pied de page)`);
+    r.images = r.images.map((src) => (src === LOGO ? '/images/brand/logo-lkinpay-blanc.png' : src));
     if (accueil) {
         if (!r.fonds.includes('/images/hero/hero-bg-01.webp')) ecarts.push('fond WebP du hero absent');
         r.fonds = r.fonds.filter((f) => f !== '/images/hero/hero-bg-01.webp');

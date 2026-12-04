@@ -24,37 +24,29 @@ export const REGLES = {
     /** Mot clé bleu d'un titre, balayé par une lumière bleue. */
     motsCles: ':is(h1, h2) [class*="text-[#0646D8]"]',
 
-    /** Grille de Nos services (accueil) : réseau, halos et anneau. */
-    reseau: '#services .grid',
-    /** Cartes qui entrent en s'élevant. */
-    elevation: '#services .grid > *',
+    /** Cartes de Nos services (accueil) : entrée en cascade, plus nette. */
+    cartesServices: '#services .grid > *',
 
-    /** Pied de page : vague en parallaxe. */
-    pied: 'footer',
-
-    /** Chiffres clés (et leur jauge). */
+    /** Chiffres clés : compteur, puis éclat de lumière sur la carte. */
     compteurs: '[data-motion-compteur]',
 
-    /** Icônes au trait, tracées à leur apparition. */
-    icones: '.items-center.justify-center > svg.lucide',
-
-    /** Traits courts qui encadrent les titres, et filets du pied de page. */
-    separateurs: '[class~="h-[2px]"], footer [class~="h-px"]',
+    /** Numéros d'étapes, illuminés à leur entrée. */
+    etapes: '.rounded-full.font-bold[class*="bg-[#0646D8]"]',
 
     /** Grandes images, en parallaxe légère. */
     images: '.overflow-hidden > img.object-cover',
 
-    /** Cartes : reflet de verre et bordure qui suit la souris. */
+    /** Cartes : éclairage projecteur qui suit la souris ; élévation pour celles qui sont des liens. */
     cartes: ':is(.rounded-2xl, .rounded-3xl):is(.border, .shadow-sm, .bg-white):not(input, textarea, :has(> img:only-child))',
 
-    /** Boutons et badges : balayage de lumière au survol. */
+    /** Boutons et badges : survol et pression nets. */
     boutons: 'a.bg-black, :is(a, button)[class*="bg-[#0646D8]"], :is(a, button).bg-white.rounded-xl',
 
     /** Liens et boutons avec une flèche, qui glisse au survol. */
     fleches: ':is(a, button):not(.group):has(svg.lucide-arrow-right)',
 
-    /** Panneaux bleus qui reçoivent un fond financier clair sur sombre. */
-    fondsSombres: 'section > .mx-auto > [class*="bg-[#0646D8]"][class*="rounded-"]:not(:has(form))',
+    /** Fonds bleus qui reçoivent une lumière douce : panneaux arrondis et pied de page. */
+    fondsBleus: 'section > .mx-auto > [class*="bg-[#0646D8]"][class*="rounded-"]:not(:has(form)), footer',
 
     /** Barre de navigation secondaire collante (Services, Transactions). */
     sousNavigation: 'section.sticky',

@@ -27,7 +27,9 @@ export default function Footer() {
                     <div className="col-span-2">
 
                         <img
-                            src={COMPANY.logo.light}
+                            src={COMPANY.logo.src}
+                            srcSet={COMPANY.logo.srcSet}
+                            sizes="(min-width: 768px) 108px, 84px"
                             alt={COMPANY.name}
                             width={108}
                             height={72}

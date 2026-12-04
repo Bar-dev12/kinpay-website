@@ -314,11 +314,35 @@ for (const width of [1440, 360]) {
     if ((await etat()) !== 'lecture') echec(ctx, 'pas de reprise quand l’onglet redevient visible');
     else ok(ctx, 'reprise quand l’onglet redevient visible');
 
-    await page.getByRole('button', { name: "Mettre l'animation en pause" }).click();
-    if ((await etat()) !== 'pause') echec(ctx, 'le bouton ne met pas en pause');
-    await page.getByRole('button', { name: "Reprendre l'animation" }).click();
-    if ((await etat()) !== 'lecture') echec(ctx, 'le bouton ne relance pas');
-    else ok(ctx, 'bouton pause / lecture fonctionnel');
+    // Commande de pause : invisible à la souris, visible seulement au focus clavier.
+    const bouton = page.locator('figure button');
+    const repos = await bouton.evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        const s = getComputedStyle(b);
+        return { opacite: s.opacity, touche: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b };
+    });
+    if (repos.opacite !== '0' || repos.touche) echec(ctx, `commande de pause visible ou cliquable au repos (${JSON.stringify(repos)})`);
+    else ok(ctx, 'commande de pause invisible au repos : aucun bouton ni icône à l’écran');
+    let atteint = false;
+    for (let i = 0; i < 40 && !atteint; i++) {
+        await page.keyboard.press('Tab');
+        atteint = await bouton.evaluate((b) => document.activeElement === b);
+    }
+    await page.waitForTimeout(250);
+    const focus = await bouton.evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        const s = getComputedStyle(b);
+        return { opacite: s.opacity, l: r.width, h: r.height, contour: s.outlineStyle, epaisseur: parseFloat(s.outlineWidth) };
+    });
+    if (!atteint || focus.opacite !== '1' || focus.l < 44 || focus.h < 44 || focus.contour !== 'solid' || focus.epaisseur < 2) {
+        echec(ctx, `commande de pause mal affichée au focus clavier (${JSON.stringify(focus)})`);
+    } else ok(ctx, `commande de pause atteinte au clavier : visible, ${focus.l} × ${focus.h} px, contour de focus`);
+    await page.keyboard.press('Enter');
+    if ((await etat()) !== 'pause') echec(ctx, 'la commande ne met pas en pause');
+    const libelle = await bouton.getAttribute('aria-label');
+    await page.keyboard.press('Enter');
+    if ((await etat()) !== 'lecture' || libelle !== "Reprendre l'animation") echec(ctx, 'la commande ne relance pas');
+    else ok(ctx, 'commande pause / lecture fonctionnelle au clavier (Entrée)');
 
     const legende = await page.locator(`figure:has(${SEL}) figcaption`).textContent();
     const masque = await page.locator(`${SEL} > div`).first().getAttribute('aria-hidden');

@@ -2,7 +2,8 @@
  * Mouvement du site : durées (ms), courbes, délais et intensités.
  *
  * Tout le système de resources/js/Components/motion lit ses valeurs ici.
- * Le rythme est lent et retenu : des décélérations longues, jamais de rebond.
+ * Le rythme est retenu : des entrées courtes et nettes, des décélérations
+ * douces, jamais de rebond ; une seule chose bouge franchement à la fois.
  */
 
 export const COURBES = {
@@ -60,14 +61,13 @@ export const MOTION = {
         delaiPrincipal: 60,
     },
 
-    /** Apparition des blocs au défilement. */
+    /** Apparition des blocs au défilement : fondu et glissement court, sans mise à l'échelle. */
     apparition: {
-        duree: 900,
-        distance: 44,
-        distanceMobile: 26,
-        echelle: 0.95,
+        duree: 700,
+        distance: 24,
+        distanceMobile: 16,
         /** Écart entre deux blocs entrés ensemble, plafonné. */
-        cascade: 75,
+        cascade: 70,
         cascadeMax: 6,
         /** Blocs du hero, après le titre. */
         delaiHero: 380,
@@ -75,50 +75,23 @@ export const MOTION = {
         seuil: 0.08,
     },
 
-    /** Cartes qui entrent en s'élevant (Nos services). */
-    elevation: { distance: 90, distanceMobile: 48, echelle: 0.82, rotation: 22, duree: 1_100, cascade: 90 },
+    /** Cartes de Nos services : entrée en cascade, nette. */
+    cartes: { duree: 600, distance: 24, cascade: 60 },
 
-    /** Nos services : anneau, pictogrammes et réseau entre les cartes. */
-    services: {
-        /** Tour complet de l'anneau. */
-        anneau: 3_200,
-        /** Battement du halo des pictogrammes. */
-        battement: 2_600,
-        /** Trajet de la particule sur une rangée de cartes. */
-        particule: 3_400,
-        /** Tracé des lignes du réseau. */
-        trace: 1_400,
-        /** Creux des arcs entre deux cartes (px). */
-        creux: { ordinateur: 22, mobile: 14 },
-    },
+    /** Chiffres clés : montée avec décélération, puis un éclat de lumière traverse la carte. */
+    compteurs: { duree: 1_600, delai: 150, eclat: 900 },
 
-    /** Chiffres clés. */
-    compteurs: { duree: 1_800, delai: 150 },
-    /** Jauges des chiffres clés et éclat final. */
-    jauges: { eclat: 700, particules: 6 },
-
-    /** Icônes tracées au trait, avec un halo. */
-    icones: { duree: 1_000, delai: 180, halo: 1_400 },
-
-    /** Séparateurs tracés comme une courbe de cours, avec une pointe lumineuse. */
-    separateurs: { duree: 1_100, effacement: 700 },
+    /** Numéros d'étapes qui s'illuminent à leur entrée. */
+    etapes: { duree: 1_100, delai: 300, cascade: 140 },
 
     /** Mot clé bleu des titres : balayage lumineux, une fois. */
     motCle: { duree: 1_500, delai: 1_900 },
-    /** Trait sous les titres de section. */
-    souligne: { duree: 1_100, delai: 350, largeur: 64 },
-
-    /** Liseré lumineux d'une carte à son entrée. */
-    lisere: { duree: 1_500 },
-
-    /** Boutons principaux. */
-    boutons: { glissement: 6_000, pulsation: 2_800 },
 
     /** Ouverture des questions de l'aide. */
     accordeon: { duree: 420 },
 
-    /** Vague du pied de page. */
-    vague: { derive: 38_000, parallaxe: 40 },
+    /** Lumière douce des fonds bleus : grands dégradés qui se déplacent à peine. */
+    lumiere: { duree: 22_000, decalage: 7_000 },
 
     /** Barre de navigation. */
     barre: {
@@ -131,27 +104,6 @@ export const MOTION = {
         duree: 380,
     },
 
-    /** Fond financier : courbes de flux, points de données, grille. */
-    fond: {
-        /** Durée d'une dérive complète des courbes. */
-        derive: 56_000,
-        deriveLente: 84_000,
-        points: { ordinateur: 9, mobile: 5 },
-        /** Dérive du dégradé des bandes bleues. */
-        bande: 18_000,
-        /** Vagues des bandes bleues. */
-        vagues: 26_000,
-        /** Pointe lumineuse qui parcourt une courbe. */
-        pointe: 7_000,
-        /** Cycle d'allumage d'un point. */
-        impulsion: 4_200,
-        /** Parallaxe de la grille (pixels sur la traversée de l'écran). */
-        parallaxe: { ordinateur: 48, mobile: 18 },
-    },
-
     /** Parallaxe des grandes images (ordinateur seulement). */
     parallaxe: { amplitude: 18, echelle: 1.06 },
-
-    /** Bandes défilantes. */
-    defilant: { vitesse: 40, ralenti: 0.3, transition: 600 },
 } as const;
