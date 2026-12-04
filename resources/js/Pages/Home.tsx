@@ -16,6 +16,7 @@ import TrustBar from '@/Components/TrustBar';
 import { APP_LINKS } from '@/config/app-links';
 import { COMPANY } from '@/config/company';
 import Footer from '@/Components/Footer';
+import HeroAnimation from '@/Components/home/HeroAnimation';
 
 
 export default function Home() {
@@ -293,11 +294,7 @@ export default function Home() {
                             {/* Bloc droite */}
                             <div className="w-[60%] flex justify-center md:w-1/2 mt-4 md:mt-0">
 
-                                <img
-                                    src="/images/hero/phone-mockup.png"
-                                    alt="Application {COMPANY.name}"
-                                    className="hidden md:block w-112.5 h-auto md:h-auto"
-                                />
+                                <HeroAnimation className="hidden md:block w-112.5 max-w-full" />
                                 <img
                                     src="/images/hero/phone-hero-2.png"
                                     alt="Application {COMPANY.name}"
