@@ -61,7 +61,7 @@ export default function SupportContact() {
     // };
 
     return (
-        <section className="py-14 md:py-20">
+        <section id="contact" className="scroll-mt-20 py-14 md:py-20">
             <div className="mx-auto max-w-[1100px] px-4 md:px-6">
                 <div className="overflow-hidden rounded-3xl bg-[#0646D8]">
                     <div className="grid lg:grid-cols-[0.8fr_1.2fr]">

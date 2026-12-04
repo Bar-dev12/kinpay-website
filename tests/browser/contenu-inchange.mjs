@@ -9,8 +9,14 @@
  *   node tests/browser/contenu-inchange.mjs --enregistrer   relevé de référence
  *   node tests/browser/contenu-inchange.mjs                 comparaison
  *
+ * La comparaison tolère seulement les écarts listés dans ECARTS_AUTORISES
+ * (correctifs de l'accueil) : chacun doit être présent exactement comme
+ * prévu, puis il est retiré du relevé avant la comparaison. Tout autre écart
+ * reste en échec.
+ *
  * Variables : BASE_URL (défaut http://127.0.0.1:8190), PLAYWRIGHT_DIR,
- * CHROMIUM_PATH, REFERENCE (fichier de référence).
+ * CHROMIUM_PATH, REFERENCE (fichier de référence), LIEN_CONNEXION et
+ * LIEN_INSCRIPTION (valeurs de config/vitrine.php sur le serveur testé).
  */
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -70,6 +76,80 @@ export async function releverContenu(page) {
     });
 }
 
+const CONNEXION = process.env.LIEN_CONNEXION ?? 'https://cps.kinpaycash.com/login';
+const INSCRIPTION = process.env.LIEN_INSCRIPTION ?? 'https://cps.kinpaycash.com/inscription';
+const TITRES_SERVICES = ['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliExpress', 'E-SIM', 'Mobile Money', 'Western Union', 'Ria'];
+
+/**
+ * Écarts autorisés par les correctifs de l'accueil, et eux seuls.
+ *
+ * Ajouts (libellés déjà présents sur le site, liens tirés de config/vitrine.php) :
+ *   (a) menu mobile : « Créer un compte » et « Se connecter ». Le menu est fermé
+ *       pendant le relevé : ces ajouts n'y apparaissent pas.
+ *   (b) hero de l'accueil, à toutes les largeurs, et barre sur ordinateur à partir
+ *       de 1280 px, sur toutes les pages : « Créer un compte » puis « Se connecter »
+ *       (dans la barre : « Se connecter » puis « Créer un compte »).
+ *   F13 : les huit cartes de Nos services deviennent des liens vers /services.
+ *   F20 : l'étape « Créez votre compte » devient un lien vers l'inscription.
+ * Remplacements :
+ *   F3 : le lien « Contact » du pied de page passe de /contact à /help#contact.
+ *   F7 : le logo blanc passe de PNG à WebP ; le fond du hero est servi en WebP,
+ *        le PNG d'origine restant déclaré en repli (deux adresses relevées).
+ */
+export function retirerEcartsAutorises(cle, releve) {
+    const [chemin, largeurTexte] = cle.split(' @ ');
+    const largeur = Number(largeurTexte);
+    const accueil = chemin === '/';
+    const barre = largeur >= 1280;
+    const ecarts = [];
+    const r = structuredClone(releve);
+
+    // Retire `nombre` occurrences exactes d'une valeur ; signale tout autre nombre.
+    const retirer = (liste, valeur, nombre, quoi) => {
+        const trouves = liste.filter((v) => v === valeur).length;
+        if (trouves !== nombre) ecarts.push(`${quoi} « ${valeur} » : ${trouves} trouvé(s), ${nombre} attendu(s)`);
+        for (let i = liste.length - 1, n = 0; i >= 0 && n < nombre; i--) {
+            if (liste[i] === valeur) {
+                liste.splice(i, 1);
+                n++;
+            }
+        }
+    };
+    // Texte visible : hero de l'accueil, et barre à partir de 1280 px.
+    const visibles = (accueil ? 1 : 0) + (barre ? 1 : 0);
+    retirer(r.lignes, 'Créer un compte', visibles, 'ligne ajoutée');
+    retirer(r.lignes, 'Se connecter', visibles, 'ligne ajoutée');
+    // Liens : ceux de la barre sont dans la page à toutes les largeurs (masqués sous 1280 px).
+    // Les menus « Compte » et mobile, fermés pendant le relevé, ne sont pas dans la page.
+    const liens = (accueil ? 1 : 0) + 1;
+    retirer(r.liens, `${INSCRIPTION} | Créer un compte`, liens, 'lien ajouté');
+    retirer(r.liens, `${CONNEXION} | Se connecter`, liens, 'lien ajouté');
+
+    if (accueil) {
+        // Texte d'une carte : son titre collé à sa description (qui commence par une majuscule),
+        // ce qui la distingue des liens du pied de page (« Paiements », « Mobile Money »…).
+        const cartes = r.liens.filter((l) =>
+            TITRES_SERVICES.some((t) => l.startsWith(`/services | ${t}`) && /^[A-ZÉ]/.test(l.slice(`/services | ${t}`.length))),
+        );
+        if (cartes.length !== 8) ecarts.push(`liens des cartes de services : ${cartes.length} trouvé(s), 8 attendus`);
+        r.liens = r.liens.filter((l) => !cartes.includes(l));
+        retirer(r.liens, `${INSCRIPTION} | Créez votre compte`, 1, 'lien ajouté');
+    }
+
+    const contact = r.liens.indexOf('/help#contact | Contact');
+    if (contact === -1) ecarts.push('lien « Contact » vers /help#contact absent');
+    else r.liens[contact] = '/contact | Contact';
+
+    r.images = r.images.map((src) =>
+        src === '/images/brand/logo-lkinpay-blanc.webp' ? '/images/brand/logo-lkinpay-blanc.png' : src,
+    );
+    if (accueil) {
+        if (!r.fonds.includes('/images/hero/hero-bg-01.webp')) ecarts.push('fond WebP du hero absent');
+        r.fonds = r.fonds.filter((f) => f !== '/images/hero/hero-bg-01.webp');
+    }
+    return { releve: r, ecarts };
+}
+
 function comparerListes(nom, attendu, obtenu) {
     const ecarts = [];
     const max = Math.max(attendu.length, obtenu.length);
@@ -107,9 +187,13 @@ async function principal() {
     const reference = JSON.parse(readFileSync(REFERENCE, 'utf8'));
     let echecs = 0;
     for (const [cle, attendu] of Object.entries(reference)) {
-        const obtenu = releve[cle];
-        const ecarts = ['lignes', 'liens', 'images', 'fonds'].flatMap((champ) =>
-            comparerListes(champ, attendu[champ], obtenu?.[champ] ?? []),
+        const { releve: obtenu, ecarts } = releve[cle]
+            ? retirerEcartsAutorises(cle, releve[cle])
+            : { releve: undefined, ecarts: ['page non relevée'] };
+        ecarts.push(
+            ...['lignes', 'liens', 'images', 'fonds'].flatMap((champ) =>
+                comparerListes(champ, attendu[champ], obtenu?.[champ] ?? []),
+            ),
         );
         if (ecarts.length) {
             echecs++;
@@ -119,7 +203,11 @@ async function principal() {
             console.log(`ok    ${cle} : ${attendu.lignes.length} lignes, ${attendu.liens.length} liens, ${attendu.images.length} images`);
         }
     }
-    console.log(echecs ? `${echecs} page(s) différente(s).` : 'Contenu identique sur toutes les pages et toutes les largeurs.');
+    console.log(
+        echecs
+            ? `${echecs} page(s) différente(s).`
+            : 'Contenu identique sur toutes les pages et toutes les largeurs, hors écarts autorisés (tous présents).',
+    );
     process.exit(echecs ? 1 : 0);
 }
 

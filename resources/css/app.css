@@ -9,6 +9,58 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+/*
+ * Instrument Sans, hébergée sur le site (licence SIL OFL, voir
+ * public/fonts/instrument-sans/OFL.txt). Fichier variable : graisses 400 à 700.
+ */
+@font-face {
+    font-family: 'Instrument Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('/fonts/instrument-sans/latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Instrument Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('/fonts/instrument-sans/latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 html {
     scroll-behavior: smooth;
+}
+
+/* Fond du hero de l'accueil : WebP, avec l'image PNG d'origine en repli. */
+.fond-hero {
+    background-color: #f5f6f8;
+    background-image: url('/images/hero/hero-bg-01.png');
+    background-image: image-set(
+        url('/images/hero/hero-bg-01.webp') type('image/webp'),
+        url('/images/hero/hero-bg-01.png') type('image/png')
+    );
+    background-position: right center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+/*
+ * Focus clavier : contour de 2 px en bleu de marque sur fond clair,
+ * en blanc sur les surfaces bleues (barre, menus mobiles, bandeaux, pied de page).
+ */
+:focus-visible {
+    outline: 2px solid #0646d8;
+    outline-offset: 2px;
+}
+:where(header, footer, [class*='bg-[#0646D8]'], [class*='bg-[#06318F]']) :focus-visible {
+    outline-color: #fff;
+}
+:where([data-menu]) :focus-visible {
+    outline-color: #0646d8;
+    outline-offset: -2px;
 }

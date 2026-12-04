@@ -137,6 +137,57 @@ function imagesPointe(largeur: number, hauteur: number, derive: number, traverse
     return images;
 }
 
+/**
+ * Masque le calque `reserve` derrière les blocs de texte du conteneur, pour
+ * qu'aucune courbe ne passe sous une ligne de texte. Chaque réserve est un
+ * rectangle un peu plus grand que le bloc, fondu sur ses bords gauche et droit.
+ */
+function reserverTexte(conteneur: HTMLElement, reserve: HTMLElement): Nettoyage {
+    const MARGE_X = 28;
+    const MARGE_Y = 8;
+    // Position hors transformations : les blocs peuvent être en cours d'apparition.
+    const position = (el: HTMLElement) => {
+        let x = 0;
+        let y = 0;
+        for (let n: HTMLElement | null = el; n && n !== conteneur; n = n.offsetParent as HTMLElement | null) {
+            x += n.offsetLeft;
+            y += n.offsetTop;
+        }
+        return { x, y };
+    };
+    const blocs = () =>
+        [...conteneur.querySelectorAll<HTMLElement>('h1, h2, h3, h4, p, li')].filter(
+            (el) => !el.closest('[data-motion-fond]') && el.offsetParent !== null,
+        );
+    const appliquer = () => {
+        const couches: string[] = [];
+        const positions: string[] = [];
+        const tailles: string[] = [];
+        for (const bloc of blocs()) {
+            if (!bloc.offsetWidth || !bloc.offsetHeight) continue;
+            const { x, y } = position(bloc);
+            couches.push(`linear-gradient(to right, transparent, #000 ${MARGE_X}px, #000 calc(100% - ${MARGE_X}px), transparent)`);
+            positions.push(`${x - MARGE_X}px ${y - MARGE_Y}px`);
+            tailles.push(`${bloc.offsetWidth + MARGE_X * 2}px ${bloc.offsetHeight + MARGE_Y * 2}px`);
+        }
+        if (!couches.length) {
+            reserve.style.removeProperty('mask-image');
+            return;
+        }
+        reserve.style.setProperty('mask-image', ['linear-gradient(#000 0 0)', ...couches].join(', '));
+        reserve.style.setProperty('mask-position', ['0 0', ...positions].join(', '));
+        reserve.style.setProperty('mask-size', ['100% 100%', ...tailles].join(', '));
+        reserve.style.setProperty('mask-repeat', 'no-repeat');
+        reserve.style.setProperty('mask-composite', ['subtract', ...couches.map(() => 'add')].join(', '));
+    };
+    appliquer();
+    const observateur = new ResizeObserver(appliquer);
+    observateur.observe(conteneur);
+    blocs().forEach((bloc) => observateur.observe(bloc));
+    document.fonts?.ready.then(appliquer);
+    return () => observateur.disconnect();
+}
+
 export function poserFond(conteneur: HTMLElement, ctx: Contexte, ton: 'clair' | 'sombre', discret = false): Nettoyage {
     const { fond, courbes } = MOTION;
 
@@ -203,10 +254,20 @@ export function poserFond(conteneur: HTMLElement, ctx: Contexte, ton: 'clair' | 
         calque.appendChild(pointe);
     }
 
+    const nettoyages: Nettoyage[] = [];
+
+    // Panneaux sombres : les courbes, les points et la grille s'effacent sous le texte.
+    if (ton === 'sombre') {
+        const reserve = document.createElement('div');
+        reserve.setAttribute('data-motion-fond-reserve', '');
+        reserve.append(...[...calque.children].filter((el) => el !== degrade));
+        calque.appendChild(reserve);
+        nettoyages.push(reserverTexte(conteneur, reserve));
+    }
+
     conteneur.appendChild(calque);
 
     const animations: Animation[] = [];
-    const nettoyages: Nettoyage[] = [];
     if (!ctx.reduit) {
         if (degrade) {
             animations.push(

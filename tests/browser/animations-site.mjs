@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LARGEURS, PAGES, parcourir, releverContenu } from './contenu-inchange.mjs';
+import { LARGEURS, PAGES, parcourir, releverContenu, retirerEcartsAutorises } from './contenu-inchange.mjs';
 
 const ici = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(process.env.PLAYWRIGHT_DIR ? join(process.env.PLAYWRIGHT_DIR, '/') : import.meta.url);
@@ -151,8 +151,12 @@ for (const chemin of PAGES) {
     const barre = await page.evaluate(() => document.querySelector('header')?.getAttribute('data-motion-barre'));
     verifier(barre === 'visible', `${chemin} : la barre ne s'efface pas en mouvement réduit`);
     await parcourir(page);
-    const contenu = await releverContenu(page);
-    verifier(JSON.stringify(contenu.lignes) === JSON.stringify(reference[`${chemin} @ 1440`].lignes), `${chemin} : contenu identique en mouvement réduit`);
+    // Écarts autorisés des correctifs de l'accueil retirés (voir contenu-inchange.mjs).
+    const { releve: contenu, ecarts } = retirerEcartsAutorises(`${chemin} @ 1440`, await releverContenu(page));
+    verifier(
+        ecarts.length === 0 && JSON.stringify(contenu.lignes) === JSON.stringify(reference[`${chemin} @ 1440`].lignes),
+        `${chemin} : contenu identique en mouvement réduit`,
+    );
     verifier(erreursNouvelles(erreurs, chemin).length === 0, `${chemin} : aucune erreur de console`);
     await contexte.close();
 }
@@ -220,9 +224,12 @@ console.log('\n5. Sans JavaScript, et si l\'animation échoue');
                 (el) => !el.closest('[data-hero-animation]') && getComputedStyle(el).opacity === '0',
             ).length,
         }));
-        const contenu = await releverContenu(page);
+        const { releve: contenu, ecarts } = retirerEcartsAutorises('/ @ 1440', await releverContenu(page));
         verifier(etat.actif === null, `${nom} : mouvement retiré`);
-        verifier(JSON.stringify(contenu) === JSON.stringify(reference['/ @ 1440']), `${nom} : contenu complet et identique`);
+        verifier(
+            ecarts.length === 0 && JSON.stringify(contenu) === JSON.stringify(reference['/ @ 1440']),
+            `${nom} : contenu complet et identique`,
+        );
         verifier(etat.opacites === 0, `${nom} : aucun élément transparent`);
         verifier(erreursNouvelles(erreurs, '/').length === 0, `${nom} : aucune erreur de console`);
         await contexte.close();

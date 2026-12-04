@@ -7,6 +7,8 @@
 
     <title inertia>{{ config('app.name', 'KinPay') }}</title>
 
+    <link rel="preload" href="/fonts/instrument-sans/latin.woff2" as="font" type="font/woff2" crossorigin>
+
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])
 

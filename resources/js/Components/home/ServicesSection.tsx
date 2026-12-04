@@ -1,4 +1,4 @@
-import {CreditCard, Repeat, Globe, Smartphone, Wallet} from 'lucide-react';
+import { Link } from '@inertiajs/react';
 type Service = {
     title: string;
     description: string;
@@ -29,28 +29,32 @@ export default function ServicesSection({
 
                     {services.map((service) => (
 
-                        <div
+                        <Link
                             key={service.title}
-                            className="rounded-2xl border border-[#EEF2F6] bg-white p-3 text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+                            href="/services"
+                            className="block rounded-2xl border border-[#EEF2F6] bg-white px-1.5 py-3 text-center md:p-3 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
                         >
+                            {/* Une pastille blanche reçoit un filet, pour rester visible sur la carte blanche. */}
                             <div
-                                className={`mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full ${service.color} text-white md:h-14 md:w-14`}
+                                className={`mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full ${service.color} text-white md:h-14 md:w-14 ${
+                                    service.color === 'bg-[#fff]' ? 'ring-1 ring-inset ring-[#DCE3F0]' : ''
+                                }`}
                             >
                                 <img
                                     src={service.icon}
-                                    alt={service.title}
+                                    alt=""
                                     className="h-5 w-5 md:h-7 md:w-7"
                                 />
                             </div>
 
-                            <h3 className="text-[11px] font-semibold text-[#071A4D] md:text-sm">
+                            <h3 className="text-[12px] font-semibold leading-4 text-[#071A4D] md:text-sm">
                                 {service.title}
                             </h3>
 
-                            <p className="mt-1 hidden text-[10px] leading-4 text-[#667085] md:block">
+                            <p className="mt-1 hidden text-xs leading-4 text-[#667085] md:block lg:text-[13px] lg:leading-[18px]">
                                 {service.description}
                             </p>
-                        </div>
+                        </Link>
                     ))}
 
                 </div>

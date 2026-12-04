@@ -17,9 +17,11 @@ import { APP_LINKS } from '@/config/app-links';
 import { COMPANY } from '@/config/company';
 import Footer from '@/Components/Footer';
 import HeroAnimation from '@/Components/home/HeroAnimation';
+import { useLiensVitrine } from '@/lib/vitrine';
 
 
 export default function Home() {
+    const liens = useLiensVitrine();
     const services = [
         {
             title: ' Paiement',
@@ -111,6 +113,7 @@ export default function Home() {
             title: 'Créez votre compte',
             description: 'Inscrivez-vous rapidement et sécurisez votre accès.',
             icon: 'register',
+            href: liens.inscription,
         },
         {
             title: 'Alimentez votre portefeuille',
@@ -130,18 +133,17 @@ export default function Home() {
 
             <PublicLayout>
                 {/* HERO */}
-                <section className="relative overflow-hidden bg-[#F5F6F8] rounded-b-[32px]"
-                    style={{backgroundImage: "url('/images/hero/hero-bg-01.png')", backgroundPosition: 'right center', backgroundSize: 'cover', backgroundRepeat: 'no-repeat'}}
-                >
-                    <div className="mx-auto max-w-[1280px] px-2 py-2 md:px-6 md:py-4">
+                <section className="fond-hero relative overflow-hidden rounded-b-[32px]">
+                    <div className="mx-auto max-w-[1280px] px-2 pb-5 pt-3 md:px-6 md:py-6 lg:pb-14 lg:pt-12">
 
-                        <div className="flex items-start space-between">
+                        {/* Sur mobile, une grille : titre, chapeau et accès au compte à côté de la scène, le reste en pleine largeur. */}
+                        <div className="grid grid-cols-[55%_45%] grid-rows-[auto_auto_1fr] md:flex md:items-start">
 
                             {/* Bloc gauche */}
-                            <div className="w-[55%] pr-2 md:w-1/2 md:pr-6">
+                            <div className="contents md:block md:w-1/2 md:pr-6">
 
                                 <h1
-                                    className="text-[20px] font-bold leading-[20px] text-[#071A4D] sm:text-[34px] sm:leading-[38px] md:text-[52px] md:leading-[58px] lg:text-[62px] lg:leading-[56px]"
+                                    className="col-start-1 row-start-1 pr-2 text-[28px] font-bold leading-[30px] text-[#071A4D] sm:text-[34px] sm:leading-[38px] md:pr-0 md:text-[52px] md:leading-[58px] lg:text-[62px] lg:leading-[64px]"
                                 >
                                     Votre argent,
 
@@ -153,68 +155,79 @@ export default function Home() {
                                 </h1>
 
                                 <p
-                                    className="mt-2 max-w-[480px] text-[11px] leading-4 text-[#667085] sm:text-[14px] md:mt-3 md:text-[15px] md:leading-6"
+                                    className="col-start-1 row-start-2 mt-2 max-w-[480px] pr-2 text-[13px] leading-[18px] text-[#344054] sm:text-[14px] md:text-[#667085] md:mt-4 md:pr-0 md:text-[16px] md:leading-[26px]"
                                 >
                                     {COMPANY.name} est l'application simple,
                                     sécurisée et fiable pour gérer votre argent
                                     au quotidien.
                                 </p>
 
-                                {/* Avantages */}
-                                <div className="mt-2 flex justify-between md:mt-4 md:justify-start md:gap-8">
+                                {/* Accès au compte */}
+                                <div className="col-start-1 row-start-3 mt-4 flex flex-col gap-2 self-start pr-6 md:mt-6 md:flex-row md:gap-3 md:pr-0">
+                                    <a
+                                        href={liens.inscription}
+                                        className="flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-[#0646D8] px-5 text-sm font-semibold text-white transition hover:bg-[#0538AD] md:h-12 md:px-7 md:text-base"
+                                    >
+                                        Créer un compte
+                                    </a>
 
-                                    <div className="text-center md:border-r-3 border-[#dce3f0] pr-0 md:pr-4">
+                                    <a
+                                        href={liens.connexion}
+                                        className="flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[#0646D8]/30 bg-white px-5 text-sm font-semibold text-[#0646D8] transition hover:border-[#0646D8] md:h-12 md:px-7 md:text-base"
+                                    >
+                                        Se connecter
+                                    </a>
+                                </div>
+
+                                {/* Avantages */}
+                                <div className="col-span-2 row-start-4 mt-16 flex justify-between gap-2 md:mt-8 md:justify-start md:gap-6">
+
+                                    <div className="flex-1 text-center md:flex-none md:border-r-3 border-[#dce3f0] md:pr-6">
                                         <div
-                                            className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
+                                            className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
                                         >
-                                            <ShieldCheck size={16} />
+                                            <ShieldCheck size={18} />
                                         </div>
 
                                         <div
-                                            className="
-                                                mt-2
-                                                text-[10px]
-                                                font-semibold
-                                                text-[#071A4D]
-                                                md:text-sm
-                                            "
+                                            className="mt-2 text-[13px] font-semibold text-[#071A4D] md:text-sm"
                                         >
                                             Sécurisé
-                                            <p className="text-[7px] md:text-[10px] text-[#667085]">
+                                            <p className="mt-0.5 text-[12px] font-normal leading-4 text-[#344054] md:text-[#667085]">
                                                 Protection avancée des vos données
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div className="text-center md:border-r-3 border-[#dce3f0] pr-0 md:pr-4">
+                                    <div className="flex-1 text-center md:flex-none md:border-r-3 border-[#dce3f0] md:pr-6">
                                         <div
-                                            className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
+                                            className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
                                         >
-                                            <Zap size={16} />
+                                            <Zap size={18} />
                                         </div>
 
                                         <div
-                                            className="mt-2 text-[10px] font-semibold text-[#071A4D]  md:text-sm "
+                                            className="mt-2 text-[13px] font-semibold text-[#071A4D] md:text-sm"
                                         >
                                             Rapide
-                                            <p className="text-[7px] md:text-[10px] text-[#667085]">
+                                            <p className="mt-0.5 text-[12px] font-normal leading-4 text-[#344054] md:text-[#667085]">
                                                 Transactions instantanées
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div className="text-center">
+                                    <div className="flex-1 text-center md:flex-none">
                                         <div
-                                            className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
+                                            className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#0646D8] text-white md:h-14 md:w-14 "
                                         >
-                                            <Headphones size={16} />
+                                            <Headphones size={18} />
                                         </div>
 
                                         <div
-                                            className="mt-2 text-[10px] font-semibold text-[#071A4D] md:text-sm  "
+                                            className="mt-2 text-[13px] font-semibold text-[#071A4D] md:text-sm"
                                         >
                                             Assistance
-                                            <p className="text-[7px] md:text-[10px] text-[#667085]">
+                                            <p className="mt-0.5 text-[12px] font-normal leading-4 text-[#344054] md:text-[#667085]">
                                                 Disponible 24h/24 et 7j/7
                                             </p>
                                         </div>
@@ -223,78 +236,79 @@ export default function Home() {
                                 </div>
 
                                 {/* Téléchargement de l'application */}
-                                <div className="mt-3 md:mt-5">
+                                <div className="col-span-2 row-start-5 mt-6 md:mt-8">
 
-                                    {/* Téléchargement de l'application */}
-                                    <div className="">
+                                    <p
+                                        className="mb-2 text-[13px] font-semibold text-[#071A4D] md:mb-3 md:text-sm"
+                                    >
+                                        Téléchargez{' '}
+                                        <span className="text-[#06318F] md:text-[#0646D8]">
+                                            {COMPANY.name}
+                                        </span>{' '}
+                                        dès maintenant
+                                    </p>
 
-                                        <p
-                                            className="mb-2 text-[11px] font-semibold text-[#071A4D] sm:text-xs md:text-sm "
+                                    <div className="flex items-center gap-2 md:gap-3">
+
+                                        {/* Google Play */}
+                                        <a
+                                            href={APP_LINKS.googlePlay}
+                                            aria-label={`Télécharger ${COMPANY.name} sur Google Play (nouvel onglet)`}
+                                            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-black px-3 text-white transition-transform hover:scale-[1.03] md:h-12 md:w-[172px] md:flex-none"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
                                         >
-                                            Téléchargez{' '}
-                                            <span className="text-[#0646D8]">
-                                                {COMPANY.name}
-                                            </span>{' '}
-                                            dès maintenant
-                                        </p>
+                                            <FaGooglePlay
+                                                className="shrink-0 text-[20px] md:text-[22px]"
+                                            />
 
-                                        <div className="flex items-center gap-2 md:gap-10">
+                                            <div className="flex flex-col leading-none">
+                                                <span className="text-[12px]">
+                                                    Disponible sur
+                                                </span>
 
-                                            {/* Google Play */}
-                                            <a
-                                                href={APP_LINKS.googlePlay}
-                                                aria-label="Télécharger {COMPANY.name} sur Google Play"
-                                                className="flex h-[25px] w-[115px] items-center gap-2 rounded-[6px] bg-black px-1 text-white transition-transform hover:scale-[1.03] md:h-[46px] md:w-auto md:px-2 "
-                                                target="_blank"
-                                            >
-                                                <FaGooglePlay
-                                                    className="shrink-0 text-[19px] md:text-[23px]"
-                                                />
+                                                <span className="mt-0.5 text-[15px] font-medium md:text-[16px]">
+                                                    Google Play
+                                                </span>
+                                            </div>
+                                        </a>
 
-                                                <div className="flex flex-col leading-none">
-                                                    <span className="text-[7px]  md:text-[7px]">
-                                                        Disponible sur
-                                                    </span>
+                                        {/* App Store */}
+                                        <a
+                                            href={APP_LINKS.appStore}
+                                            aria-label={`Télécharger ${COMPANY.name} dans l'App Store (nouvel onglet)`}
+                                            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-black px-3 text-white transition-transform hover:scale-[1.03] md:h-12 md:w-[172px] md:flex-none"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            <FaApple
+                                                className="shrink-0 text-[21px] md:text-[24px]"
+                                            />
 
-                                                    <span className="mt-0.5 text-[9px] font-medium md:text-[15px]">
-                                                        Google Play
-                                                    </span>
-                                                </div>
-                                            </a>
+                                            <div className="flex flex-col leading-none">
+                                                <span className="text-[12px]">
+                                                    Disponible sur
+                                                </span>
 
-                                            {/* App Store */}
-                                            <a
-                                                href={APP_LINKS.appStore}
-                                                aria-label="Télécharger {COMPANY.name} dans l'App Store"
-                                                className="flex h-[25px] w-[115px] items-center gap-2 rounded-[6px] bg-black px-1 text-white transition-transform hover:scale-[1.03] md:h-[46px] md:w-[150px] md:px-3 "
-                                                target="_blank"
-                                            >
-                                                <FaApple
-                                                    className="shrink-0 text-[20px] md:text-[24px]"
-                                                />
+                                                <span className="mt-0.5 text-[15px] font-medium md:text-[16px]">
+                                                    App Store
+                                                </span>
+                                            </div>
+                                        </a>
 
-                                                <div className="flex flex-col leading-none">
-                                                    <span className="text-[7px] md:text-[7px]">
-                                                        Disponible sur
-                                                    </span>
-
-                                                    <span className="mt-0.5 text-[9px] font-medium md:text-[15px]">
-                                                        App Store
-                                                    </span>
-                                                </div>
-                                            </a>
-
-                                        </div>
                                     </div>
-
                                 </div>
 
                             </div>
 
-                            {/* Bloc droite */}
-                            <div className="w-[60%] flex justify-center md:w-1/2 mt-4 md:mt-0 md:self-stretch">
+                            {/*
+                                Bloc droite : 60 % de la largeur sur mobile, comme avant, débordement compris.
+                                Sur mobile, le bouton pause de la scène se place sous elle, au bord droit de l'écran
+                                (left = 15vw + 74 px dans HeroAnimation, déduit de cette géométrie).
+                            */}
+                            <div className="col-start-2 row-span-3 row-start-1 mt-4 flex w-[133.33%] justify-center md:mt-0 md:w-1/2 md:self-stretch xl:items-center">
 
-                                <HeroAnimation className="h-75 w-60 shrink-0 md:aspect-square md:h-auto md:min-h-full md:w-112.5 md:max-w-full md:shrink" />
+                                <HeroAnimation className="h-75 w-60 shrink-0 md:aspect-square md:h-auto md:min-h-full md:w-112.5 md:max-w-full md:shrink xl:min-h-0" />
 
                             </div>
 

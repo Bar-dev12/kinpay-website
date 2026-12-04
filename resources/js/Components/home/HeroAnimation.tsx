@@ -1033,7 +1033,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                     onClick={() => setPauseUtilisateur((v) => !v)}
                     aria-label={pauseUtilisateur ? "Reprendre l'animation" : "Mettre l'animation en pause"}
                     aria-pressed={pauseUtilisateur}
-                    className="absolute left-0 top-0 flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-[#0646D8] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0646D8] md:left-auto md:top-auto md:bottom-0 md:right-0"
+                    className="absolute left-[calc(15vw+74px)] top-[calc(100%+6px)] flex h-11 w-11 items-center justify-center rounded-full bg-white/85 text-[#0646D8] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0646D8] md:left-auto md:top-auto md:bottom-0 md:right-0"
                 >
                     {pauseUtilisateur ? <Play size={16} /> : <Pause size={16} />}
                 </button>

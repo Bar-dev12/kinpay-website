@@ -1,9 +1,11 @@
-import { Bell, Menu, UserCircle, X } from 'lucide-react';
-import { useState } from 'react';
+import { Menu, UserCircle, X } from 'lucide-react';
+import { useCallback, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { Globe, ChevronDown } from 'lucide-react';
 import { FaGooglePlay, FaApple } from 'react-icons/fa';
 import { COMPANY } from '@/config/company';
+import { useLiensVitrine } from '@/lib/vitrine';
+import MenuDeroulant from './MenuDeroulant';
 
 const navigation = [
     { label: 'Accueil', href: '/' },
@@ -13,9 +15,25 @@ const navigation = [
     { label: 'À propos', href: '/a-propos' },
 ];
 
+type MenuOuvert = 'telecharger' | 'compte' | 'langue' | null;
+
+/** Panneau blanc des menus déroulants. */
+const PANNEAU = 'absolute top-full z-10 mt-2 overflow-hidden rounded-xl border border-[#EEF2F6] bg-white text-[#0646D8] shadow-lg';
+/** Entrée d'un menu déroulant : 44 px de haut au moins. */
+const ENTREE = 'flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold transition hover:bg-[#0646D8]/[0.06]';
+
 export default function Navbar() {
     const { url } = usePage();
+    const liens = useLiensVitrine();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [menu, setMenu] = useState<MenuOuvert>(null);
+    const fermer = useCallback(() => setMenu(null), []);
+    const basculer = (nom: Exclude<MenuOuvert, null>) => () => setMenu((m) => (m === nom ? null : nom));
+    const languages = [
+        { code: 'FR', name: 'Français' },
+        { code: 'EN', name: 'EnglishF' },
+        { code: 'LN', name: 'Lingala' },
+    ];
 
     const isActive = (href: string) => {
         if (href === '/') {
@@ -25,13 +43,19 @@ export default function Navbar() {
         return url.startsWith(href);
     };
 
-    const [downloadOpen, setDownloadOpen] = useState(false);
-    const [languageOpen, setLanguageOpen] = useState(false);
-    const languages = [
-        { code: 'FR', name: 'Français' },
-        { code: 'EN', name: 'EnglishF' },
-        { code: 'LN', name: 'Lingala' },
-    ];
+    const telechargements = (
+        <>
+            <a href="#" className={ENTREE}>
+                <FaGooglePlay className="text-[#0646D8]" />
+                <span>Google Play</span>
+            </a>
+
+            <a href="#" className={ENTREE}>
+                <FaApple className="text-[#0646D8]" />
+                <span>App Store</span>
+            </a>
+        </>
+    );
 
     return (
         <header className="relative z-50 bg-[#0646D8] text-white">
@@ -40,12 +64,14 @@ export default function Navbar() {
                 {/* Logo */}
                 <Link
                     href="/"
-                    className="shrink-0"
+                    className="shrink-0 rounded-md"
                     aria-label="KinPay - Accueil"
                 >
                     <img
                         src={COMPANY.logo.light}
                         alt={COMPANY.name}
+                        width={84}
+                        height={56}
                         className="h-14 w-auto sm:h-14"
                     />
                 </Link>
@@ -56,112 +82,72 @@ export default function Navbar() {
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`relative whitespace-nowrap py-1 text-sm font-semibold transition ${
+                            aria-current={isActive(item.href) ? 'page' : undefined}
+                            className={`relative whitespace-nowrap py-1 text-sm font-semibold transition after:absolute after:inset-x-0 after:-bottom-2 after:h-0.5 after:rounded-full after:transition-opacity ${
                                 isActive(item.href)
-                                    ? 'text-white'
-                                    : 'text-white/90 hover:text-white'
+                                    ? 'text-white after:bg-white'
+                                    : 'text-white/90 after:bg-white/50 after:opacity-0 hover:text-white hover:after:opacity-100'
                             }`}
                         >
                             {item.label}
-
-                            {isActive(item.href) && (
-                                <span className="absolute inset-x-0 -bottom-2 h-0.5 rounded-full bg-white" />
-                            )}
                         </Link>
                     ))}
                 </nav>
 
-                {/* Desktop / tablette / mobile large actions */}
-                {/* <div className="hidden items-center gap-4 sm:flex lg:gap-5">
-                    <button
-                        type="button"
-                        aria-label="Notifications"
-                        className="transition hover:opacity-80"
+                <div className="hidden items-center gap-3 sm:flex lg:gap-4">
+                    <MenuDeroulant
+                        ouvert={menu === 'telecharger'}
+                        basculer={basculer('telecharger')}
+                        fermer={fermer}
+                        boutonClassName="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-white/40 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10"
+                        panneauClassName={`${PANNEAU} right-0 w-max min-w-44`}
+                        declencheur={
+                            <>
+                                Télécharger l'app
+                                <ChevronDown size={16} aria-hidden="true" />
+                            </>
+                        }
                     >
-                        <Bell
-                            size={24}
-                            strokeWidth={2}
-                        />
-                    </button>
+                        {telechargements}
+                    </MenuDeroulant>
 
-                    <button
-                        type="button"
-                        aria-label="Profil"
-                        className="transition hover:opacity-80"
+                    <MenuDeroulant
+                        ouvert={menu === 'compte'}
+                        basculer={basculer('compte')}
+                        fermer={fermer}
+                        boutonClassName="flex h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-white transition hover:bg-white/10"
+                        panneauClassName={`${PANNEAU} right-0 w-48`}
+                        declencheur={
+                            <>
+                                <UserCircle size={18} aria-hidden="true" />
+                                <span>Compte</span>
+                                <ChevronDown size={14} aria-hidden="true" />
+                            </>
+                        }
                     >
-                        <UserCircle
-                            size={29}
-                            strokeWidth={1.8}
-                        />
-                    </button>
-                </div> */}
-                <div className="hidden items-center gap-4 sm:flex lg:gap-5">
-                    <div className="relative">
-                        <button
-                            onClick={() => {
-                                setDownloadOpen(!downloadOpen);
-                                setLanguageOpen(false);
-                            }}
-                            className="flex items-center gap-2 rounded-xl bg-[#0646D8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0538AD]"
-                        >
-                            Télécharger l'app
-                            <ChevronDown size={16} />
-                        </button>
+                        <a href={liens.connexion} className={ENTREE}>
+                            Se connecter
+                        </a>
 
-                        {downloadOpen && (
-                            <div className="absolute right-0 top-full mt-2 w-max-56 overflow-hidden rounded-xl border border-gray-100 bg-white text-[#0646D8] shadow-lg">
+                        <a href={liens.inscription} className={ENTREE}>
+                            Créer un compte
+                        </a>
+                    </MenuDeroulant>
 
-                                <a
-                                    href="#"
-                                    className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50"
-                                >
-                                    <FaGooglePlay className="text-[#0646D8]" />
-                                    <span>Google Play</span>
-                                </a>
+                    {/* Accès direct au compte, quand la barre a la place de l'afficher. */}
+                    <a
+                        href={liens.connexion}
+                        className="hidden h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-white transition hover:bg-white/10 xl:flex"
+                    >
+                        Se connecter
+                    </a>
 
-                                <a
-                                    href="#"
-                                    className="flex items-center gap-3 px-4 pb-3 hover:bg-gray-50"
-                                >
-                                    <FaApple className="text-[#0646D8]" />
-                                    <span>App Store</span>
-                                </a>
-
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="relative">
-                        <button
-                            onClick={() => {
-                                setLanguageOpen(!languageOpen);
-                                setDownloadOpen(false);
-                            }}
-                            className="flex h-9 w-30 items-center justify-center gap-1 text-sm font-semibold text-[white]"
-                        >
-                            <Globe size={16} />
-                            <span>Compte</span>
-                            <ChevronDown size={14} />
-                        </button>
-
-                        {languageOpen && (
-                            <div className="absolute right-0 top-full mt-2 w-40 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg text-[#0646D8]">
-
-                                <a href="https://cps.kinpaycash.com/login" className="block w-full px-4 py-2 text-left hover:bg-gray-50">
-                                    Se connecter
-                                </a>
-
-                                <a href="https://cps.kinpaycash.com/inscription" className="block w-full px-4 pb-2 text-left hover:bg-gray-50">
-                                    Créer un compte
-                                </a>
-
-                                {/* <button className="block w-full px-4 pb-2 text-left hover:bg-gray-50">
-                                    Lingala
-                                </button> */}
-
-                            </div>
-                        )}
-                    </div>
+                    <a
+                        href={liens.inscription}
+                        className="hidden h-11 items-center whitespace-nowrap rounded-xl bg-white px-5 text-sm font-semibold text-[#0646D8] transition hover:bg-[#EEF4FF] xl:flex"
+                    >
+                        Créer un compte
+                    </a>
                 </div>
 
 
@@ -174,106 +160,113 @@ export default function Navbar() {
                             : 'Ouvrir le menu'
                     }
                     aria-expanded={mobileMenuOpen}
-                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                    className="rounded-md p-1 transition hover:bg-white/10 sm:hidden"
+                    aria-controls="menu-mobile"
+                    onClick={() => {
+                        setMobileMenuOpen(!mobileMenuOpen);
+                        setMenu(null);
+                    }}
+                    className="-mr-2 rounded-lg p-2 transition hover:bg-white/10 sm:hidden"
                 >
                     {mobileMenuOpen ? (
-                        <X size={28} strokeWidth={2} />
+                        <X size={28} strokeWidth={2} aria-hidden="true" />
                     ) : (
-                        <Menu size={28} strokeWidth={2} />
+                        <Menu size={28} strokeWidth={2} aria-hidden="true" />
                     )}
                 </button>
             </div>
 
             {/* Menu très petit écran */}
             {mobileMenuOpen && (
-                <div className="border-t border-white/15 bg-[#06318F] sm:hidden">
-                    <nav className="mx-auto max-w-[1280px] px-4">
+                <div
+                    id="menu-mobile"
+                    className="border-t border-white/15 bg-[#06318F] sm:hidden"
+                    onKeyDown={(e) => {
+                        if (e.key === 'Escape' && !menu) {
+                            setMobileMenuOpen(false);
+                            document.querySelector<HTMLElement>('[aria-controls="menu-mobile"]')?.focus();
+                        }
+                    }}
+                >
+                    <nav className="mx-auto max-w-[1280px] px-4 pb-4">
                         <div className="flex flex-col">
                             {navigation.map((item) => (
                                 <Link
                                     key={item.href}
                                     href={item.href}
+                                    aria-current={isActive(item.href) ? 'page' : undefined}
                                     onClick={() =>
                                         setMobileMenuOpen(false)
                                     }
                                     className={`border-b border-white/10 py-4 text-sm font-semibold transition ${
                                         isActive(item.href)
                                             ? 'text-white'
-                                            : 'text-white/80 hover:text-white'
+                                            : 'text-white/85 hover:text-white'
                                     }`}
                                 >
                                     {item.label}
                                 </Link>
                             ))}
 
-                            <div className="mt-3 items-center gap-4 flex justify-between lg:gap-5">
-                                <div className="relative">
-                                    <button
-                                        onClick={() => {
-                                            setDownloadOpen(!downloadOpen);
-                                            setLanguageOpen(false);
-                                        }}
-                                        className="flex items-center gap-2 rounded-xl py-3 text-sm font-semibold text-white transition"
-                                    >
-                                        Télécharger l'app
-                                        <ChevronDown size={16} />
+                            {/* Compte : mêmes liens que la barre sur ordinateur. */}
+                            <div className="mt-4 flex flex-col gap-3">
+                                <a
+                                    href={liens.inscription}
+                                    className="flex h-12 items-center justify-center rounded-xl bg-white px-5 text-base font-semibold text-[#0646D8] transition hover:bg-[#EEF4FF]"
+                                >
+                                    Créer un compte
+                                </a>
+
+                                <a
+                                    href={liens.connexion}
+                                    className="flex h-12 items-center justify-center rounded-xl border border-white/50 px-5 text-base font-semibold text-white transition hover:border-white hover:bg-white/10"
+                                >
+                                    Se connecter
+                                </a>
+                            </div>
+
+                            <div className="mt-3 flex items-center justify-between gap-4">
+                                <MenuDeroulant
+                                    ouvert={menu === 'telecharger'}
+                                    basculer={basculer('telecharger')}
+                                    fermer={fermer}
+                                    boutonClassName="flex h-11 items-center gap-2 rounded-xl text-sm font-semibold text-white transition"
+                                    panneauClassName={`${PANNEAU} left-0 w-48`}
+                                    declencheur={
+                                        <>
+                                            Télécharger l'app
+                                            <ChevronDown size={16} aria-hidden="true" />
+                                        </>
+                                    }
+                                >
+                                    {telechargements}
+                                </MenuDeroulant>
+
+                                <MenuDeroulant
+                                    ouvert={menu === 'langue'}
+                                    basculer={basculer('langue')}
+                                    fermer={fermer}
+                                    boutonClassName="flex h-11 min-w-16 items-center justify-center gap-1 rounded-xl px-2 text-sm font-semibold text-white"
+                                    panneauClassName={`${PANNEAU} right-0 w-40`}
+                                    declencheur={
+                                        <>
+                                            <Globe size={16} aria-hidden="true" />
+                                            <span>FR</span>
+                                            <ChevronDown size={14} aria-hidden="true" />
+                                        </>
+                                    }
+                                >
+                                    <button type="button" className={ENTREE}>
+                                        Français
                                     </button>
 
-                                    {downloadOpen && (
-                                        <div className="absolute left-0 top-full mt-2 w-40 w-max-66 overflow-hidden rounded-xl border border-gray-100 bg-white text-[#0646D8] shadow-lg">
-
-                                            <a
-                                                href="#"
-                                                className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50"
-                                            >
-                                                <FaGooglePlay className="text-[#0646D8]" />
-                                                <span>Google Play</span>
-                                            </a>
-
-                                            <a
-                                                href="#"
-                                                className="flex items-center gap-3 px-4 pb-2 hover:bg-gray-50"
-                                            >
-                                                <FaApple className="text-[#0646D8]" />
-                                                <span>App Store</span>
-                                            </a>
-
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="relative">
-                                    <button
-                                        onClick={() => {
-                                            setLanguageOpen(!languageOpen);
-                                            setDownloadOpen(false);
-                                        }}
-                                        className="flex h-9 w-16 items-center justify-center gap-1 text-sm font-semibold text-[white]"
-                                    >
-                                        <Globe size={16} />
-                                        <span>FR</span>
-                                        <ChevronDown size={14} />
+                                    <button type="button" className={ENTREE}>
+                                        English
                                     </button>
 
-                                    {languageOpen && (
-                                        <div className="absolute right-0 top-full mt-2 w-max-40 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg text-[#0646D8]">
-
-                                            <button className="block w-full px-4 py-2 text-left hover:bg-gray-50">
-                                                Français
-                                            </button>
-
-                                            <button className="block w-full px-4 pb-2 text-left hover:bg-gray-50">
-                                                English
-                                            </button>
-
-                                            <button className="block w-full px-4 pb-2 text-left hover:bg-gray-50">
-                                                Lingala
-                                            </button>
-
-                                        </div>
-                                    )}
-                                </div>
+                                    <button type="button" className={ENTREE}>
+                                        Lingala
+                                    </button>
+                                </MenuDeroulant>
                             </div>
                         </div>
                     </nav>

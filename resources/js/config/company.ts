@@ -2,7 +2,7 @@ export const COMPANY = {
     name: 'L-KinPay',
     logo: {
         blue: '/images/brand/logo-lkinpay-2.png',
-        light: '/images/brand/logo-lkinpay-blanc.png',
+        light: '/images/brand/logo-lkinpay-blanc.webp',
     },
     website: 'https://kinpay.com',
     supportEmail: 'support@kinpay.cd',

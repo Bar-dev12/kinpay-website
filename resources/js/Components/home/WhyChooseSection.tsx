@@ -20,6 +20,8 @@ type Step = {
     title: string;
     description: string;
     icon: string;
+    /** Lien de l'étape, quand elle mène directement à une action. */
+    href?: string;
 };
 
 type WhyChooseSectionProps = {
@@ -58,11 +60,11 @@ export default function WhyChooseSection({
                         <div className="h-[2px] w-10 bg-[#0646D8]" />
                     </div>
 
-                    <h2 className="text-2xl font-bold text-[#071A4D] md:text-4xl">
+                    <h2 className="pb-3 text-2xl font-bold text-[#071A4D] md:pb-4 md:text-4xl">
                         Une plateforme simple, rapide et sécurisée
                     </h2>
 
-                    <p className="mx-auto mt-4 max-w-3xl text-sm leading-7 text-[#667085] md:text-lg">
+                    <p className="mx-auto mt-3 max-w-3xl text-sm leading-7 text-[#667085] md:text-lg">
                         Gérez votre argent, effectuez vos paiements et accédez
                         à des services financiers modernes depuis une seule
                         application.
@@ -145,7 +147,16 @@ export default function WhyChooseSection({
                                                 />
 
                                                 <h4 className="font-semibold text-[#071A4D]">
-                                                    {step.title}
+                                                    {step.href ? (
+                                                        <a
+                                                            href={step.href}
+                                                            className="-my-2.5 inline-flex min-h-11 items-center rounded-sm text-[#0646D8] underline decoration-[#0646D8]/35 underline-offset-4 transition hover:decoration-[#0646D8]"
+                                                        >
+                                                            {step.title}
+                                                        </a>
+                                                    ) : (
+                                                        step.title
+                                                    )}
                                                 </h4>
                                             </div>
 

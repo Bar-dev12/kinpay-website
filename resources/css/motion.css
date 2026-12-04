@@ -129,6 +129,11 @@
     mask-image: radial-gradient(ellipse 75% 65% at 60% 50%, #000 25%, transparent 78%);
     will-change: transform;
 }
+/* Panneaux sombres : calque des courbes, masqué derrière le texte (FinanceBackground.ts). */
+[data-motion-fond-reserve] {
+    position: absolute;
+    inset: 0;
+}
 [data-motion-fond-flux] {
     position: absolute;
     top: 0;
