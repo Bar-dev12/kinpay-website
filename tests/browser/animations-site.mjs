@@ -373,7 +373,8 @@ for (const [largeur, ralenti] of [
 
 // 8. Hero de l'accueil : espace sous le téléphone.
 console.log("\n8. Hero : logos dans l'espace sous le téléphone");
-const DUREE_HERO = 16000;
+// Boucle du hero : 29 s depuis la branche scene-pos (téléphone de 0 à 16 s, instants inchangés).
+const DUREE_HERO = 29000;
 async function allerA(page, t) {
     const courant = Number(await page.locator('[data-hero-animation]').getAttribute('data-temps'));
     await page.clock.runFor((t - courant + DUREE_HERO) % DUREE_HERO || DUREE_HERO);

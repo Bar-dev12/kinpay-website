@@ -124,7 +124,26 @@ const TITRES_SERVICES = ['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliEx
  *   barre à partir de 1280 px (texte visible), et leurs liens qu'une fois par
  *   page (barre, masquée sous 1280 px). Un bouton encore présent dans le hero
  *   ferait échouer la comparaison.
+ *
+ * Scène POS du hero (branche scene-pos) :
+ *   Les libellés de la scène POS (bandeau, écran du terminal, reçu, fonctions,
+ *   caractéristiques) sont décoratifs et en aria-hidden : comme le reste de la
+ *   scène, ils sont écartés du relevé. Deux écarts sont admis, sur l'accueil
+ *   seulement, et doivent être présents exactement :
+ *   - la légende pour lecteur d'écran décrit les deux scènes : la ligne relevée
+ *     est l'ancienne, précédée de PREFIXE_LEGENDE et suivie de LEGENDE_POS ;
+ *     elle est ramenée à l'ancienne. En mouvement réduit (relevé repris par
+ *     animations-site.mjs), la scène POS n'est pas jouée et la légende reste
+ *     l'ancienne, exactement ;
+ *   - le logo du site, dans la scène (LOGO_POS, une fois, à toutes les largeurs),
+ *     est retiré des images ; en mouvement réduit, il est absent.
  */
+const PREFIXE_LEGENDE = 'L-KinPay, deux scènes animées. Application sur téléphone : ';
+const LEGENDE_TELEPHONE =
+    'Solde disponible : 1 430 000 CDF, reçu. Mobile Money : M-Pesa, Airtel Money, Orange Money, Afrimoney. Crypto (bientôt) : Bitcoin, USDT, Ethereum, USDC.';
+const LEGENDE_POS =
+    "Application Marchand sur terminal de paiement (POS) : le terminal imprime un reçu de paiement, transaction réussie. Fonctions : paiement par puce NFC, paiement Mobile Money, paiement Carte bancaire, historique des transactions, retrait des fonds. Vitesse d'impression 80 mm/s, rouleau papier 40 mm, découpe papier bidirectionnelle.";
+const LOGO_POS = '/images/brand/logo-lkinpay-blanc-168.webp';
 export function retirerEcartsAutorises(cle, releve) {
     const [chemin, largeurTexte] = cle.split(' @ ');
     const largeur = Number(largeurTexte);
@@ -163,6 +182,15 @@ export function retirerEcartsAutorises(cle, releve) {
         if (cartes.length !== 8) ecarts.push(`liens des cartes de services : ${cartes.length} trouvé(s), 8 attendus`);
         r.liens = r.liens.filter((l) => !cartes.includes(l));
         retirer(r.liens, `${INSCRIPTION} | Créez votre compte`, 1, 'lien ajouté');
+
+        // Scène POS : légende des deux scènes ramenée à l'ancienne, logo de la scène retiré.
+        const legende = `${PREFIXE_LEGENDE}${LEGENDE_TELEPHONE} ${LEGENDE_POS}`;
+        const n = r.lignes.filter((l) => l === legende).length;
+        const ancienne = r.lignes.filter((l) => l === LEGENDE_TELEPHONE).length;
+        if (n === 1 && ancienne === 0) r.lignes[r.lignes.indexOf(legende)] = LEGENDE_TELEPHONE;
+        else if (!(n === 0 && ancienne === 1)) ecarts.push(`légende : ${n} légende(s) des deux scènes et ${ancienne} ancienne(s), 1 seule attendue`);
+        // le logo n'est dans la page que si la scène POS l'est (jamais en mouvement réduit)
+        retirer(r.images, LOGO_POS, n === 1 ? 1 : 0, 'image ajoutée');
     }
 
     const contact = r.liens.indexOf('/help#contact | Contact');

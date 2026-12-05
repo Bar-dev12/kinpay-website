@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Banknote, Check, Eye, Pause, Play, QrCode } from 'lucide-react';
 import { COMPANY } from '@/config/company';
-import { HERO_ANIMATION, formaterMontant, soldeFinal, type Billet, type Moyen } from '@/config/hero-animation';
+import { HERO_ANIMATION, SCENE_POS, formaterMontant, soldeFinal, type Billet, type Moyen } from '@/config/hero-animation';
+import { ScenePos, creerRefsPos, miseEnPage, rendrePos, useTextesPos } from './ScenePos';
 
 /**
  * Animation du hero de l'accueil.
@@ -15,10 +16,19 @@ import { HERO_ANIMATION, formaterMontant, soldeFinal, type Billet, type Moyen } 
  * Ordre des calques, du fond vers l'avant :
  * ombre → billets → portefeuille → logos à l'arrière → téléphone (écran
  * redessiné, reflet) → logos à l'avant.
+ *
+ * La même horloge enchaîne ensuite la scène POS (ScenePos.tsx) : après les
+ * 16 s du téléphone, celui-ci et le portefeuille sortent en glissant et en
+ * fondu pendant que le terminal entre ; à la fin, le téléphone revient dans
+ * l'état du début de la boucle, sans saut.
  */
 
 const CFG = HERO_ANIMATION;
-const L = CFG.dureeBoucle;
+/** Durée de la scène téléphone : ses instants vont de 0 à L. */
+const L = CFG.dureeTelephone;
+/** Boucle complète : téléphone, transition, POS, transition. */
+const BOUCLE = CFG.dureeBoucle;
+const POS = SCENE_POS;
 const SCENE = 1000; // côté de la scène, en unités de scène
 const COMPO = { x: 170, y: 40, echelle: 0.62 }; // placement de la photo dans la scène
 const IMAGES = {
@@ -537,6 +547,9 @@ export default function HeroAnimation({ className = '' }: { className?: string }
     const parallaxeRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
     const valeursRef = useRef(new WeakMap<HTMLElement, { t?: string; o?: string }>());
     const soldeAfficheRef = useRef<number | null>(null);
+    const sceneTelephoneRef = useRef<HTMLDivElement>(null);
+    const refsPos = useMemo(creerRefsPos, []);
+    const textesPos = useTextesPos();
 
     // Dimensions du cadre, part visible à l'écran et bord gauche libre (après les textes voisins).
     const [geometrie, setGeometrie] = useState({ largeur: 450, hauteur: 450, visible: 450, gauche: 0 });
@@ -552,6 +565,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
     const etat: Etat = mouvementReduit ? 'fixe' : visible && ongletVisible && !pauseUtilisateur ? 'lecture' : 'pause';
     const fixe = etat === 'fixe';
     const compact = largeur < 320;
+    const mise = useMemo(() => miseEnPage(geometrie.largeur, geometrie.visible), [geometrie.largeur, geometrie.visible]);
     // Diamètre des pastilles, en pixels de la photo (les logos sont dessinés dans le repère de la photo).
     const diametre = compact ? CFG.orbite.compact.diametre : CFG.orbite.diametre;
     const final = formaterMontant(soldeFinal());
@@ -689,7 +703,32 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             valeursRef.current.set(el, v);
         };
 
-        const rendre = (t: number) => {
+        const rendre = (temps: number) => {
+            // Instant dans la boucle complète, et instant dans la partie POS (négatif pendant le téléphone).
+            const pos = temps - L;
+            // Après la scène téléphone, son contenu reste figé sur son état final, identique à
+            // celui du début de la boucle ; ses mouvements périodiques (période de 16 s) continuent,
+            // puis reprennent à rebours avant le retour, pour arriver sans saut à l'instant 0.
+            const t = temps < L ? temps : L - 1;
+            const tm = temps < (L + BOUCLE) / 2 ? temps : temps - BOUCLE;
+            const S = POS.sortie;
+            const telephone = fixe || temps < L
+                ? 1
+                : pos < S.debut
+                  ? 1 - lisse(pos / POS.entree.fonduTelephone)
+                  : lisse((pos - (S.debut + S.duree - S.fonduTelephone)) / S.fonduTelephone);
+            // glissement de sortie (0 en place, 1 sorti)
+            const ecart = fixe || temps < L ? 0 : pos < S.debut ? lisse(pos / POS.entree.duree) : 1 - entreeSortie((pos - S.debut) / S.duree);
+
+            if (textesPos) rendrePos(pos, refsPos, mise, textesPos, poser, fixe);
+            poser(sceneTelephoneRef.current, null, telephone);
+            const scene = fixe || temps < L ? 'telephone' : pos < POS.entree.duree || pos >= S.debut ? 'transition' : 'pos';
+            if (cadre.dataset.scene !== scene) cadre.dataset.scene = scene;
+            const centieme = String(Math.round(temps / 100) * 100);
+            if (cadre.dataset.temps !== centieme) cadre.dataset.temps = centieme;
+            // téléphone entièrement masqué : rien à recalculer
+            if (telephone === 0) return;
+
             const M = CFG.mouvement;
             const p = parallaxeRef.current;
             if (fixe) {
@@ -702,23 +741,23 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             const ampl = fixe ? 0 : 1;
 
             // téléphone : flottement, légère rotation 3D, parallaxe
-            const hauteur = onde(t, L / 2) * ampl;
+            const hauteur = onde(tm, L / 2) * ampl;
             const ty = -M.flottement * hauteur + p.y * M.parallaxe * 0.5;
             const tx = p.x * M.parallaxe * 0.6;
-            const rx = (M.rotationX * onde(t, L / 2, 1.1) - p.y * 2) * ampl;
-            const ry = (M.rotationY * onde(t, L, 0.4) + p.x * 3) * ampl;
+            const rx = (M.rotationX * onde(tm, L / 2, 1.1) - p.y * 2) * ampl;
+            const ry = (M.rotationY * onde(tm, L, 0.4) + p.x * 3) * ampl;
             poser(
                 telephoneRef.current,
-                `translate(${n2(tx)}px, ${n2(ty)}px) perspective(2600px) rotateX(${n2(rx)}deg) rotateY(${n2(ry)}deg)`,
+                `translate(${n2(tx - 30 * ecart)}px, ${n2(ty + 40 * ecart)}px) perspective(2600px) rotateX(${n2(rx)}deg) rotateY(${n2(ry)}deg)`,
                 null,
             );
 
             // portefeuille : mouvement propre et déphasé (parallaxe avec le téléphone)
             const P = M.portefeuille;
-            const pty = (-P.flottement * onde(t, L / 2, 1.9) + p.y * M.parallaxe * 0.25) * ampl;
-            const ptx = (P.glissement * onde(t, L, 2.4) + p.x * M.parallaxe * 0.3) * ampl;
-            const prot = P.balancement * onde(t, L / 2, 2.8) * ampl;
-            const pech = 1 + 0.008 * onde(t, L, 0.9) * ampl;
+            const pty = (-P.flottement * onde(tm, L / 2, 1.9) + p.y * M.parallaxe * 0.25) * ampl + 40 * ecart;
+            const ptx = (P.glissement * onde(tm, L, 2.4) + p.x * M.parallaxe * 0.3) * ampl + 20 * ecart;
+            const prot = P.balancement * onde(tm, L / 2, 2.8) * ampl;
+            const pech = 1 + 0.008 * onde(tm, L, 0.9) * ampl;
             const tPortefeuille = `translate(${n2(ptx)}px, ${n2(pty)}px) rotate(${n2(prot)}deg) scale(${pech.toFixed(4)})`;
             poser(portefeuilleRef.current, tPortefeuille, null);
             poser(billetsGroupeRef.current, tPortefeuille, null);
@@ -867,9 +906,6 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             const arriveeCr = compact ? cr.debut + 500 : cr.descente.debut + 300;
             const lc = fixe ? 0 : fenetre(t, arriveeCr, arriveeCr + (compact ? 600 : 450)) * (1 - sortieCr);
             poser(libelleCryptoRef.current, `translateY(${n2((1 - lc) * 100 * (sortieCr > 0 ? -1 : 1))}%)`, lc);
-
-            const centieme = String(Math.round(t / 100) * 100);
-            if (cadre.dataset.temps !== centieme) cadre.dataset.temps = centieme;
         };
 
         if (etat !== 'lecture') {
@@ -881,13 +917,13 @@ export default function HeroAnimation({ className = '' }: { className?: string }
         const image = (maintenant: number) => {
             const dt = Math.min(Math.max(maintenant - precedent, 0), 50);
             precedent = maintenant;
-            tempsRef.current = (tempsRef.current + dt) % L;
+            tempsRef.current = (tempsRef.current + dt) % BOUCLE;
             rendre(tempsRef.current);
             id = requestAnimationFrame(image);
         };
         id = requestAnimationFrame(image);
         return () => cancelAnimationFrame(id);
-    }, [etat, compact, diametre, zone, rangs, largeur]);
+    }, [etat, compact, diametre, zone, rangs, largeur, mise, refsPos, textesPos]);
 
     const echelle = largeur / SCENE;
     const logos = (plan: 'avant' | 'arriere') =>
@@ -930,13 +966,13 @@ export default function HeroAnimation({ className = '' }: { className?: string }
         <figure className={`relative m-0 ${className}`}>
             <div
                 ref={cadreRef}
-                role="img"
-                aria-label={`Application ${COMPANY.name} : des billets entrent dans le téléphone et créditent le solde, puis les logos Mobile Money et crypto tournent autour du téléphone et s'alignent dessous.`}
+                aria-hidden="true"
                 data-hero-animation=""
                 data-etat={etat}
+                data-scene="telephone"
                 className="group/scene relative h-full w-full overflow-hidden"
             >
-                <div aria-hidden="true" style={{ ...CALQUE, width: SCENE, height: SCENE, transform: `scale(${echelle})`, transformOrigin: '0 0' }}>
+                <div ref={sceneTelephoneRef} aria-hidden="true" style={{ ...CALQUE, width: SCENE, height: SCENE, transform: `scale(${echelle})`, transformOrigin: '0 0' }}>
                     <div
                         style={{
                             ...CALQUE,
@@ -1042,6 +1078,9 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                     </div>
                 </div>
 
+                {/* Seconde scène : application marchande sur terminal de paiement (jamais en mouvement réduit). */}
+                {textesPos && !fixe && <ScenePos textes={textesPos} refs={refsPos} mise={mise} largeurVisible={geometrie.visible} />}
+
                 {/* Libellé du groupe : au pied du téléphone sur petit écran, sous les logos alignés sinon. */}
                 <div
                     className={`pointer-events-none absolute flex -translate-x-1/2 justify-center ${compact ? 'bottom-[3%] left-[44%]' : ''}`}
@@ -1070,10 +1109,12 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                 </div>
             </div>
 
+            {/* Légende unique, lue une fois : elle décrit les deux scènes (le téléphone seul en mouvement réduit). */}
             <figcaption className="sr-only">
+                {textesPos && !fixe ? `${COMPANY.name}, deux scènes animées. Application sur téléphone : ` : ''}
                 {CFG.libelleSolde} : {final}, {CFG.confirmation.toLowerCase()}. {CFG.mobileMoney.libelle} :{' '}
                 {CFG.mobileMoney.moyens.map((m) => m.nom).join(', ')}. {CFG.crypto.libelle} ({CFG.crypto.mention.toLowerCase()}) :{' '}
-                {CFG.crypto.moyens.map((m) => m.nom).join(', ')}.
+                {CFG.crypto.moyens.map((m) => m.nom).join(', ')}.{textesPos && !fixe ? ` ${textesPos.legende}` : ''}
             </figcaption>
 
             {/* Commande de pause : invisible, elle n'apparaît qu'au focus clavier (44 px, contour de focus). */}

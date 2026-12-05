@@ -13,6 +13,15 @@
  * Les instants précis de la boucle sont atteints avec l'horloge simulée de
  * Playwright (page.clock) : l'animation suit requestAnimationFrame, que cette
  * horloge pilote. La fluidité est mesurée à part, en temps réel.
+ *
+ * Branche scene-pos : la boucle passe de 16 à 29 s (téléphone 0 à 16 s, puis
+ * transition, scène POS et retour ; voir tests/browser/scene-pos.mjs). Les
+ * instants du téléphone sont inchangés. Exceptions consignées :
+ *   - DUREE vaut 29 000 ms ; le relevé de la boucle (partie 2) dure 32 s au lieu
+ *     de 18 s, pour voir la boucle recommencer ;
+ *   - la fluidité (partie 4) est mesurée sur une boucle complète (29,5 s) et non
+ *     plus sur 5 s, après contrôle de la fréquence de base du navigateur ;
+ *   - la légende (partie 3) décrit désormais les deux scènes.
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -26,7 +35,7 @@ const { chromium } = require('playwright');
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8190/';
 const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR;
 const LARGEURS = [360, 768, 1280, 1440];
-const DUREE = 16000;
+const DUREE = 29000;
 const SOLDE_INITIAL = 1250000;
 const SOLDE_FINAL = 1430000;
 const SEL = '[data-hero-animation]';
@@ -209,14 +218,14 @@ for (const width of [1440, 360]) {
     else ok(ctx, "l'animation démarre");
 
     const releves = [];
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 160; i++) {
         await page.clock.runFor(200);
         releves.push({ temps: Number(await attribut(page, 'data-temps')), solde: Number(await attribut(page, 'data-solde')) });
     }
     const tours = releves.filter((r, i) => i > 0 && r.temps < releves[i - 1].temps - DUREE / 2).length;
     const soldes = releves.map((r) => r.solde);
     if (tours < 1) echec(ctx, "la boucle n'a pas recommencé");
-    else ok(ctx, `la boucle recommence (${tours} tour(s) en ${(90 * 200) / 1000} s)`);
+    else ok(ctx, `la boucle recommence (${tours} tour(s) en ${(160 * 200) / 1000} s)`);
     if (!soldes.includes(SOLDE_FINAL) || !soldes.includes(SOLDE_INITIAL)) echec(ctx, 'le solde ne passe pas du montant initial au montant final');
     else if (!soldes.some((s) => s > SOLDE_INITIAL && s < SOLDE_FINAL)) echec(ctx, 'aucune valeur intermédiaire du compteur');
     else ok(ctx, 'le compteur monte de 1 250 000 à 1 430 000 CDF puis revient au départ');
@@ -365,13 +374,34 @@ for (const width of [1440, 360]) {
 
     const legende = await page.locator(`figure:has(${SEL}) figcaption`).textContent();
     const masque = await page.locator(`${SEL} > div`).first().getAttribute('aria-hidden');
-    if (!legende.includes('1 430 000 CDF') || masque !== 'true') echec(ctx, 'accessibilité : légende ou masquage des éléments décoratifs incorrect');
-    else ok(ctx, 'légende fixe lue une seule fois, scène décorative en aria-hidden');
+    if (!legende.includes('1 430 000 CDF') || !legende.includes('Application Marchand') || masque !== 'true') {
+        echec(ctx, 'accessibilité : légende ou masquage des éléments décoratifs incorrect');
+    } else ok(ctx, 'légende fixe lue une seule fois (téléphone et application marchande), scène décorative en aria-hidden');
     if (erreurs.length) echec(ctx, erreurs.join(' | '));
     await context.close();
 }
 
-// 4. Fluidité : images par seconde mesurées avec requestAnimationFrame (temps réel).
+// 4. Fluidité sur une boucle complète : images par seconde mesurées avec requestAnimationFrame
+// (temps réel), après contrôle de la fréquence de base du navigateur sur une page vide.
+let base = 0;
+{
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    base = await page.evaluate(
+        () =>
+            new Promise((fin) => {
+                const instants = [];
+                const image = (t) => {
+                    instants.push(t);
+                    if (t - instants[0] < 2000) requestAnimationFrame(image);
+                    else fin((instants.length - 1) / ((instants.at(-1) - instants[0]) / 1000));
+                };
+                requestAnimationFrame(image);
+            }),
+    );
+    info('fluidité', `fréquence de base du navigateur, page vide : ${base.toFixed(1)} images/s`);
+    await context.close();
+}
 for (const [width, ralenti, nom] of [
     [1440, 1, 'ordinateur'],
     [360, 4, 'mobile, processeur ralenti ×4'],
@@ -384,28 +414,47 @@ for (const [width, ralenti, nom] of [
     }
     await page.waitForTimeout(1000);
     const r = await page.evaluate(
-        () =>
+        ({ sel, duree }) =>
             new Promise((fin) => {
+                const cadre = document.querySelector(sel);
                 const instants = [];
+                const scenes = [];
                 const debut = performance.now();
                 const image = (t) => {
                     instants.push(t);
-                    if (t - debut < 5000) requestAnimationFrame(image);
+                    scenes.push(cadre.dataset.scene);
+                    if (t - debut < duree) requestAnimationFrame(image);
                     else {
-                        const ecarts = instants.slice(1).map((v, i) => v - instants[i]);
-                        ecarts.sort((a, b) => a - b);
+                        // par partie de la boucle : téléphone, transitions, scène POS, puis l'ensemble
+                        const mesure = (garder) => {
+                            const ecarts = instants.slice(1).map((v, i) => v - instants[i]).filter((_, i) => garder(scenes[i + 1]));
+                            const total = ecarts.reduce((a, b) => a + b, 0);
+                            const tries = [...ecarts].sort((a, b) => a - b);
+                            return {
+                                ips: ecarts.length / (total / 1000),
+                                p95: tries[Math.floor(tries.length * 0.95)],
+                                pire: tries.at(-1),
+                                longues: ecarts.filter((e) => e > 34).length,
+                            };
+                        };
                         fin({
-                            ips: (instants.length - 1) / ((instants.at(-1) - instants[0]) / 1000),
-                            p95: ecarts[Math.floor(ecarts.length * 0.95)],
-                            longues: ecarts.filter((e) => e > 34).length,
+                            boucle: mesure(() => true),
+                            telephone: mesure((s) => s === 'telephone'),
+                            transitions: mesure((s) => s === 'transition'),
+                            pos: mesure((s) => s === 'pos'),
                         });
                     }
                 };
                 requestAnimationFrame(image);
             }),
+        { sel: SEL, duree: DUREE + 500 },
     );
-    info(ctx, `${r.ips.toFixed(1)} images/s, 95e centile ${r.p95.toFixed(1)} ms, ${r.longues} image(s) au-delà de 34 ms sur 5 s`);
-    if (ralenti === 1 && r.ips < 50) echec(ctx, `fluidité insuffisante (${r.ips.toFixed(1)} images/s)`);
+    for (const [partie, m] of Object.entries(r)) {
+        info(ctx, `${partie} : ${m.ips.toFixed(1)} images/s, 95e centile ${m.p95.toFixed(1)} ms, pire ${m.pire.toFixed(1)} ms, ${m.longues} image(s) au-delà de 34 ms`);
+    }
+    if (base < 55) info(ctx, `fréquence de base ${base.toFixed(1)} images/s : mesure non concluante, aucun échec prononcé`);
+    else if (ralenti === 1 && r.boucle.ips < 50) echec(ctx, `fluidité insuffisante (${r.boucle.ips.toFixed(1)} images/s)`);
+    else ok(ctx, `boucle complète de ${(DUREE + 500) / 1000} s : ${r.boucle.ips.toFixed(1)} images/s`);
     await context.close();
 }
 

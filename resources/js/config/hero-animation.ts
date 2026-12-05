@@ -1,11 +1,15 @@
 /**
  * Animation du hero de l'accueil.
  *
- * Une boucle de 16 secondes en trois temps :
- *   1. flux d'argent : des billets sortent du portefeuille et créditent le solde ;
- *   2. Mobile Money : les logos des opérateurs tournent autour du téléphone,
- *      puis, sur grand écran, descendent s'aligner dans l'espace libre sous le téléphone ;
- *   3. Crypto : les logos crypto font de même et prennent leur place.
+ * Une boucle de 29 secondes, sur une seule horloge :
+ *   - scène téléphone (0 à 16 s), en trois temps :
+ *     1. flux d'argent : des billets sortent du portefeuille et créditent le solde ;
+ *     2. Mobile Money : les logos des opérateurs tournent autour du téléphone,
+ *        puis, sur grand écran, descendent s'aligner dans l'espace libre sous le téléphone ;
+ *     3. Crypto : les logos crypto font de même et prennent leur place ;
+ *   - transition de 1,2 s : le téléphone et le portefeuille sortent, le terminal entre ;
+ *   - scène POS (17,2 à 27,8 s) : l'application marchande sur terminal de paiement ;
+ *   - transition de 1,2 s : retour au téléphone, dans l'état du début de la boucle.
  *
  * Les durées sont en millisecondes. Les positions de la scène sont exprimées
  * en pixels de la photo d'origine (public/images/hero/phone-mockup.png,
@@ -42,8 +46,10 @@ export type Operation = {
 };
 
 export const HERO_ANIMATION = {
-    /** Durée d'une boucle complète. */
-    dureeBoucle: 16_000,
+    /** Durée de la scène téléphone ; ses instants ci-dessous vont de 0 à cette durée. */
+    dureeTelephone: 16_000,
+    /** Durée d'une boucle complète : téléphone, transition, POS, transition. */
+    dureeBoucle: 29_000,
 
     devise: 'CDF',
     libelleSolde: 'Solde disponible',
@@ -175,6 +181,36 @@ export const HERO_ANIMATION = {
         /** Amplitude de la parallaxe au survol (pixels de la photo). */
         parallaxe: 14,
     },
+};
+
+/**
+ * Scène POS. Les instants sont comptés depuis la fin de la scène téléphone (16 s) :
+ * la transition d'entrée occupe 0 à 1,2 s, la transition de retour 11,8 à 13 s.
+ */
+export const SCENE_POS = {
+    /** Transition d'entrée : sortie du téléphone, entrée du terminal. */
+    entree: {
+        duree: 1_200,
+        /** Fondu de sortie du téléphone et du portefeuille. */
+        fonduTelephone: 750,
+        /** Montée du terminal depuis le bas, avec un léger grossissement. */
+        terminal: { debut: 250, fin: 1_350 },
+        /** Fond bleu doux de la scène. */
+        fond: 900,
+    },
+    /** Flottement du terminal une fois posé (unités de la scène, ms). */
+    flottement: { amplitude: 7, periode: 3_600 },
+    /** Logo et bandeau « Application Marchand sur POS », en glissant depuis la gauche. */
+    logo: { debut: 1_200, duree: 600 },
+    bandeau: { debut: 1_450, duree: 600 },
+    /** Reçu : le papier sort par la fente, les lignes s'impriment une à une, puis la coche. */
+    recu: { debut: 2_000, papier: 1_300, lignes: 2_250, cascade: 260, succes: 3_450, coche: 3_650 },
+    /** Fonctions, une par pas ; la cible correspondante de l'écran s'illumine. */
+    fonctions: { debut: 4_000, pas: 960, lueur: { entree: 120, monte: 180, maintien: 520, sortie: 300 } },
+    /** Caractéristiques : en cascade sur grand écran, une à la fois sur la ligne du bas en mobile. */
+    caracteristiques: { debut: 9_000, cascade: 300, pasMobile: 930 },
+    /** Transition de retour vers le téléphone. */
+    sortie: { debut: 11_800, duree: 1_200, fonduPos: 600, fonduTelephone: 800 },
 };
 
 export function soldeFinal(): number {
