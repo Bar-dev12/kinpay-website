@@ -8,9 +8,10 @@
  *   5. sans JavaScript, et si l'animation échoue : tout le contenu est visible ;
  *   6. barre de navigation et transitions entre pages ;
  *   7. fluidité (requestAnimationFrame) à 1440 px, et à 360 px processeur ralenti ;
- *   8. hero de l'accueil : les logos occupent l'espace sous le téléphone aux bons
- *      instants, sans toucher le texte ni sortir du cadre, et y restent alignés
- *      en mouvement réduit ;
+ *   8. hero de l'accueil : à partir de 768 px, les logos occupent l'espace sous le
+ *      téléphone aux bons instants, sans toucher le texte ni sortir du cadre, et y
+ *      restent alignés en mouvement réduit ; sous 768 px (mobile-retour), ils restent
+ *      sur l'orbite comme en v0.7, en rangée au pied du téléphone en mouvement réduit ;
  *   9. effets sobres : aucun arc, jauge, trait ni particule ; cartes de Nos services
  *      en cascade, projecteur et pictogrammes au survol ; éclat des chiffres clés,
  *      une fois ; numéros d'étapes illuminés ; lumière des fonds bleus par transform ;
@@ -441,12 +442,28 @@ for (const largeur of LARGEURS) {
     await allerA(page, 7000);
     const orbite = await releverZone(page, 0);
     verifier(orbite.some((l) => !l.dessous), `${largeur} px : pendant l'orbite (7 s), les logos tournent autour du téléphone`);
-    await allerA(page, 10600);
-    verifierAlignes(await releverZone(page, 0), 'Mobile Money (10,6 s)', largeur);
-    verifier(await libelleVisible(page, 'mobile-money'), `${largeur} px : libellé « Mobile Money » visible dans le cadre`);
-    await allerA(page, 14200);
-    verifierAlignes(await releverZone(page, 1), 'crypto (14,2 s)', largeur);
-    verifier(await libelleVisible(page, 'crypto'), `${largeur} px : libellé « Crypto · Bientôt » visible dans le cadre`);
+    if (largeur < 768) {
+        // Sous 768 px (branche mobile-retour), comportement de v0.7 : les logos restent
+        // sur l'orbite, en petit, sans descendre s'aligner sous le téléphone ; les logos
+        // Mobile Money quittent l'orbite à l'arrivée des logos crypto (10,5 à 11,3 s).
+        await allerA(page, 9000);
+        const mm = await releverZone(page, 0);
+        verifier(mm.some((l) => l.opacite > 0.9) && !mm.every((l) => l.dessous), `${largeur} px : logos Mobile Money sur l'orbite (9 s), pas alignés sous le téléphone`);
+        verifier(await libelleVisible(page, 'mobile-money'), `${largeur} px : libellé « Mobile Money » visible dans le cadre`);
+        await allerA(page, 11500);
+        verifier((await releverZone(page, 0)).every((l) => l.opacite < 0.05), `${largeur} px : logos Mobile Money partis à l'arrivée des logos crypto (11,5 s)`);
+        await allerA(page, 14200);
+        const crypto = await releverZone(page, 1);
+        verifier(crypto.some((l) => l.opacite > 0.9) && !crypto.every((l) => l.dessous), `${largeur} px : logos crypto sur l'orbite (14,2 s)`);
+        verifier(await libelleVisible(page, 'crypto'), `${largeur} px : libellé « Crypto · Bientôt » visible dans le cadre`);
+    } else {
+        await allerA(page, 10600);
+        verifierAlignes(await releverZone(page, 0), 'Mobile Money (10,6 s)', largeur);
+        verifier(await libelleVisible(page, 'mobile-money'), `${largeur} px : libellé « Mobile Money » visible dans le cadre`);
+        await allerA(page, 14200);
+        verifierAlignes(await releverZone(page, 1), 'crypto (14,2 s)', largeur);
+        verifier(await libelleVisible(page, 'crypto'), `${largeur} px : libellé « Crypto · Bientôt » visible dans le cadre`);
+    }
     await allerA(page, 15900);
     const fin = [...(await releverZone(page, 0)), ...(await releverZone(page, 1))];
     verifier(fin.every((l) => l.opacite < 0.05), `${largeur} px : tout s'est dissous avant la reprise de la boucle`);
@@ -456,7 +473,13 @@ for (const largeur of LARGEURS) {
     const reduit = await ouvrir(largeur, { reducedMotion: 'reduce' });
     await reduit.page.goto(BASE + '/', { waitUntil: 'networkidle' });
     await attendre(reduit.page, 600);
-    verifierAlignes(await releverZone(reduit.page, 0), 'Mobile Money (mouvement réduit)', largeur);
+    if (largeur < 768) {
+        // Image fixe de v0.7 : les quatre logos en rangée au pied du téléphone, en petit (34 px) ;
+        // le dernier peut être coupé par le bord droit de l'écran, comme la scène elle-même.
+        const rangee = await releverZone(reduit.page, 0);
+        verifier(rangee.every((l) => l.opacite > 0.9), `${largeur} px : mouvement réduit, les 4 logos Mobile Money visibles`);
+        verifier(rangee.slice(0, 3).every((l) => l.dansVue) && rangee.every((l) => l.surTexte.length === 0), `${largeur} px : mouvement réduit, rangée au pied du téléphone, hors du texte`);
+    } else verifierAlignes(await releverZone(reduit.page, 0), 'Mobile Money (mouvement réduit)', largeur);
     await reduit.contexte.close();
 }
 
