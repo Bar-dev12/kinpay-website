@@ -11,6 +11,7 @@ import { type RefObject, useLayoutEffect } from 'react';
 import { MOTION } from '@/config/motion';
 import {
     type Nettoyage,
+    ecranEtroit,
     ecranMobile,
     mouvementDisponible,
     mouvementReduit,
@@ -155,7 +156,8 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
             etape.dependants.forEach((d) => d.effet.jouer(delai + d.delai));
         };
 
-        // 5. Lecture : le hero tout de suite, le reste à l'entrée dans l'écran.
+        // 5. Lecture : le hero tout de suite, le reste à l'entrée dans l'écran. Sous 768 px,
+        //    ce qui est déjà à l'écran à l'ouverture (Chiffres clés compris) entre aussitôt.
         membresHero.forEach(({ el, delai }) => jouer(el, delai));
         const debut = performance.now();
         const parDeclencheur = new Map(groupes.map((g) => [g.declencheur as Element, g]));
@@ -167,7 +169,7 @@ function animerContenu(main: HTMLElement, ctx: Contexte): Nettoyage {
                     const decalage = attente + Math.min(i, apparition.cascadeMax) * apparition.cascade;
                     parDeclencheur.get(declencheur)!.membres.forEach(({ el, delai }) => jouer(el, decalage + delai));
                 });
-            }),
+            }, undefined, ecranEtroit()),
         );
 
         // 6. Lumière des fonds bleus, parallaxe, cartes, boutons et questions.

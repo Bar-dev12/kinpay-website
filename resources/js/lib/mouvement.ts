@@ -10,6 +10,7 @@ const correspond = (requete: string) => typeof window.matchMedia === 'function' 
 
 export const mouvementReduit = () => correspond('(prefers-reduced-motion: reduce)');
 export const ecranMobile = () => correspond(MOTION.requeteMobile);
+export const ecranEtroit = () => correspond(MOTION.requeteEtroit);
 export const survolPossible = () => correspond(MOTION.requeteSurvol);
 
 /** Le navigateur sait-il animer ? Sinon, le contenu reste simplement affiché. */
@@ -21,12 +22,15 @@ export const mouvementDisponible = () =>
 /**
  * Appelle `rappel` une seule fois par élément, quand il entre dans l'écran.
  * En bas de page, la marge basse ne peut plus être franchie : ce qui est
- * alors à l'écran est déclenché aussi.
+ * alors à l'écran est déclenché aussi. Avec `ouverture`, ce qui est déjà à
+ * l'écran à l'ouverture de la page (au moins `seuil` de sa hauteur) est
+ * déclenché aussitôt, même dans la bande basse que la marge écarte.
  */
 export function quandVisible(
     elements: Element[],
     rappel: (entrees: Element[]) => void,
     options: IntersectionObserverInit = { rootMargin: MOTION.apparition.marge, threshold: MOTION.apparition.seuil },
+    ouverture = false,
 ): Nettoyage {
     if (!elements.length) return () => {};
     const restants = new Set(elements);
@@ -42,6 +46,15 @@ export function quandVisible(
         if (visibles.length) declencher(visibles);
     }, options);
     elements.forEach((el) => observateur.observe(el));
+
+    if (ouverture) {
+        const aLOuverture = [...restants].filter((el) => {
+            const r = el.getBoundingClientRect();
+            const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+            return r.height > 0 && visible >= r.height * MOTION.apparition.seuil;
+        });
+        if (aLOuverture.length) declencher(aLOuverture);
+    }
 
     const finDefilement = suivreDefilement(() => {
         if (!restants.size) return;

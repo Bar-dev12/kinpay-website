@@ -35,6 +35,8 @@ export const MOTION = {
 
     /** Petits écrans ou écrans tactiles : intensité réduite. */
     requeteMobile: '(max-width: 767px), (pointer: coarse)',
+    /** Écran de moins de 768 px, quel que soit le pointeur. */
+    requeteEtroit: '(max-width: 767px)',
     /** Survol possible : souris ou pavé tactile. */
     requeteSurvol: '(hover: hover) and (pointer: fine)',
 

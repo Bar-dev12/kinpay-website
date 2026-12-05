@@ -5,6 +5,7 @@
  * d'origine est remis exactement et l'éclat est retiré.
  */
 import { MOTION } from '@/config/motion';
+import { ecranEtroit } from '@/lib/mouvement';
 import { analyserValeur, formaterNombre } from '@/lib/nombres';
 import { decor, retenirStyle } from './decor';
 import { type Contexte, type Effet } from './effet';
@@ -48,21 +49,38 @@ export function preparerCompteur(el: HTMLElement, ctx: Contexte): Effet | null {
     let minuterie = 0;
     let demande = 0;
     let retirerEclat: (() => void) | null = null;
+    /**
+     * Sous 768 px, les chiffres sont à l'écran dès l'ouverture : pendant la montée, le texte
+     * garde le point de départ de sa valeur finale (aligné à gauche, avec le retrait qui le
+     * centrait). Sans cela, le passage de 9 à 10 déplacerait le texte centré d'un demi-chiffre.
+     */
+    const figer = () => {
+        if (!ecranEtroit()) return;
+        const plage = document.createRange();
+        plage.selectNodeContents(el);
+        const retrait = plage.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientLeft;
+        el.style.textAlign = 'left';
+        el.style.textIndent = `${retrait}px`;
+    };
     const remettre = () => {
         window.clearTimeout(minuterie);
         cancelAnimationFrame(demande);
         noeud.data = original;
+        el.style.textAlign = '';
+        el.style.textIndent = '';
         el.removeAttribute('data-motion-etat');
     };
 
     return {
         jouer: (delai) => {
             el.setAttribute('data-motion-etat', 'joue');
+            figer();
             ecrire(0);
             minuterie = window.setTimeout(() => {
                 const debut = performance.now();
                 const pas = (instant: number) => {
-                    const p = Math.min(1, (instant - debut) / MOTION.compteurs.duree);
+                    // l'image peut être datée juste avant `debut` : la progression ne descend pas sous 0
+                    const p = Math.min(1, Math.max(0, (instant - debut) / MOTION.compteurs.duree));
                     if (p >= 1) {
                         remettre();
                         if (carte) retirerEclat = eclat(carte);
