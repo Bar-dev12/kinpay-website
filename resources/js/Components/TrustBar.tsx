@@ -22,7 +22,7 @@ export default function TrustBar() {
                                 Sécurisée. Fiable. Rapide.
                             </h3>
 
-                            <p className="text-sm text-white/85">
+                            <p className="text-sm text-white/80 md:text-white/85">
                                 {COMPANY.name}, votre solution financière de confiance.
                             </p>
                         </div>
@@ -41,7 +41,7 @@ export default function TrustBar() {
                                 Vos données sont protégées
                             </h3>
 
-                            <p className="text-sm text-white/85">
+                            <p className="text-sm text-white/80 md:text-white/85">
                                 Chiffrement avancé et sécurité renforcée.
                             </p>
                         </div>
@@ -59,7 +59,7 @@ export default function TrustBar() {
 
                             <a
                                 href={APP_LINKS.googlePlay}
-                                className="flex h-11 items-center gap-2 rounded-lg bg-black px-4 text-sm transition hover:scale-[1.03]"
+                                className="flex items-center gap-2 rounded-lg bg-black px-3 py-2 text-sm transition hover:scale-[1.03] md:h-11 md:px-4 md:py-0"
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
@@ -69,7 +69,7 @@ export default function TrustBar() {
 
                             <a
                                 href={APP_LINKS.appStore}
-                                className="flex h-11 items-center gap-2 rounded-lg bg-black px-4 text-sm transition hover:scale-[1.03]"
+                                className="flex items-center gap-2 rounded-lg bg-black px-3 py-2 text-sm transition hover:scale-[1.03] md:h-11 md:px-4 md:py-0"
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >

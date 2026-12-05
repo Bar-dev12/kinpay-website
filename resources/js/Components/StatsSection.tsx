@@ -22,14 +22,14 @@ export default function StatsSection({ stats }: StatsSectionProps) {
                     <div className="h-[2px] w-10 bg-[#0646D8]" />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
+                <div className="grid grid-cols-4 gap-2 md:gap-4">
                     {stats.map((stat) => (
                         <div key={stat.id} className="rounded-2xl bg-white p-3 text-center shadow-sm md:p-5">
-                            <div className="text-2xl font-bold tabular-nums text-[#0646D8] md:text-3xl" data-motion-compteur="">
+                            <div className="text-xl font-bold tabular-nums text-[#0646D8] md:text-3xl" data-motion-compteur="">
                                 {stat.value}
                             </div>
 
-                            <h3 className="mt-1 text-[12px] font-semibold text-[#071A4D] md:text-sm">
+                            <h3 className="mt-1 text-[11px] font-semibold text-[#071A4D] md:text-sm">
                                 {stat.label}
                             </h3>
 

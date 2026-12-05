@@ -64,7 +64,7 @@ export default function WhyChooseSection({
                         Une plateforme simple, rapide et sécurisée
                     </h2>
 
-                    <p className="mx-auto mt-3 max-w-3xl text-sm leading-7 text-[#667085] md:text-lg">
+                    <p className="mx-auto mt-1 max-w-3xl text-sm leading-7 text-[#667085] md:mt-3 md:text-lg">
                         Gérez votre argent, effectuez vos paiements et accédez
                         à des services financiers modernes depuis une seule
                         application.

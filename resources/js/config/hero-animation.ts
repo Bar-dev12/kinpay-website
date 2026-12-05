@@ -4,7 +4,7 @@
  * Une boucle de 16 secondes en trois temps :
  *   1. flux d'argent : des billets sortent du portefeuille et créditent le solde ;
  *   2. Mobile Money : les logos des opérateurs tournent autour du téléphone,
- *      puis descendent s'aligner dans l'espace libre sous le téléphone ;
+ *      puis, sur grand écran, descendent s'aligner dans l'espace libre sous le téléphone ;
  *   3. Crypto : les logos crypto font de même et prennent leur place.
  *
  * Les durées sont en millisecondes. Les positions de la scène sont exprimées
@@ -93,8 +93,12 @@ export const HERO_ANIMATION = {
         inclinaison: -10,
         /** Diamètre des pastilles. */
         diametre: 190,
-        /** Version compacte (petits écrans) : orbite resserrée, pastilles de 48 px à l'écran. */
-        compact: { rayonX: 380, rayonY: 130, pastille: 48 },
+        /**
+         * Version compacte (petits écrans) : orbite resserrée, pastilles agrandies. Les logos
+         * restent sur l'orbite, sans descendre sous le téléphone ; les logos Mobile Money
+         * la quittent plus tôt, à l'arrivée des logos crypto.
+         */
+        compact: { rayonX: 520, rayonY: 140, diametre: 230, sortieMobileMoney: { debut: 10_500, fin: 11_300 } },
         /** Vitesse de croisière, en tours par seconde. */
         vitesse: 1 / 7,
         /** Durée des phases d'accélération et de décélération. */

@@ -5,6 +5,8 @@
  *   2. Menu mobile : « Créer un compte » et « Se connecter », 48 px de haut.
  *   3. Cibles de toucher (44 px) et taille du texte (12 px) sur mobile.
  *   4. Contrastes AA, mesurés sur le rendu (fond réel sous chaque texte).
+ *      Sur mobile, depuis mobile-retour, les exceptions de EXCEPTIONS_MOBILE
+ *      sont admises, et elles seules (voir plus bas).
  *   5. Boucles décoratives en pause hors de l'écran et quand l'onglet est masqué.
  *   6. Ancre du contact, page introuvable, police chargée, poids de l'accueil.
  *
@@ -164,6 +166,53 @@ console.log('\n2. Menu mobile');
     await contexte.close();
 }
 
+/**
+ * Exceptions admises sur mobile (moins de 768 px), branche mobile-retour.
+ *
+ * L'accueil mobile reprend à l'identique l'affichage compact de v0.7, petits textes
+ * compris, à la demande de Patrick ; la mise en conformité attend sa décision
+ * (voir docs/mobile-retour/RAPPORT.md). Chaque exception est listée : taille exacte
+ * pour les textes, hauteur exacte pour les cibles, contraste plancher pour les
+ * textes sous AA. Tout autre texte, cible ou contraste en défaut reste en échec,
+ * et une exception qui ne se produit plus est signalée, pour être retirée.
+ */
+const EXCEPTIONS_MOBILE = {
+    /** Textes sous 12 px : début du texte, taille en px. */
+    petits: [
+        ["L-KinPay est l'application simple, sécur", 11],
+        ['SécuriséProtection avancée des vos donné', 10],
+        ['Protection avancée des vos données', 7],
+        ['RapideTransactions instantanées', 10],
+        ['Transactions instantanées', 7],
+        ['AssistanceDisponible 24h/24 et 7j/7', 10],
+        ['Disponible 24h/24 et 7j/7', 7],
+        ['Téléchargez L-KinPay dès maintenant', 11],
+        ['L-KinPay', 11],
+        ['Disponible sur', 7],
+        ['Google Play', 9],
+        ['App Store', 9],
+        ...['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliExpress', 'E-SIM', 'Mobile Money', 'Western Union', 'Ria'].map((t) => [t, 11]),
+        ...['Utilisateurs', 'Transactions', 'Disponibilité', 'Assistance'].map((t) => [t, 11]),
+    ],
+    /** Cibles de moins de 44 px : début du libellé, hauteur en px. */
+    cibles: [
+        ['Télécharger L-KinPay sur Googl', 25],
+        ["Télécharger L-KinPay dans l'Ap", 25],
+        ['Google Play', 36],
+        ['App Store', 36],
+        ...['Paiements', 'Transferts', 'Mobile Money', 'E-SIM', 'À propos', 'Contact', "Centre d'aide", 'Facebook', 'Instagram', 'LinkedIn'].map((t) => [t, 20]),
+    ],
+    /** Textes sous AA : début du texte, contraste plancher (mesuré : 4,03 à 4,48 ; 4,33 ; 3,57). */
+    contrastes: [
+        ["L-KinPay est l'application simple, sécur", 4.3],
+        ['Protection avancée des vos données', 4.3],
+        ['Transactions instantanées', 4.25],
+        ['Disponible 24h/24 et 7j/7', 3.9],
+        ...['L-KinPay simplifie les paiements, transf', 'Paiements', 'Transferts', 'Mobile Money', 'E-SIM', 'À propos', 'Contact', "Centre d'aide"].map((t) => [t, 4.2]),
+        ...['© 2026 L-KinPay. Tous droits réservés.', 'Facebook', 'Instagram', 'LinkedIn'].map((t) => [t, 3.45]),
+    ],
+};
+
 // 3 et 4. Cibles, taille du texte et contrastes, sur la page entière.
 /** Textes visibles hors scène décorative : élément, taille, couleur, graisse, cadre. */
 const relever = (page) =>
@@ -274,15 +323,32 @@ for (const [largeur, hauteur] of [[360, 800], [390, 844], [1440, 900]]) {
     await page.goto(BASE + '/', { waitUntil: 'networkidle' });
     await parcourir(page);
     const { textes, cibles } = await relever(page);
+    const mobile = largeur < 768;
+    const admisPetit = (t) => mobile && EXCEPTIONS_MOBILE.petits.some(([d, taille]) => t.texte === d && t.taille === taille);
+    const admiseCible = (c) => EXCEPTIONS_MOBILE.cibles.some(([d, h]) => c.t.startsWith(d) && Math.round(c.h) === h);
+    const admisContraste = (m) => mobile && EXCEPTIONS_MOBILE.contrastes.some(([d, plancher]) => m.texte === d && m.ratio >= plancher);
     const petits = textes.filter((t) => t.taille < 12);
-    verifier(petits.length === 0, 'aucun texte sous 12 px', petits.map((t) => `${t.texte} (${t.taille})`).join(' | '));
-    if (largeur < 768) verifier(cibles.length === 0, 'cibles de toucher d’au moins 44 × 44 px', JSON.stringify(cibles));
+    verifier(
+        petits.every(admisPetit),
+        mobile ? 'aucun texte sous 12 px, hors exceptions listées' : 'aucun texte sous 12 px',
+        petits.filter((t) => !admisPetit(t)).map((t) => `${t.texte} (${t.taille})`).join(' | '),
+    );
+    if (mobile) {
+        const nonAdmises = cibles.filter((c) => !admiseCible(c));
+        verifier(nonAdmises.length === 0, 'cibles de toucher d’au moins 44 × 44 px, hors exceptions listées', JSON.stringify(nonAdmises));
+        const absents = EXCEPTIONS_MOBILE.petits.filter(([d, taille]) => !petits.some((t) => t.texte === d && t.taille === taille));
+        verifier(absents.length === 0, 'exceptions de taille toutes présentes (sinon, à retirer de la liste)', absents.map(([d]) => d).join(' | '));
+    }
     const mesures = await contrastes(page, textes);
-    const faibles = mesures.filter((m) => m.ratio < m.seuil);
+    const faibles = mesures.filter((m) => m.ratio < m.seuil && !admisContraste(m));
+    if (mobile) {
+        const sousAA = mesures.filter((m) => m.ratio < m.seuil).map((m) => `${m.texte} ${m.ratio.toFixed(2)}`);
+        console.log(`  textes sous AA admis à ${largeur} px : ${sousAA.join(' | ') || 'aucun'}`);
+    }
     const pire = mesures.reduce((p, m) => (m.ratio / m.seuil < p.ratio / p.seuil ? m : p), mesures[0]);
     verifier(
         faibles.length === 0,
-        `contrastes AA sur ${mesures.length} textes (plus faible : ${pire.ratio.toFixed(2)} pour « ${pire.texte} »)`,
+        `contrastes AA sur ${mesures.length} textes${mobile ? ', hors exceptions listées' : ''} (plus faible : ${pire.ratio.toFixed(2)} pour « ${pire.texte} »)`,
         faibles.map((m) => `${m.texte} ${m.ratio.toFixed(2)}${process.env.DETAIL ? ` [fond ${m.fond}, texte ${m.couleur.map((c) => +c.toFixed(2))}]` : ''}`).join(' | '),
     );
     await contexte.close();

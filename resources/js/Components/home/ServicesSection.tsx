@@ -41,7 +41,7 @@ export default function ServicesSection({
                             <Link
                                 key={service.title}
                                 href="/services"
-                                className="block rounded-2xl border border-[#EEF2F6] bg-white px-1.5 py-3 text-center md:p-3 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+                                className="block rounded-2xl border border-[#EEF2F6] bg-white p-3 text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
                             >
                                 {/* Une pastille blanche reçoit un filet, pour rester visible sur la carte blanche. */}
                                 <div
@@ -64,7 +64,7 @@ export default function ServicesSection({
                                     )}
                                 </div>
 
-                                <h3 className="text-[12px] font-semibold leading-4 text-[#071A4D] md:text-sm">
+                                <h3 className="text-[11px] font-semibold text-[#071A4D] md:text-sm md:leading-4">
                                     {service.title}
                                 </h3>
 

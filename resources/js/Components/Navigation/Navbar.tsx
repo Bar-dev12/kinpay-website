@@ -4,7 +4,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Globe, ChevronDown } from 'lucide-react';
 import { FaGooglePlay, FaApple } from 'react-icons/fa';
 import { COMPANY } from '@/config/company';
-import { useLiensVitrine } from '@/lib/vitrine';
+import { useLiensVitrine, useLogo } from '@/lib/vitrine';
 import MenuDeroulant from './MenuDeroulant';
 
 const navigation = [
@@ -25,6 +25,7 @@ const ENTREE = 'flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left text
 export default function Navbar() {
     const { url } = usePage();
     const liens = useLiensVitrine();
+    const logo = useLogo(84);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [menu, setMenu] = useState<MenuOuvert>(null);
     const fermer = useCallback(() => setMenu(null), []);
@@ -68,8 +69,8 @@ export default function Navbar() {
                     aria-label="KinPay - Accueil"
                 >
                     <img
-                        src={COMPANY.logo.src}
-                        srcSet={COMPANY.logo.srcSet}
+                        src={logo.src}
+                        srcSet={logo.srcSet}
                         sizes="84px"
                         alt={COMPANY.name}
                         width={84}
@@ -167,7 +168,7 @@ export default function Navbar() {
                         setMobileMenuOpen(!mobileMenuOpen);
                         setMenu(null);
                     }}
-                    className="-mr-2 rounded-lg p-2 transition hover:bg-white/10 sm:hidden"
+                    className="-mr-1 rounded-lg p-2 transition hover:bg-white/10 sm:hidden"
                 >
                     {mobileMenuOpen ? (
                         <X size={28} strokeWidth={2} aria-hidden="true" />

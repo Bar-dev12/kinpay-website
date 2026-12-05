@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'vitrine' => [
                 'liens' => config('vitrine.liens'),
+                'logo' => config('vitrine.logo'),
             ],
         ];
     }

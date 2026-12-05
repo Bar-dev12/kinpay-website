@@ -78,8 +78,11 @@ export async function releverContenu(page) {
 
 const CONNEXION = process.env.LIEN_CONNEXION ?? 'https://cps.kinpaycash.com/login';
 const INSCRIPTION = process.env.LIEN_INSCRIPTION ?? 'https://cps.kinpaycash.com/inscription';
-/** Nouveau logo (source par défaut de l'image ; les autres tailles sont dans son srcset). */
-const LOGO = '/images/brand/logo-kinpay-cash-108.webp';
+/**
+ * Logo du site (config/vitrine.php) : source par défaut de l'image dans la barre (84 px)
+ * et dans le pied de page (108 px) ; les autres tailles sont dans son srcset.
+ */
+const LOGOS = ['/images/brand/logo-lkinpay-blanc-84.webp', '/images/brand/logo-lkinpay-blanc-108.webp'];
 const TITRES_SERVICES = ['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliExpress', 'E-SIM', 'Mobile Money', 'Western Union', 'Ria'];
 
 /**
@@ -101,11 +104,18 @@ const TITRES_SERVICES = ['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliEx
  * Finitions (branche finitions-pro) :
  *   Logo : seule sa source change. Le nouveau logo (WebP tiré de
  *   public/images/logo.jpeg) remplace l'ancien partout ; il est ramené ici à
- *   l'adresse de la référence. L'ancien logo, en PNG ou en WebP, ne doit plus
- *   apparaître : il ferait échouer la comparaison.
+ *   l'adresse de la référence. (Remplacé depuis : voir mobile-retour, plus bas.)
  *   Éléments décoratifs ajoutés (ligne dorée sous la barre, barres de signal du
  *   pictogramme E-SIM, lumière des fonds bleus) : vides, masqués aux lecteurs
  *   d'écran, sans texte, lien ni image ; ils ne changent pas le relevé.
+ *
+ * Retour à l'affichage compact sur mobile (branche mobile-retour) :
+ *   Logo : l'ancien logo blanc revient partout, en WebP aux tailles affichées
+ *   (84 px dans la barre, 108 px dans le pied de page), au lieu du nouveau
+ *   logo des finitions ; il est ramené ici à l'adresse de la référence. Le
+ *   nouveau logo, comme l'ancien PNG, ne doit plus apparaître : il ferait
+ *   échouer la comparaison. La mise en page mobile change (tailles, grilles),
+ *   pas le contenu : aucun autre écart n'est admis.
  *
  * Hero sans boutons (branche hero-sans-boutons) :
  *   Les boutons « Créer un compte » et « Se connecter » sont retirés du hero de
@@ -159,9 +169,11 @@ export function retirerEcartsAutorises(cle, releve) {
     if (contact === -1) ecarts.push('lien « Contact » vers /help#contact absent');
     else r.liens[contact] = '/contact | Contact';
 
-    const logos = r.images.filter((src) => src === LOGO).length;
-    if (logos !== 2) ecarts.push(`nouveau logo : ${logos} trouvé(s), 2 attendus (barre et pied de page)`);
-    r.images = r.images.map((src) => (src === LOGO ? '/images/brand/logo-lkinpay-blanc.png' : src));
+    LOGOS.forEach((logo) => {
+        const n = r.images.filter((src) => src === logo).length;
+        if (n !== 1) ecarts.push(`logo « ${logo} » : ${n} trouvé(s), 1 attendu`);
+    });
+    r.images = r.images.map((src) => (LOGOS.includes(src) ? '/images/brand/logo-lkinpay-blanc.png' : src));
     if (accueil) {
         if (!r.fonds.includes('/images/hero/hero-bg-01.webp')) ecarts.push('fond WebP du hero absent');
         r.fonds = r.fonds.filter((f) => f !== '/images/hero/hero-bg-01.webp');

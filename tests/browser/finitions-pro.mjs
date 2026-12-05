@@ -4,8 +4,11 @@
  *   1. ligne dorée sous la barre, sur chaque page publique et à chaque largeur :
  *      collée sous la barre, 1 à 2 px, jaune, statique, sans changer la hauteur
  *      de la barre ni toucher le texte ; elle suit la barre quand elle s'efface ;
- *   2. nouveau logo partout (barre, pied de page, page introuvable), aucune
- *      requête vers l'ancien ;
+ *   2. logo du site partout (barre, pied de page, page introuvable), aucune
+ *      requête vers l'autre logo. Depuis mobile-retour, le logo du site est de
+ *      nouveau l'ancien logo blanc (config/vitrine.php), et le logo des
+ *      finitions, à fond noir, n'est plus chargé nulle part : ce contrôle est
+ *      inversé en conséquence ;
  *   3. aucun arc, jauge, trait, courbe, grille ni particule dans le DOM ;
  *   4. commande de pause du hero invisible, visible seulement au focus clavier (mobile) ;
  *   5. mouvement réduit : la ligne et les lumières restent immobiles.
@@ -34,8 +37,9 @@ const RETIRES = [
     '[data-motion-jauge]', '[data-motion-souligne]', '[data-motion-courbe]', '[data-motion-pointe]',
     '[data-motion-fond]', '[data-motion-fond-grille]', '[data-motion-vagues]', '[data-motion-bouton-fond]',
 ].join(', ');
-const ANCIEN_LOGO = /logo-lkinpay/;
-const NOUVEAU_LOGO = /\/images\/brand\/logo-kinpay-cash-\d+\.webp$/;
+// Logo du site (ancien logo blanc, revenu avec mobile-retour) et logo écarté (celui des finitions).
+const LOGO_ECARTE = /logo-kinpay-cash|\/images\/logo\.jpeg/;
+const LOGO_SITE = /\/images\/brand\/logo-lkinpay-blanc-\d+\.webp$/;
 
 const navigateur = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
@@ -70,7 +74,7 @@ const ligne = (page) =>
     });
 
 // 1 et 2. Ligne dorée et logo, sur chaque page et à chaque largeur.
-console.log('\n1. Ligne dorée sous la barre ; 2. nouveau logo');
+console.log('\n1. Ligne dorée sous la barre ; 2. logo du site');
 for (const largeur of LARGEURS) {
     for (const chemin of PAGES) {
         const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 900 } });
@@ -89,19 +93,19 @@ for (const largeur of LARGEURS) {
             verifier(l.texte.length === 0, `${cle} : la ligne ne touche aucun texte`, l.texte.join(' | '));
             verifier(l.animations === 0, `${cle} : ligne statique`);
         }
-        // Logo : nouvelles images, aucune requête vers l'ancien.
+        // Logo : celui du site, aucune requête vers le logo écarté.
         const logos = await page.$$eval('header img, footer img', (imgs) =>
             imgs.filter((i) => i.alt === 'L-KinPay').map((i) => ({ src: new URL(i.currentSrc).pathname, charge: i.complete && i.naturalWidth > 0 })),
         );
         await parcourir(page);
         const logosPied = await page.$$eval('footer img', (imgs) => imgs.filter((i) => i.alt === 'L-KinPay').map((i) => new URL(i.currentSrc).pathname));
         verifier(
-            logos.length === 2 && logos.every((g) => NOUVEAU_LOGO.test(g.src)) && logosPied.length === 1,
-            `${cle} : nouveau logo dans la barre et le pied de page`,
+            logos.length === 2 && logos.every((g) => LOGO_SITE.test(g.src)) && logosPied.length === 1,
+            `${cle} : logo blanc dans la barre et le pied de page`,
             logos.map((g) => g.src).join(', '),
         );
-        const anciennes = demandes.filter((d) => ANCIEN_LOGO.test(d));
-        verifier(anciennes.length === 0, `${cle} : aucune requête vers l'ancien logo`, anciennes.join(', '));
+        const ecartes = demandes.filter((d) => LOGO_ECARTE.test(d));
+        verifier(ecartes.length === 0, `${cle} : aucune requête vers le logo à fond noir`, ecartes.join(', '));
         // 3. Décors retirés.
         const retires = await page.$$eval(RETIRES, (els) => els.length);
         verifier(retires === 0, `${cle} : aucun arc, jauge, trait, courbe, grille ni particule`);
@@ -128,7 +132,7 @@ for (const largeur of LARGEURS) {
     await contexte.close();
 }
 
-// Page introuvable : même ligne, nouveau logo.
+// Page introuvable : même ligne, même logo.
 {
     const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 } });
     const page = await contexte.newPage();
@@ -144,7 +148,7 @@ for (const largeur of LARGEURS) {
         };
     });
     verifier(reponse.status() === 404 && etat.ligne, 'page introuvable : ligne dorée sous la barre');
-    verifier(NOUVEAU_LOGO.test(etat.logo) && !demandes.some((d) => ANCIEN_LOGO.test(d)), 'page introuvable : nouveau logo, aucune requête vers l’ancien', etat.logo);
+    verifier(LOGO_SITE.test(etat.logo) && !demandes.some((d) => LOGO_ECARTE.test(d)), 'page introuvable : logo blanc, aucune requête vers le logo à fond noir', etat.logo);
     await contexte.close();
 }
 

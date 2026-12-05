@@ -39,7 +39,7 @@ export default function BackToTopButton() {
         <button
             onClick={scrollToTop}
             aria-label="Retour en haut"
-            className="fixed bottom-4 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-[#0646D8] text-white shadow-[0_8px_20px_-6px_rgb(7_26_77/0.45)] ring-2 ring-white transition-all hover:-translate-y-1 hover:bg-[#0538AD] md:bottom-6 md:right-6 md:h-12 md:w-12"
+            className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#0646D8] text-white shadow-[0_8px_20px_-6px_rgb(7_26_77/0.45)] ring-2 ring-white transition-all hover:-translate-y-1 hover:bg-[#0538AD]"
         >
             <ChevronUp size={22} aria-hidden="true" />
         </button>

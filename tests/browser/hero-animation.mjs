@@ -141,14 +141,26 @@ async function zoneEcran(page) {
     return { x: r.x + r.width * 0.2, y: r.y + r.height * 0.15, width: r.width * 0.5, height: r.height * 0.7 };
 }
 
-const chevauche = (page, selecteur, zone, seuil) =>
+/**
+ * Un élément visible (opacité au-dessus du seuil) recouvre-t-il la zone ? Avec `rond`,
+ * l'élément est traité comme le disque qu'il dessine (pastilles des logos) : seul le
+ * coin de son cadre peut sinon toucher la zone, sans un pixel du disque, ce qui
+ * arrive sur le petit cadre de 240 px quand un logo frôle le bord de l'écran.
+ */
+const chevauche = (page, selecteur, zone, seuil, rond = false) =>
     page.evaluate(
-        ({ s, z, seuil }) =>
+        ({ s, z, seuil, rond }) =>
             [...document.querySelectorAll(s)].some((el) => {
                 const r = el.getBoundingClientRect();
-                return Number(getComputedStyle(el).opacity) > seuil && r.right > z.x && r.left < z.x + z.width && r.bottom > z.y && r.top < z.y + z.height;
+                if (Number(getComputedStyle(el).opacity) <= seuil) return false;
+                if (!rond) return r.right > z.x && r.left < z.x + z.width && r.bottom > z.y && r.top < z.y + z.height;
+                const cx = r.left + r.width / 2;
+                const cy = r.top + r.height / 2;
+                const px = Math.min(Math.max(cx, z.x), z.x + z.width);
+                const py = Math.min(Math.max(cy, z.y), z.y + z.height);
+                return Math.hypot(cx - px, cy - py) < r.width / 2 - 1;
             }),
-        { s: selecteur, z: zone, seuil },
+        { s: selecteur, z: zone, seuil, rond },
     );
 
 // 1. Débordement horizontal, cadre réservé, décalages de mise en page.
@@ -164,11 +176,18 @@ for (const width of LARGEURS) {
     else ok(ctx, 'aucun débordement horizontal');
     if (!(await page.locator(SEL).isVisible())) echec(ctx, "l'animation n'est pas affichée");
     else {
-        // Le cadre est carré sur ordinateur ; plus haut que large en dessous,
-        // pour couvrir l'espace sous le téléphone où s'alignent les logos.
+        // Le cadre est carré sur ordinateur ; de 768 à 1279 px, plus haut que large,
+        // pour couvrir l'espace sous le téléphone où s'alignent les logos. Sous 768 px
+        // (branche mobile-retour), il redevient le carré de 240 px de v0.7 : les logos
+        // restent sur l'orbite, sans espace sous le téléphone.
         const b = await page.locator(SEL).boundingBox();
         const section = await page.locator('main section').first().boundingBox();
-        const forme = width >= 1280 ? Math.abs(b.width - b.height) <= 1 : b.height > b.width;
+        const forme =
+            width >= 1280
+                ? Math.abs(b.width - b.height) <= 1
+                : width < 768
+                  ? Math.abs(b.width - 240) <= 1 && Math.abs(b.height - 240) <= 1
+                  : b.height > b.width;
         if (!forme) echec(ctx, `proportions du cadre inattendues (${b.width} × ${b.height})`);
         else if (b.y + b.height > section.y + section.height + 1) echec(ctx, 'le cadre dépasse du hero');
         else ok(ctx, `animation affichée, cadre ${Math.round(b.width)} × ${Math.round(b.height)} px, dans le hero`);
@@ -237,7 +256,7 @@ for (const width of [1440, 360]) {
         if (nDerriere > 0) echec(ctx, `t=${t} : ${nDerriere} pixel(s) d'un élément arrière visibles sur l'écran`);
         else if (passeDerriere) derriere++;
         if (t >= 5000) {
-            const passeDevant = await chevauche(page, '[data-plan="avant"]', zone, 0.6);
+            const passeDevant = await chevauche(page, '[data-plan="avant"]', zone, 0.6, true);
             if (passeDevant) {
                 const nDevant = await mesurerTemoins(page, '[data-plan="avant"]', zone);
                 if (nDevant === 0) echec(ctx, `t=${t} : un logo de premier plan est masqué par le téléphone`);

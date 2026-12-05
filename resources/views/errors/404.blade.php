@@ -111,7 +111,8 @@
     <header>
         <div class="barre">
             <a href="/" aria-label="KinPay - Accueil">
-                <img src="/images/brand/logo-kinpay-cash-84.webp" srcset="/images/brand/logo-kinpay-cash-84.webp 1x, /images/brand/logo-kinpay-cash-168.webp 2x" alt="KinPay" width="84" height="56">
+                @php($logo = config('vitrine.logo.chemin'))
+                <img src="{{ str_replace('{largeur}', '84', $logo) }}" srcset="{{ str_replace('{largeur}', '84', $logo) }} 1x, {{ str_replace('{largeur}', '168', $logo) }} 2x" alt="KinPay" width="84" height="56">
             </a>
         </div>
         <span class="ligne-doree" aria-hidden="true"></span>

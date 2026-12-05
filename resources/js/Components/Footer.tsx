@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { COMPANY } from '@/config/company';
 import { APP_LINKS } from '@/config/app-links';
+import { useLogo } from '@/lib/vitrine';
 import {
     FaGooglePlay,
     FaApple,
@@ -13,30 +14,35 @@ import {
 //     Instagram,
 // } from 'lucide-react';
 
-/** Lien du pied de page : 44 px de haut pour le toucher. */
-const LIEN = 'inline-flex min-h-11 min-w-11 items-center rounded-sm transition hover:text-white';
+/** Lien du pied de page : 44 px de haut pour le toucher, à partir de 768 px. */
+const LIEN = 'inline-flex items-center rounded-sm transition hover:text-white md:min-h-11 md:min-w-11';
 
+/**
+ * Pied de page. Sur mobile, une seule colonne : logo, Produits, Entreprise et
+ * Télécharger l'un sous l'autre, boutons de téléchargement empilés.
+ */
 export default function Footer() {
+    const logo = useLogo(108);
     return (
         <footer className="bg-[#0646D8] text-white">
             <div className="mx-auto max-w-[1280px] px-4 pb-16 pt-12 md:px-6">
 
-                <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-5">
+                <div className="grid gap-10 md:grid-cols-2 md:gap-x-6 md:gap-y-10 lg:grid-cols-5">
 
                     {/* Logo */}
-                    <div className="col-span-2">
+                    <div className="md:col-span-2">
 
                         <img
-                            src={COMPANY.logo.src}
-                            srcSet={COMPANY.logo.srcSet}
-                            sizes="(min-width: 768px) 108px, 84px"
+                            src={logo.src}
+                            srcSet={logo.srcSet}
+                            sizes="108px"
                             alt={COMPANY.name}
                             width={108}
                             height={72}
-                            className="h-14 w-auto md:h-18"
+                            className="h-18 w-auto"
                         />
 
-                        <p className="mt-5 max-w-md text-sm leading-7 text-white/90">
+                        <p className="mt-5 max-w-md text-sm leading-7 text-white/70 md:text-white/90">
                             {COMPANY.name} simplifie les paiements,
                             transferts d'argent, Mobile Money,
                             cartes virtuelles et E-SIM dans une
@@ -52,7 +58,7 @@ export default function Footer() {
                             Produits
                         </h3>
 
-                        <ul className="mt-3 text-sm text-white/90">
+                        <ul className="mt-5 space-y-3 text-sm text-white/70 md:mt-3 md:space-y-0 md:text-white/90">
 
                             <li>
                                 <Link href="/services" className={LIEN}>
@@ -89,7 +95,7 @@ export default function Footer() {
                             Entreprise
                         </h3>
 
-                        <ul className="mt-3 text-sm text-white/90">
+                        <ul className="mt-5 space-y-3 text-sm text-white/70 md:mt-3 md:space-y-0 md:text-white/90">
 
                             <li>
                                 <Link href="/about" className={LIEN}>
@@ -114,13 +120,13 @@ export default function Footer() {
                     </div>
 
                     {/* Application */}
-                    <div className="col-span-2 lg:col-span-1">
+                    <div className="md:col-span-2 lg:col-span-1">
 
                         <h3 className="font-semibold">
                             Télécharger
                         </h3>
 
-                        <div className="mt-4 flex flex-wrap gap-3 lg:flex-col">
+                        <div className="mt-5 space-y-3 md:mt-4 md:flex md:flex-wrap md:gap-3 md:space-y-0 lg:flex-col">
 
                             {/* Google Play */}
                             <a
@@ -152,20 +158,20 @@ export default function Footer() {
 
                 <div className="my-10 h-px bg-white/10" />
 
-                <div className="flex flex-col gap-4 text-sm text-white/90 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-4 text-sm text-white/60 md:flex-row md:items-center md:justify-between md:text-white/90">
 
                     <p>
                         © {new Date().getFullYear()} {COMPANY.name}.
                         Tous droits réservés.
                     </p>
 
-                    <div className="-my-3 flex flex-wrap gap-x-6">
+                    <div className="flex gap-6 md:-my-3 md:flex-wrap md:gap-x-6 md:gap-y-0">
 
                         <a
                             href={COMPANY.facebook}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex min-h-11 items-center gap-2 rounded-sm py-3 transition hover:text-white"
+                            className="flex items-center gap-2 rounded-sm transition hover:text-white md:min-h-11 md:py-3"
                         >
                             <FaFacebook size={18} />
                             <span>Facebook</span>
@@ -175,7 +181,7 @@ export default function Footer() {
                             href={COMPANY.instagram}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex min-h-11 items-center gap-2 rounded-sm py-3 transition hover:text-white"
+                            className="flex items-center gap-2 rounded-sm transition hover:text-white md:min-h-11 md:py-3"
                         >
                             <FaInstagram size={18} />
                             <span>Instagram</span>
@@ -185,7 +191,7 @@ export default function Footer() {
                             href={COMPANY.linkedin}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex min-h-11 items-center gap-2 rounded-sm py-3 transition hover:text-white"
+                            className="flex items-center gap-2 rounded-sm transition hover:text-white md:min-h-11 md:py-3"
                         >
                             <FaLinkedin size={18} />
                             <span>LinkedIn</span>

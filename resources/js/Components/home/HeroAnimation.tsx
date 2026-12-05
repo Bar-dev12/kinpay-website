@@ -190,30 +190,41 @@ function angleOrbite(t: number, debut: number, fin: number): number {
 
 type Groupe = typeof CFG.mobileMoney | typeof CFG.crypto;
 
-/** Position d'un logo sur l'orbite à l'instant t (avant sa descente vers l'espace sous le téléphone). */
+/** Fin de l'orbite d'un groupe : sa descente sous le téléphone, ou sa sortie sur petit écran. */
+function finOrbite(groupe: Groupe, compact: boolean) {
+    if (!compact) return groupe.descente;
+    return groupe === CFG.crypto ? groupe.sortie : CFG.orbite.compact.sortieMobileMoney;
+}
+
+/**
+ * Position d'un logo sur l'orbite à l'instant t. Sur grand écran, c'est sa position
+ * avant la descente vers l'espace sous le téléphone. Sur petit écran, le logo reste sur
+ * l'orbite et, à sa sortie, rétrécit et glisse vers l'extérieur.
+ */
 function positionOrbite(t: number, groupe: Groupe, index: number, compact: boolean, centre: { x: number; y: number }) {
     const o = CFG.orbite;
     const rx = compact ? o.compact.rayonX : o.rayonX;
     const ry = compact ? o.compact.rayonY : o.rayonY;
-    const phi = angleOrbite(t, groupe.debut, groupe.descente.fin);
+    const fin = finOrbite(groupe, compact);
+    const phi = angleOrbite(t, groupe.debut, fin.fin);
     const decalage = groupe === CFG.crypto ? Math.PI / 4 : 0;
     const theta = Math.PI / 2 + decalage + (index * Math.PI) / 2 + phi;
     const entree = fenetre(t, groupe.debut, groupe.debut + groupe.entree);
+    const sortie = compact ? fenetre(t, fin.debut, fin.fin) : 0;
     // à l'entrée, les logos s'écartent du téléphone
-    const etirement = 0.72 + 0.28 * entree;
+    const etirement = 0.72 + 0.28 * entree + 0.22 * sortie;
     const ex = rx * etirement * Math.cos(theta);
-    const ey = ry * etirement * Math.sin(theta);
+    const ey = ry * etirement * Math.sin(theta) + 40 * sortie;
     const inc = (o.inclinaison * Math.PI) / 180;
     const x = centre.x + ex * Math.cos(inc) - ey * Math.sin(inc);
     const y = centre.y + ex * Math.sin(inc) + ey * Math.cos(inc);
     const profondeur = Math.sin(theta); // 1 devant, -1 derrière
     const p = (profondeur + 1) / 2;
-    // sur petit écran, l'écart de taille et de pâleur entre l'avant et l'arrière est réduit : les logos restent lisibles
     return {
         x,
         y,
-        echelle: (compact ? 0.92 + 0.14 * p : 0.74 + 0.34 * p) * (0.35 + 0.65 * entree),
-        opacite: entree * (compact ? 0.8 + 0.2 * p : 0.55 + 0.45 * p),
+        echelle: (0.74 + 0.34 * p) * (0.35 + 0.65 * entree) * (1 - 0.6 * sortie),
+        opacite: entree * (1 - sortie) * (compact ? 0.5 + 0.5 * p : 0.55 + 0.45 * p),
         devant: lisse((profondeur + 0.14) / 0.28),
     };
 }
@@ -319,25 +330,34 @@ function DessinBillet({ billet }: { billet: Billet }) {
     );
 }
 
-/** Pastille blanche portant un logo (ou le nom, si aucun logo officiel n'est disponible). */
+/**
+ * Pastille blanche portant un logo (ou le nom, si aucun logo officiel n'est disponible).
+ * Sur petit écran (`compact`), pastille sobre : ombre et filet gris, nom en gris sur fond clair.
+ */
 function Pastille({
     moyen,
     diametre,
     flou,
     charger,
+    compact,
     reflet,
 }: {
     moyen: Moyen;
     diametre: number;
     flou?: boolean;
     charger: boolean;
+    compact: boolean;
     reflet?: (el: HTMLDivElement | null) => void;
 }) {
     const marge = (moyen.marge ?? 0.2) * diametre;
-    const lignes = moyen.lignes ?? moyen.nom.split(' ');
+    const lignes = compact ? moyen.nom.split(' ') : (moyen.lignes ?? moyen.nom.split(' '));
     return (
         <div
-            className={`relative h-full w-full rounded-full bg-white shadow-[0_12px_26px_rgba(6,70,216,0.28),0_2px_6px_rgba(6,70,216,0.18)] ring-1 ring-[#D6E2FF] ${flou ? 'blur-[2px]' : ''}`}
+            className={`relative h-full w-full rounded-full bg-white ${
+                compact
+                    ? `shadow-[0_14px_30px_rgba(7,26,77,0.24),0_2px_6px_rgba(7,26,77,0.12)] ring-1 ring-[#E4E9F2] ${flou ? 'blur-[3px]' : ''}`
+                    : `shadow-[0_12px_26px_rgba(6,70,216,0.28),0_2px_6px_rgba(6,70,216,0.18)] ring-1 ring-[#D6E2FF] ${flou ? 'blur-[2px]' : ''}`
+            }`}
         >
             {moyen.logo ? (
                 charger && (
@@ -354,8 +374,16 @@ function Pastille({
             ) : (
                 <div
                     data-emplacement={moyen.nom}
-                    className="absolute flex flex-col items-center justify-center rounded-full bg-white text-center font-bold leading-[1.02] tracking-tight text-[#0646D8]"
-                    style={{ inset: diametre * 0.06, fontSize: diametre * (lignes.length > 1 ? 0.22 : 0.25) }}
+                    className={`absolute flex flex-col items-center justify-center rounded-full text-center ${
+                        compact
+                            ? 'bg-[#F1F3F7] font-semibold leading-[1.05] text-[#5B6475]'
+                            : 'bg-white font-bold leading-[1.02] tracking-tight text-[#0646D8]'
+                    }`}
+                    style={
+                        compact
+                            ? { inset: diametre * 0.08, fontSize: diametre * 0.17 }
+                            : { inset: diametre * 0.06, fontSize: diametre * (lignes.length > 1 ? 0.22 : 0.25) }
+                    }
                 >
                     {lignes.map((mot) => (
                         <span key={mot} className="block">
@@ -525,8 +553,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
     const fixe = etat === 'fixe';
     const compact = largeur < 320;
     // Diamètre des pastilles, en pixels de la photo (les logos sont dessinés dans le repère de la photo).
-    const pixelPhoto = (largeur / SCENE) * COMPO.echelle;
-    const diametre = compact ? Math.round(CFG.orbite.compact.pastille / pixelPhoto) : CFG.orbite.diametre;
+    const diametre = compact ? CFG.orbite.compact.diametre : CFG.orbite.diametre;
     const final = formaterMontant(soldeFinal());
 
     const zone = useMemo(
@@ -775,6 +802,20 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                 groupe.moyens.forEach((_, i) => {
                     const avant = logosRef.current[`${cle}-${i}-avant`];
                     const arriere = logosRef.current[`${cle}-${i}-arriere`];
+                    if (compact) {
+                        // petit écran : les logos restent sur l'orbite ; image fixe, en rangée au pied du téléphone
+                        if (fixe) {
+                            const x = CENTRE_TELEPHONE.x + 40 + (i - 1.5) * (diametre + 34);
+                            poser(avant, `translate(${n2(x - diametre / 2)}px, ${n2(1300 - diametre / 2)}px)`, cle === 'mm' ? 1 : 0);
+                            poser(arriere, null, 0);
+                            return;
+                        }
+                        const pos = positionOrbite(t, groupe, i, true, centre);
+                        const transform = `translate(${n2(pos.x - diametre / 2)}px, ${n2(pos.y - diametre / 2)}px) scale(${pos.echelle.toFixed(4)})`;
+                        poser(avant, transform, pos.opacite * pos.devant);
+                        poser(arriere, transform, pos.opacite * (1 - pos.devant));
+                        return;
+                    }
                     const rang = rangs[cle][i];
                     const place = zone.places[rang];
                     const px = versPhotoX(place.x);
@@ -811,14 +852,20 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                 });
             }
 
-            // libellés de l'espace sous le téléphone (apparition par glissement dans un masque)
+            // libellés sous le téléphone (apparition par glissement dans un masque) ;
+            // sur petit écran, ils suivent l'orbite, sur grand écran, la descente
             const mm = CFG.mobileMoney;
             const cr = CFG.crypto;
-            const sortieMm = fixe ? 0 : fenetre(t, mm.sortie.debut, mm.sortie.debut + 450);
+            const sortieMm = fixe
+                ? 0
+                : compact
+                  ? fenetre(t, o.compact.sortieMobileMoney.debut, o.compact.sortieMobileMoney.debut + 500)
+                  : fenetre(t, mm.sortie.debut, mm.sortie.debut + 450);
             const lm = fixe ? 1 : fenetre(t, mm.debut + 400, mm.debut + 1000) * (1 - sortieMm);
             poser(libelleMobileRef.current, `translateY(${n2((1 - lm) * 100 * (sortieMm > 0 ? -1 : 1))}%)`, lm);
             const sortieCr = fenetre(t, cr.sortie.debut + 200, cr.sortie.fin);
-            const lc = fixe ? 0 : fenetre(t, cr.descente.debut + 300, cr.descente.debut + 750) * (1 - sortieCr);
+            const arriveeCr = compact ? cr.debut + 500 : cr.descente.debut + 300;
+            const lc = fixe ? 0 : fenetre(t, arriveeCr, arriveeCr + (compact ? 600 : 450)) * (1 - sortieCr);
             poser(libelleCryptoRef.current, `translateY(${n2((1 - lc) * 100 * (sortieCr > 0 ? -1 : 1))}%)`, lc);
 
             const centieme = String(Math.round(t / 100) * 100);
@@ -864,10 +911,11 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                     <Pastille
                         moyen={moyen}
                         diametre={diametre}
-                        flou={plan === 'arriere' && !compact}
+                        flou={plan === 'arriere'}
                         charger={logosCharges}
+                        compact={compact}
                         reflet={
-                            plan === 'avant'
+                            plan === 'avant' && !compact
                                 ? (el) => {
                                       refletsLogosRef.current[`${cle}-${i}`] = el;
                                   }
@@ -994,12 +1042,13 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                     </div>
                 </div>
 
+                {/* Libellé du groupe : au pied du téléphone sur petit écran, sous les logos alignés sinon. */}
                 <div
-                    className="pointer-events-none absolute flex -translate-x-1/2 justify-center"
-                    style={{ left: Math.round(zone.libelle.x), top: Math.round(zone.libelle.y) }}
+                    className={`pointer-events-none absolute flex -translate-x-1/2 justify-center ${compact ? 'bottom-[3%] left-[44%]' : ''}`}
+                    style={compact ? undefined : { left: Math.round(zone.libelle.x), top: Math.round(zone.libelle.y) }}
                     aria-hidden="true"
                 >
-                    <div className="grid h-[26px] overflow-hidden md:h-[30px]">
+                    <div className={`grid overflow-hidden ${compact ? 'h-7' : 'h-[26px] md:h-[30px]'}`}>
                         <div
                             ref={libelleMobileRef}
                             data-libelle="mobile-money"
@@ -1034,7 +1083,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                     onClick={() => setPauseUtilisateur((v) => !v)}
                     aria-label={pauseUtilisateur ? "Reprendre l'animation" : "Mettre l'animation en pause"}
                     aria-pressed={pauseUtilisateur}
-                    className="pointer-events-none absolute left-[calc(15vw+74px)] top-[calc(100%+6px)] flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#0646D8] opacity-0 shadow-sm focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#0646D8] md:left-auto md:top-auto md:bottom-0 md:right-0"
+                    className="pointer-events-none absolute bottom-0 left-[calc(15vw+77px)] flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#0646D8] opacity-0 shadow-sm focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#0646D8] md:left-auto md:right-0"
                 >
                     {pauseUtilisateur ? <Play size={16} /> : <Pause size={16} />}
                 </button>
