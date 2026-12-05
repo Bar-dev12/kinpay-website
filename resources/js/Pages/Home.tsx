@@ -136,8 +136,8 @@ export default function Home() {
                 <section className="fond-hero relative overflow-hidden rounded-b-[32px]">
                     <div className="mx-auto max-w-[1280px] px-2 pb-5 pt-3 md:px-6 md:py-6 lg:pb-14 lg:pt-12">
 
-                        {/* Sur mobile, une grille : titre, chapeau et accès au compte à côté de la scène, le reste en pleine largeur. */}
-                        <div className="grid grid-cols-[55%_45%] grid-rows-[auto_auto_1fr] md:flex md:items-start">
+                        {/* Sur mobile, une grille : titre et chapeau à côté de la scène, le reste en pleine largeur. */}
+                        <div className="grid grid-cols-[55%_45%] grid-rows-[auto_1fr] md:flex md:items-start">
 
                             {/* Bloc gauche */}
                             <div className="contents md:block md:w-1/2 md:pr-6">
@@ -155,32 +155,19 @@ export default function Home() {
                                 </h1>
 
                                 <p
-                                    className="col-start-1 row-start-2 mt-2 max-w-[480px] pr-2 text-[13px] leading-[18px] text-[#344054] sm:text-[14px] md:text-[#667085] md:mt-4 md:pr-0 md:text-[16px] md:leading-[26px]"
+                                    className="col-start-1 row-start-2 mt-2 self-start max-w-[480px] pr-2 text-[13px] leading-[18px] text-[#344054] sm:text-[14px] md:text-[#667085] md:mt-4 md:pr-0 md:text-[16px] md:leading-[26px]"
                                 >
                                     {COMPANY.name} est l'application simple,
                                     sécurisée et fiable pour gérer votre argent
                                     au quotidien.
                                 </p>
 
-                                {/* Accès au compte */}
-                                <div className="col-start-1 row-start-3 mt-4 flex flex-col gap-2 self-start pr-6 md:mt-6 md:flex-row md:gap-3 md:pr-0">
-                                    <a
-                                        href={liens.inscription}
-                                        className="flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-[#0646D8] px-5 text-sm font-semibold text-white transition hover:bg-[#0538AD] md:h-12 md:px-7 md:text-base"
-                                    >
-                                        Créer un compte
-                                    </a>
-
-                                    <a
-                                        href={liens.connexion}
-                                        className="flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[#0646D8]/30 bg-white px-5 text-sm font-semibold text-[#0646D8] transition hover:border-[#0646D8] md:h-12 md:px-7 md:text-base"
-                                    >
-                                        Se connecter
-                                    </a>
-                                </div>
-
-                                {/* Avantages */}
-                                <div className="col-span-2 row-start-4 mt-16 flex justify-between gap-2 md:mt-8 md:justify-start md:gap-6">
+                                {/*
+                                    Avantages : 32 px sous le chapeau sur ordinateur, comme sous les avantages.
+                                    Sur mobile, 60 px sous la scène : la place de sa commande de pause (44 px,
+                                    affichée 6 px sous elle au focus clavier), avec 10 px de marge.
+                                */}
+                                <div className="col-span-2 row-start-3 mt-15 flex justify-between gap-2 md:mt-8 md:justify-start md:gap-6">
 
                                     <div className="flex-1 text-center md:flex-none md:border-r-3 border-[#dce3f0] md:pr-6">
                                         <div
@@ -236,7 +223,7 @@ export default function Home() {
                                 </div>
 
                                 {/* Téléchargement de l'application */}
-                                <div className="col-span-2 row-start-5 mt-6 md:mt-8">
+                                <div className="col-span-2 row-start-4 mt-6 md:mt-8">
 
                                     <p
                                         className="mb-2 text-[13px] font-semibold text-[#071A4D] md:mb-3 md:text-sm"
@@ -306,7 +293,7 @@ export default function Home() {
                                 Sur mobile, le bouton pause de la scène se place sous elle, au bord droit de l'écran
                                 (left = 15vw + 74 px dans HeroAnimation, déduit de cette géométrie).
                             */}
-                            <div className="col-start-2 row-span-3 row-start-1 mt-4 flex w-[133.33%] justify-center md:mt-0 md:w-1/2 md:self-stretch xl:items-center">
+                            <div className="col-start-2 row-span-2 row-start-1 mt-4 flex w-[133.33%] justify-center md:mt-0 md:w-1/2 md:self-stretch xl:items-center">
 
                                 <HeroAnimation className="h-75 w-60 shrink-0 md:aspect-square md:h-auto md:min-h-full md:w-112.5 md:max-w-full md:shrink xl:min-h-0" />
 

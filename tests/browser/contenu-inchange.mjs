@@ -88,9 +88,9 @@ const TITRES_SERVICES = ['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliEx
  * Ajouts (libellés déjà présents sur le site, liens tirés de config/vitrine.php) :
  *   (a) menu mobile : « Créer un compte » et « Se connecter ». Le menu est fermé
  *       pendant le relevé : ces ajouts n'y apparaissent pas.
- *   (b) hero de l'accueil, à toutes les largeurs, et barre sur ordinateur à partir
- *       de 1280 px, sur toutes les pages : « Créer un compte » puis « Se connecter »
- *       (dans la barre : « Se connecter » puis « Créer un compte »).
+ *   (b) barre sur ordinateur à partir de 1280 px, sur toutes les pages :
+ *       « Se connecter » puis « Créer un compte ». (Ces deux boutons figuraient
+ *       aussi dans le hero de l'accueil ; ils en sont retirés, voir plus bas.)
  *   F13 : les huit cartes de Nos services deviennent des liens vers /services.
  *   F20 : l'étape « Créez votre compte » devient un lien vers l'inscription.
  * Remplacements :
@@ -106,6 +106,14 @@ const TITRES_SERVICES = ['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliEx
  *   Éléments décoratifs ajoutés (ligne dorée sous la barre, barres de signal du
  *   pictogramme E-SIM, lumière des fonds bleus) : vides, masqués aux lecteurs
  *   d'écran, sans texte, lien ni image ; ils ne changent pas le relevé.
+ *
+ * Hero sans boutons (branche hero-sans-boutons) :
+ *   Les boutons « Créer un compte » et « Se connecter » sont retirés du hero de
+ *   l'accueil, à toutes les largeurs. Ils n'avaient jamais figuré dans la
+ *   référence : le relevé ne doit donc plus les contenir qu'une fois, dans la
+ *   barre à partir de 1280 px (texte visible), et leurs liens qu'une fois par
+ *   page (barre, masquée sous 1280 px). Un bouton encore présent dans le hero
+ *   ferait échouer la comparaison.
  */
 export function retirerEcartsAutorises(cle, releve) {
     const [chemin, largeurTexte] = cle.split(' @ ');
@@ -126,13 +134,13 @@ export function retirerEcartsAutorises(cle, releve) {
             }
         }
     };
-    // Texte visible : hero de l'accueil, et barre à partir de 1280 px.
-    const visibles = (accueil ? 1 : 0) + (barre ? 1 : 0);
+    // Texte visible : barre à partir de 1280 px seulement (plus de boutons dans le hero).
+    const visibles = barre ? 1 : 0;
     retirer(r.lignes, 'Créer un compte', visibles, 'ligne ajoutée');
     retirer(r.lignes, 'Se connecter', visibles, 'ligne ajoutée');
     // Liens : ceux de la barre sont dans la page à toutes les largeurs (masqués sous 1280 px).
     // Les menus « Compte » et mobile, fermés pendant le relevé, ne sont pas dans la page.
-    const liens = (accueil ? 1 : 0) + 1;
+    const liens = 1;
     retirer(r.liens, `${INSCRIPTION} | Créer un compte`, liens, 'lien ajouté');
     retirer(r.liens, `${CONNEXION} | Se connecter`, liens, 'lien ajouté');
 
