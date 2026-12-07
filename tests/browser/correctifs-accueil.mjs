@@ -186,15 +186,15 @@ console.log('\n2. Menu mobile');
 const EXCEPTIONS_MOBILE = {
     /** Textes sous 12 px : début du texte, taille en px. */
     petits: [
-        ["L-KinPay est l'application simple, sécur", 11],
+        ["KinPay Cash est l'application simple, sé", 11],
         ['SécuriséProtection avancée des vos donné', 10],
         ['Protection avancée des vos données', 7],
         ['RapideTransactions instantanées', 10],
         ['Transactions instantanées', 7],
         ['AssistanceDisponible 24h/24 et 7j/7', 10],
         ['Disponible 24h/24 et 7j/7', 7],
-        ['Téléchargez L-KinPay dès maintenant', 11],
-        ['L-KinPay', 11],
+        ['Téléchargez KinPay Cash dès maintenant', 11],
+        ['KinPay Cash', 11],
         ['Disponible sur', 7],
         ['Google Play', 9],
         ['App Store', 9],
@@ -203,20 +203,20 @@ const EXCEPTIONS_MOBILE = {
     ],
     /** Cibles de moins de 44 px : début du libellé, hauteur en px. */
     cibles: [
-        ['Télécharger L-KinPay sur Googl', 25],
-        ["Télécharger L-KinPay dans l'Ap", 25],
+        ['Télécharger KinPay Cash sur Go', 25],
+        ['Télécharger KinPay Cash dans l', 25],
         ['Google Play', 36],
         ['App Store', 36],
         ...['Paiements', 'Transferts', 'Mobile Money', 'E-SIM', 'À propos', 'Contact', "Centre d'aide", 'Facebook', 'Instagram', 'LinkedIn'].map((t) => [t, 20]),
     ],
     /** Textes sous AA : début du texte, contraste plancher (mesuré : 4,03 à 4,48 ; 4,33 ; 3,57). */
     contrastes: [
-        ["L-KinPay est l'application simple, sécur", 4.3],
+        ["KinPay Cash est l'application simple, sé", 4.3],
         ['Protection avancée des vos données', 4.3],
         ['Transactions instantanées', 4.25],
         ['Disponible 24h/24 et 7j/7', 3.9],
-        ...['L-KinPay simplifie les paiements, transf', 'Paiements', 'Transferts', 'Mobile Money', 'E-SIM', 'À propos', 'Contact', "Centre d'aide"].map((t) => [t, 4.2]),
-        ...['© 2026 L-KinPay. Tous droits réservés.', 'Facebook', 'Instagram', 'LinkedIn'].map((t) => [t, 3.45]),
+        ...['KinPay Cash simplifie les paiements, tra', 'Paiements', 'Transferts', 'Mobile Money', 'E-SIM', 'À propos', 'Contact', "Centre d'aide"].map((t) => [t, 4.2]),
+        ...['© 2026 KinPay Cash. Tous droits réservés', 'Facebook', 'Instagram', 'LinkedIn'].map((t) => [t, 3.45]),
     ],
 };
 

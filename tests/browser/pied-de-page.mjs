@@ -2,8 +2,9 @@
  * Pied de page : compact sur mobile, inchangé sur ordinateur.
  *
  * 1. Ordinateur (768, 1280 et 1440 px) : le pied de page est comparé, pixel par
- *    pixel, à la référence enregistrée sur la version v0.15 du site
- *    (tests/browser/reference/pied/), sur chacune des cinq pages. Même méthode
+ *    pixel, à la référence enregistrée sur la version v0.16 du site
+ *    (tests/browser/reference/pied/), sur chacune des cinq pages, hors les deux
+ *    lignes qui portent le nom de l'application. Même méthode
  *    que hero-identique.mjs : mouvement réduit, reste de la page retiré de
  *    l'affichage, image retenue une fois au repos.
  * 2. Mobile (360, 390 et 412 px), sur chacune des cinq pages : hauteur de
@@ -91,6 +92,23 @@ async function photographier(largeur, chemin) {
     const { contexte, page } = await ouvrir(largeur, chemin);
     await page.addStyleTag({ content: 'main > :not(footer) { display: none !important; }' });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    // Branche logos-nom : le nom de l'application change. Les deux lignes du pied de page qui le
+    // portent (phrase de présentation, copyright) sont rendues invisibles, à leur place ; le
+    // reste est comparé. Un retour à la ligne de plus déplacerait la suite et ferait échouer le test.
+    const lignes = await page.evaluate((motif) => {
+        const nom = new RegExp(motif);
+        const blocs = new Set();
+        for (const el of document.querySelectorAll('footer *')) {
+            if (el.getBoundingClientRect().height === 0) continue;
+            if (![...el.childNodes].some((n) => n.nodeType === 3 && nom.test(n.textContent))) continue;
+            let bloc = el;
+            while (getComputedStyle(bloc).display.startsWith('inline')) bloc = bloc.parentElement;
+            blocs.add(bloc);
+        }
+        for (const bloc of blocs) bloc.style.visibility = 'hidden';
+        return blocs.size;
+    }, `${['L-Kin', 'Pay'].join('')}|KinPay Cash`);
+    if (lignes !== 2) throw new Error(`${chemin} @ ${largeur} : ${lignes} ligne(s) portant le nom, 2 attendues`);
     let image = null;
     let identiques = 0;
     for (let essai = 0; essai < 12 && identiques < 2; essai++) {

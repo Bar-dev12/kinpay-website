@@ -9,6 +9,7 @@
  *     corrigées, images réparées) ;
  *   - RETRAITS : une valeur de la référence n'est plus attendue (liens « # »,
  *     liens de téléchargement non confirmés, images absentes du dépôt) ;
+ *   - NOM : « L-KinPay » devient « KinPay Cash » dans chaque valeur attendue ;
  *   - RETRAITS_MOBILE : lignes du pied de page qui ne s'affichent plus sous
  *     768 px, retirées une seule fois chacune.
  * Une valeur de la référence qui n'est ni présente, ni remplacée, ni retirée
@@ -85,7 +86,7 @@ export async function releverContenu(page) {
 const LEGENDE_TELEPHONE =
     'Solde disponible : 1 430 000 CDF, reçu. Mobile Money : M-Pesa, Airtel Money, Orange Money, Afrimoney. Crypto (bientôt) : Bitcoin, USDT, Ethereum, USDC.';
 const LEGENDE_DEUX_SCENES =
-    `L-KinPay, deux scènes animées. Application sur téléphone : ${LEGENDE_TELEPHONE} ` +
+    `KinPay Cash, deux scènes animées. Application sur téléphone : ${LEGENDE_TELEPHONE} ` +
     "Application Marchand sur terminal de paiement (POS) : le terminal imprime un reçu de paiement, transaction réussie. Fonctions : paiement par puce NFC, paiement Mobile Money, paiement Carte bancaire, historique des transactions, retrait des fonds. Vitesse d'impression 80 mm/s, rouleau papier 40 mm, découpe papier bidirectionnelle.";
 
 /**
@@ -115,6 +116,10 @@ export const REMPLACEMENTS = {
         '/contact | Contact': ['/help#contact | Contact'],
         // La page À propos existe : son lien y mène directement (/about redirige).
         '/about | À propos': ['/a-propos | À propos'],
+        // Message prérempli du lien WhatsApp : il porte le nouveau nom, encodé dans l'adresse.
+        'https://wa.me/243XXXXXXXXX?text=Bonjour%20L-KinPay%2C%20j%E2%80%99ai%20besoin%20d%E2%80%99assistance. | Assistance directeWhatsApp Support': [
+            'https://wa.me/243XXXXXXXXX?text=Bonjour%20KinPay%20Cash%2C%20j%E2%80%99ai%20besoin%20d%E2%80%99assistance. | Assistance directeWhatsApp Support',
+        ],
     },
     images: {
         // Écart déjà consigné (retour mobile) : logo servi en WebP aux tailles affichées.
@@ -125,8 +130,24 @@ export const REMPLACEMENTS = {
         // Images de la page Services dont l'adresse était fausse : fichiers du dépôt.
         '/images/services/payment-{appName}.png': ['/images/services/payment-kinpay.png'],
         '/images/services/transfer-{appName}.png': ['/images/transactions/transfert-kinpay.png'],
-        '/images/services/mpesa.png': ['/images/paiements/m-pesa.png'],
-        '/images/services/orange-money.png': ['/images/paiements/orange-money.svg'],
+        // Logos des services fournis par Patrick (branche logos-nom) : ils remplacent les
+        // anciennes images partout où le service est montré (public/images/logos/web).
+        // Page Services :
+        '/images/services/mpesa.png': ['/images/logos/web/m-pesa-192.webp'],
+        '/images/services/orange-money.png': ['/images/logos/web/orange-money-192.webp'],
+        '/images/services/airtel-money.png': ['/images/logos/web/airtel-money-192.webp'],
+        '/images/services/afri-money.png': ['/images/logos/web/afrimoney-192.webp'],
+        '/images/services/visa_blue.jpg': ['/images/logos/web/visa-192.webp'],
+        '/images/services/alibaba-logo.jpg': ['/images/logos/web/alibaba-192.webp'],
+        '/images/services/ria.png': ['/images/logos/web/ria-192.webp'],
+        // Accueil, « Nos services » (64 px), et page Services pour Western Union (192 px) :
+        '/images/services/visa.png': ['/images/logos/web/visa-64.webp'],
+        '/images/services/alibaba.svg': ['/images/logos/web/alibaba-64.webp'],
+        '/images/services/ria-logo.png': ['/images/logos/web/ria-64.webp'],
+        '/images/services/western-union.png': ['/images/logos/web/western-union-64.webp', '/images/logos/web/western-union-192.webp'],
+        // Orbite du hero :
+        '/images/paiements/m-pesa.png': ['/images/logos/web/m-pesa-128.webp'],
+        '/images/paiements/orange-money.svg': ['/images/logos/web/orange-money-128.webp'],
     },
     fonds: {},
 };
@@ -163,11 +184,17 @@ export const RETRAITS = {
         '/images/services/esim-regional.png': SANS_FICHIER,
         '/images/services/esim-global.png': SANS_FICHIER,
         '/images/services/esim-activation.png': SANS_FICHIER,
-        '/images/services/airtel-money.png': SANS_FICHIER,
-        '/images/services/afri-money.png': SANS_FICHIER,
     },
     fonds: {},
 };
+
+/**
+ * Nom de l'application (branche logos-nom, décision de Patrick) : « L-KinPay » devient
+ * « KinPay Cash » dans tous les textes. Chaque valeur attendue est relue avec le nouveau
+ * nom, et lui seul : le reste de la ligne doit être présent à l'identique.
+ */
+export const NOM = { avant: 'L-KinPay', apres: 'KinPay Cash' };
+const nommer = (valeur) => valeur.replaceAll(NOM.avant, NOM.apres);
 
 /**
  * Pied de page compact (branche pied-mobile). Sous 768 px, le pied de page n'affiche
@@ -178,7 +205,7 @@ export const RETRAITS = {
  * sur la page restent exigées.
  */
 export const RETRAITS_MOBILE = [
-    "L-KinPay simplifie les paiements, transferts d'argent, Mobile Money, cartes virtuelles et E-SIM dans une seule application.",
+    "KinPay Cash simplifie les paiements, transferts d'argent, Mobile Money, cartes virtuelles et E-SIM dans une seule application.",
     'Produits',
     'Paiements',
     'Transferts',
@@ -200,8 +227,8 @@ export function contenuManquant(attendu, releve, largeur = 1440) {
         const retiresUneFois = new Set(champ === 'lignes' && largeur < LARGEUR_MOBILE ? RETRAITS_MOBILE : []);
         for (const valeur of attendu[champ]) {
             if (valeur in RETRAITS[champ]) continue;
-            if (retiresUneFois.delete(valeur)) continue;
-            const formes = REMPLACEMENTS[champ][valeur] ?? [valeur];
+            if (retiresUneFois.delete(nommer(valeur))) continue;
+            const formes = (REMPLACEMENTS[champ][valeur] ?? [valeur]).map(nommer);
             const trouvee = formes.find((forme) => (reste.get(forme) ?? 0) > 0);
             if (trouvee === undefined) manquants.push(`${champ} : « ${valeur} »`);
             else reste.set(trouvee, reste.get(trouvee) - 1);

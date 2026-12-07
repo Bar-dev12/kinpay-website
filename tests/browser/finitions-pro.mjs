@@ -95,13 +95,13 @@ for (const largeur of LARGEURS) {
         }
         // Logo : celui du site, aucune requête vers le logo écarté.
         const logos = await page.$$eval('header img, footer img', (imgs) =>
-            imgs.filter((i) => i.alt === 'L-KinPay').map((i) => ({ src: new URL(i.currentSrc).pathname, charge: i.complete && i.naturalWidth > 0 })),
+            imgs.filter((i) => i.alt === 'KinPay Cash').map((i) => ({ src: new URL(i.currentSrc).pathname, charge: i.complete && i.naturalWidth > 0 })),
         );
         await parcourir(page);
         // Pied de page compact : le pied de page porte deux fois le logo dans le code (disposition
         // mobile et disposition à partir de 768 px), dont un seul est affiché à chaque largeur.
         const logosPied = await page.$$eval('footer img', (imgs) =>
-            imgs.filter((i) => i.alt === 'L-KinPay').map((i) => ({ src: new URL(i.currentSrc).pathname, affiche: i.getBoundingClientRect().height > 0 })),
+            imgs.filter((i) => i.alt === 'KinPay Cash').map((i) => ({ src: new URL(i.currentSrc).pathname, affiche: i.getBoundingClientRect().height > 0 })),
         );
         verifier(
             logos.length === 3 && logos.every((g) => LOGO_SITE.test(g.src)) && logosPied.length === 2 && logosPied.filter((g) => g.affiche).length === 1,

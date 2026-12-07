@@ -7,8 +7,13 @@
  *   - à l'instant 0 de la boucle : la scène, qui ne joue que dans un onglet
  *     visible, est tenue à l'arrêt sur sa première image.
  * Chaque image est comparée, pixel par pixel, à la référence enregistrée sur la
- * version v0.14 du site (tests/browser/reference/hero/). Le moindre pixel
+ * version v0.16 du site (tests/browser/reference/hero/). Le moindre pixel
  * différent, ou une taille différente, fait échouer le test.
+ *
+ * Depuis la branche logos-nom, deux sortes de zones sont exclues, et elles seules :
+ * les textes du hero qui portent le nom de l'application, et les pastilles de logos de
+ * l'orbite, dont la géométrie est comparée à part (voir ZONES_EXCLUES). Tout le reste
+ * est comparé à la v0.16.
  *
  * Pour que seul le hero compte, le reste de la page est retiré de l'affichage
  * au moment de la photographie, et l'image n'est retenue qu'une fois au repos
@@ -57,6 +62,49 @@ const terminerEntrees = (page) =>
         }),
     );
 
+/**
+ * Zones exclues de la comparaison (branche logos-nom, décision de Patrick) : le nom de
+ * l'application et les logos de services changent dans le hero, et eux seuls.
+ *   - Textes : les éléments du hero dont le texte propre contient le nom (la phrase de
+ *     présentation et la ligne de téléchargement). Ils sont rendus invisibles mais gardent
+ *     leur place : un retour à la ligne de plus ou de moins déplacerait le reste du hero
+ *     et ferait échouer la comparaison.
+ *   - Logos : les pastilles de l'orbite. Elles sont retirées de l'image, car le navigateur
+ *     trame toute la rangée un peu différemment selon qu'une pastille porte une image ou un
+ *     nom (écarts d'un niveau sur 255, à géométrie strictement égale). En échange, la place,
+ *     la taille et l'opacité de chaque pastille sont relevées au centième de pixel et
+ *     comparées à celles de la v0.16 (fichiers .json à côté des images de référence).
+ * Le nombre de zones masquées est contrôlé : deux lignes de texte (trois quand les deux
+ * scènes jouent : la légende pour lecteur d'écran, invisible, commence alors par le nom),
+ * et seize pastilles (huit moyens de paiement, sur les deux plans de l'orbite).
+ */
+const NOMS = new RegExp(`${['L-Kin', 'Pay'].join('')}|KinPay Cash`);
+const ZONES_EXCLUES = { textes: { reduit: 2, instant0: 3 }, pastilles: 16 };
+const masquerZonesExclues = (page) =>
+    page.evaluate((motif) => {
+        const nom = new RegExp(motif);
+        const hero = document.querySelector('main > section');
+        const lignes = new Set();
+        for (const el of hero.querySelectorAll('*')) {
+            if (el.closest('[data-hero-animation]')) continue;
+            if (![...el.childNodes].some((n) => n.nodeType === 3 && nom.test(n.textContent))) continue;
+            // la ligne entière : le nom, plus long ou plus court, déplace les mots qui le suivent
+            let bloc = el;
+            while (getComputedStyle(bloc).display.startsWith('inline')) bloc = bloc.parentElement;
+            lignes.add(bloc);
+        }
+        for (const bloc of lignes) bloc.style.visibility = 'hidden';
+        // Pastilles : place, taille et opacité relevées, puis pastilles retirées de l'image.
+        const cadre = hero.getBoundingClientRect();
+        const pastilles = [...hero.querySelectorAll('[data-hero-animation] [data-logo]')].map((el) => {
+            const r = el.getBoundingClientRect();
+            const arrondi = (v) => Math.round(v * 100) / 100;
+            return [el.dataset.logo, el.dataset.plan, arrondi(r.left - cadre.left), arrondi(r.top - cadre.top), arrondi(r.width), arrondi(r.height), Number(getComputedStyle(el).opacity)];
+        });
+        for (const el of hero.querySelectorAll('[data-hero-animation] [data-logo]')) el.style.visibility = 'hidden';
+        return { textes: lignes.size, pastilles };
+    }, NOMS.source);
+
 async function photographier(largeur, etat) {
     const contexte = await navigateur.newContext({
         viewport: { width: largeur, height: 900 },
@@ -87,6 +135,10 @@ async function photographier(largeur, etat) {
     // taille sont relevées avant, et doivent rester les mêmes après.
     const avant = await page.locator('main > section').first().boundingBox();
     await page.addStyleTag({ content: 'main > section:first-of-type ~ *, footer { display: none !important; }' });
+    const exclus = await masquerZonesExclues(page);
+    if (exclus.textes !== ZONES_EXCLUES.textes[etat] || exclus.pastilles.length !== ZONES_EXCLUES.pastilles) {
+        throw new Error(`${etat} ${largeur} px : zones exclues inattendues (${exclus.textes} texte(s), ${exclus.pastilles.length} pastille(s))`);
+    }
     const zone = await page.locator('main > section').first().boundingBox();
     if (JSON.stringify(avant) !== JSON.stringify(zone)) throw new Error(`${etat} ${largeur} px : le hero change de place une fois isolé`);
     // L'image est retenue une fois au repos : trois photographies de suite identiques.
@@ -104,7 +156,7 @@ async function photographier(largeur, etat) {
     }
     await contexte.close();
     if (identiques < 2) throw new Error(`${etat} ${largeur} px : l'image du hero ne se stabilise pas`);
-    return image;
+    return { image, pastilles: exclus.pastilles };
 }
 
 /** Compare deux PNG dans une page vide : taille, puis nombre de pixels différents. */
@@ -144,9 +196,11 @@ if (ENREGISTRER) mkdirSync(DOSSIER, { recursive: true });
 for (const etat of ['reduit', 'instant0']) {
     for (const largeur of LARGEURS) {
         const fichier = join(DOSSIER, `hero-${etat}-${largeur}.png`);
-        const image = await photographier(largeur, etat);
+        const geometrie = join(DOSSIER, `hero-${etat}-${largeur}.json`);
+        const { image, pastilles } = await photographier(largeur, etat);
         if (ENREGISTRER) {
             writeFileSync(fichier, image);
+            writeFileSync(geometrie, JSON.stringify(pastilles) + '\n');
             console.log(`enregistré ${etat} ${largeur} px`);
             continue;
         }
@@ -162,10 +216,15 @@ for (const etat of ['reduit', 'instant0']) {
         let reprises = 0;
         while (differents !== 0 && reprises < 2) {
             reprises++;
-            ({ taille, differents } = await comparer(readFileSync(fichier), await photographier(largeur, etat)));
+            ({ taille, differents } = await comparer(readFileSync(fichier), (await photographier(largeur, etat)).image));
+        }
+        const attendues = existsSync(geometrie) ? readFileSync(geometrie, 'utf8').trim() : '';
+        if (attendues !== JSON.stringify(pastilles)) {
+            echecs++;
+            console.log(`ÉCHEC ${etat} ${largeur} px : place ou taille des pastilles de logos différente`);
         }
         if (differents === 0) {
-            console.log(`ok    ${etat} ${largeur} px : ${taille}, aucun pixel différent${reprises ? ` (après ${reprises} reprise(s))` : ''}`);
+            console.log(`ok    ${etat} ${largeur} px : ${taille}, aucun pixel différent, ${pastilles.length} pastilles en place${reprises ? ` (après ${reprises} reprise(s))` : ''}`);
         } else {
             echecs++;
             console.log(`ÉCHEC ${etat} ${largeur} px : ${differents < 0 ? `taille ${taille}` : `${differents} pixel(s) différent(s)`}`);

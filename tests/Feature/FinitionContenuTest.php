@@ -12,11 +12,11 @@ class FinitionContenuTest extends TestCase
     public static function pages(): array
     {
         return [
-            'accueil' => ['/', 'Accueil - L-KinPay'],
-            'services' => ['/services', 'Services - L-KinPay'],
-            'transactions' => ['/transactions', 'Transactions - L-KinPay'],
-            'aide' => ['/help', "Centre d'aide - L-KinPay"],
-            'à propos' => ['/a-propos', 'À propos - L-KinPay'],
+            'accueil' => ['/', 'Accueil - KinPay Cash'],
+            'services' => ['/services', 'Services - KinPay Cash'],
+            'transactions' => ['/transactions', 'Transactions - KinPay Cash'],
+            'aide' => ['/help', "Centre d'aide - KinPay Cash"],
+            'à propos' => ['/a-propos', 'À propos - KinPay Cash'],
         ];
     }
 
@@ -94,7 +94,7 @@ class FinitionContenuTest extends TestCase
             });
 
             foreach ($textes as $texte) {
-                $this->assertDoesNotMatchRegularExpression('/\d/', str_replace(['2FA', 'L-KinPay'], '', $texte), "$fichier : chiffre dans « $texte »");
+                $this->assertDoesNotMatchRegularExpression('/\d/', str_replace(['2FA', 'KinPay Cash'], '', $texte), "$fichier : chiffre dans « $texte »");
                 foreach ($interdits as $mot) {
                     $this->assertStringNotContainsStringIgnoringCase($mot, $texte, "$fichier : « $mot » dans « $texte »");
                 }
