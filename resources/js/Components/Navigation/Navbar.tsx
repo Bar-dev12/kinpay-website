@@ -60,7 +60,7 @@ export default function Navbar() {
                 <Link
                     href="/"
                     className="shrink-0 rounded-md"
-                    aria-label="KinPay - Accueil"
+                    aria-label="KinPay Cash - Accueil"
                 >
                     <img
                         src={logo.src}

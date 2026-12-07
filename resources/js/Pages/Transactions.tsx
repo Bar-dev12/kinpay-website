@@ -13,6 +13,16 @@ import Entete from '@/Components/Entete';
 import SectionsTransactions from '@/Components/transactions/SectionsTransactions';
 import { COMPANY } from '@/config/company';
 import Footer from '@/Components/Footer';
+import LogoService, { fondLogo } from '@/Components/LogoService';
+import { type CleLogo } from '@/config/logos';
+
+/** Services dont le logo est fourni (public/images/logos) ; les autres gardent leur pictogramme. */
+const LOGOS_SERVICES: Partial<Record<string, CleLogo>> = {
+    visa: 'visa',
+    alibaba: 'alibaba',
+    'western-union': 'western-union',
+    ria: 'ria',
+};
 
 const transactions = [
     {
@@ -189,6 +199,7 @@ export default function Transactions() {
 
                         {transactions.map((item, index) => {
                             const Icon = item.icon;
+                            const logo = LOGOS_SERVICES[item.id];
 
                             return (
                                 <div
@@ -200,9 +211,16 @@ export default function Transactions() {
 
                                         <div className={index % 2 ? 'md:order-2' : ''}>
 
-                                            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0646D8] text-white">
-                                                <Icon size={26} />
-                                            </div>
+                                            {/* Pastille du service : son logo quand il existe, sinon un pictogramme. */}
+                                            {logo ? (
+                                                <div className={`mb-5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl ${fondLogo(logo)}`}>
+                                                    <LogoService logo={logo} largeur={44} className="h-11 w-11" />
+                                                </div>
+                                            ) : (
+                                                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0646D8] text-white">
+                                                    <Icon size={26} />
+                                                </div>
+                                            )}
 
                                             <h2 className="text-3xl font-bold text-[#071A4D]">
                                                 {item.title}

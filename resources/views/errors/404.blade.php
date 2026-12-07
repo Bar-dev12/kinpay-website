@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Page introuvable</title>
+    <title>Page introuvable - KinPay Cash</title>
     <link rel="preload" href="/fonts/instrument-sans/latin.woff2" as="font" type="font/woff2" crossorigin>
     <style>
         @font-face {
@@ -110,9 +110,9 @@
 <body>
     <header>
         <div class="barre">
-            <a href="/" aria-label="KinPay - Accueil">
+            <a href="/" aria-label="KinPay Cash - Accueil">
                 @php($logo = config('vitrine.logo.chemin'))
-                <img src="{{ str_replace('{largeur}', '84', $logo) }}" srcset="{{ str_replace('{largeur}', '84', $logo) }} 1x, {{ str_replace('{largeur}', '168', $logo) }} 2x" alt="KinPay" width="84" height="56">
+                <img src="{{ str_replace('{largeur}', '84', $logo) }}" srcset="{{ str_replace('{largeur}', '84', $logo) }} 1x, {{ str_replace('{largeur}', '168', $logo) }} 2x" alt="KinPay Cash" width="84" height="56">
             </a>
         </div>
         <span class="ligne-doree" aria-hidden="true"></span>

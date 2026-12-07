@@ -1,5 +1,5 @@
 export const COMPANY = {
-    name: 'L-KinPay',
+    name: 'KinPay Cash',
     website: 'https://kinpay.com',
     supportEmail: 'support@kinpay.cd',
     contactEmail: 'contact@kinpay.com',

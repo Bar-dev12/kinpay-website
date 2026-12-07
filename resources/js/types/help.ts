@@ -1,5 +1,5 @@
 /**
- * Définit la structure des données du Centre d'aide KinPay.
+ * Définit la structure des données du Centre d'aide KinPay Cash.
  */
 
 export interface HelpCategory {

@@ -16,6 +16,8 @@
  * 1254 × 1254), dont sont tirés les calques de public/images/hero/scene/.
  */
 
+import { adresseLogo } from '@/config/logos';
+
 export type Billet = {
     /** Sortie du portefeuille (ms depuis le début de la boucle). */
     depart: number;
@@ -29,7 +31,7 @@ export type Billet = {
 
 export type Moyen = {
     nom: string;
-    /** Fichier du logo officiel, ou null si aucun logo officiel n'a pu être obtenu. */
+    /** Fichier du logo (public/images/logos/web pour les opérateurs), ou null si aucun logo n'est disponible. */
     logo: string | null;
     /** Marge intérieure du logo dans sa pastille (fraction du diamètre). */
     marge?: number;
@@ -146,10 +148,10 @@ export const HERO_ANIMATION = {
         /** Départ de l'espace, remplacés par les logos crypto. */
         sortie: { debut: 12_300, fin: 12_800 },
         moyens: [
-            { nom: 'M-Pesa', logo: '/images/paiements/m-pesa.png', marge: 0.2 },
-            { nom: 'Airtel Money', logo: null },
-            { nom: 'Orange Money', logo: '/images/paiements/orange-money.svg', marge: 0.26 },
-            { nom: 'Afrimoney', logo: null, lignes: ['Afri', 'money'] },
+            { nom: 'M-Pesa', logo: adresseLogo('m-pesa', 128), marge: 0.2 },
+            { nom: 'Airtel Money', logo: adresseLogo('airtel-money', 128), marge: 0.16 },
+            { nom: 'Orange Money', logo: adresseLogo('orange-money', 128), marge: 0.12 },
+            { nom: 'Afrimoney', logo: adresseLogo('afrimoney', 128), marge: 0.1 },
         ] satisfies Moyen[] as Moyen[],
     },
 

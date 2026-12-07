@@ -45,9 +45,9 @@ return [
         'texte' => "En RDC, votre portefeuille se recharge depuis un compte Mobile Money. L'application vous propose les opérateurs disponibles au moment de l'opération.",
         'liste' => 'Opérateurs Mobile Money pris en charge',
         'operateurs' => [
-            ['nom' => 'M-Pesa', 'logo' => '/images/paiements/m-pesa.png'],
-            ['nom' => 'Orange Money', 'logo' => '/images/paiements/orange-money.svg'],
-            ['nom' => 'Airtel Money', 'logo' => null],
+            ['nom' => 'M-Pesa', 'logo' => 'm-pesa'],
+            ['nom' => 'Orange Money', 'logo' => 'orange-money'],
+            ['nom' => 'Airtel Money', 'logo' => 'airtel-money'],
         ],
         'lien' => 'Voir le service Mobile Money',
     ],

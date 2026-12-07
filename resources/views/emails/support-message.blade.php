@@ -1,4 +1,4 @@
-<h2>Nouvelle demande de support KinPay</h2>
+<h2>Nouvelle demande de support KinPay Cash</h2>
 
 <p>
     <strong>Nom :</strong>

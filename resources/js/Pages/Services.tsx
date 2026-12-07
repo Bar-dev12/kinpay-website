@@ -1,3 +1,5 @@
+import LogoService, { fondLogo } from '@/Components/LogoService';
+import { estLogo } from '@/config/logos';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, ArrowRightLeft, Globe, Map, MapPin, QrCode, Smartphone, Wifi } from 'lucide-react';
@@ -154,7 +156,14 @@ export default function Services() {
                                                     <div
                                                         className="flex h-[200px] items-center justify-center overflow-hidden border-b border-[#E4E7EC] bg-[#F8FAFC]"
                                                     >
-                                                        {service.image ? (
+                                                        {estLogo(service.logo) ? (
+                                                            // Logo du service sur sa tuile, à ses proportions ; le nom est écrit juste en dessous.
+                                                            <span
+                                                                className={`flex h-[132px] w-[176px] max-w-[90%] items-center justify-center overflow-hidden rounded-2xl ${fondLogo(service.logo)}`}
+                                                            >
+                                                                <LogoService logo={service.logo} largeur={144} className="h-[108px] w-[144px]" />
+                                                            </span>
+                                                        ) : service.image ? (
                                                             <img
                                                                 src={service.image}
                                                                 alt={service.name}

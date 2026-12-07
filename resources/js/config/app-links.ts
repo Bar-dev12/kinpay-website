@@ -1,5 +1,5 @@
 /**
- * Liens officiels des applications KinPay.
+ * Liens officiels de l'application KinPay Cash.
  * Utiliser ces constantes partout dans le projet.
  */
 

@@ -13,12 +13,12 @@
             {
                 "name": "Carte Visa Virtuelle",
                 "description": "Payez vos abonnements et achats en ligne partout dans le monde.",
-                "image": "/images/services/visa_blue.jpg"
+                "logo": "visa"
             },
             {
                 "name": "Alibaba",
                 "description": "Réglez vos commandes Alibaba directement depuis {appName}.",
-                "image": "/images/services/alibaba-logo.jpg"
+                "logo": "alibaba"
             },
             {
                 "name": "AliExpress",
@@ -41,12 +41,12 @@
             {
                 "name": "Western Union",
                 "description": "Recevez et envoyez de l'argent via Western Union directement depuis l'application.",
-                "image": "/images/services/western-union.png"
+                "logo": "western-union"
             },
             {
                 "name": "Ria Money Transfer",
                 "description": "Restez connecté avec vos proches grâce aux services de transfert d'argent Ria depuis votre compte {appName}.",
-                "image": "/images/services/ria.png"
+                "logo": "ria"
             }
         ]
     },
@@ -59,22 +59,22 @@
             {
                 "name": "M-Pesa",
                 "description": "Dépôts et retraits via M-Pesa.",
-                "image": "/images/paiements/m-pesa.png"
+                "logo": "m-pesa"
             },
             {
                 "name": "Orange Money",
                 "description": "Transactions sécurisées via Orange Money.",
-                "image": "/images/paiements/orange-money.svg"
+                "logo": "orange-money"
             },
             {
                 "name": "Airtel Money",
                 "description": "Paiements et transferts via Airtel Money.",
-                "picto": "mobile"
+                "logo": "airtel-money"
             },
             {
                 "name": "Afri Money",
                 "description": "Services financiers via Afri Money.",
-                "picto": "mobile"
+                "logo": "afrimoney"
             }
         ]
     },

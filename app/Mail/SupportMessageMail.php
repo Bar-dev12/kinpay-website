@@ -22,7 +22,7 @@ class SupportMessageMail extends Mailable
     public function build()
     {
         return $this
-            ->subject('[KinPay Support] '.$this->data['subject'])
+            ->subject('[KinPay Cash Support] '.$this->data['subject'])
             ->view('emails.support-message');
     }
 }

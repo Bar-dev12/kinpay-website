@@ -24,6 +24,8 @@ import Entete from '@/Components/Entete';
 import Footer from '@/Components/Footer';
 import { COMPANY } from '@/config/company';
 import { useTextes } from '@/lib/vitrine';
+import LogoService, { fondLogo } from '@/Components/LogoService';
+import { type CleLogo } from '@/config/logos';
 
 export function parseHelpData<T>(data: T): T {
     return JSON.parse(
@@ -35,6 +37,9 @@ export function parseHelpData<T>(data: T): T {
 }
 
 const parsedHelpData = parseHelpData(helpData);
+
+/** Catégories d'aide qui portent le logo d'un service (public/images/logos). */
+const LOGOS_CATEGORIES: Partial<Record<string, CleLogo>> = { visa: 'visa' };
 
 const categoryIcons = {
     UserRound,
@@ -233,9 +238,16 @@ export default function Help() {
                                         href={`#${category.id}`}
                                         className="group rounded-2xl border border-[#E4E7EC] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#0646D8]/30 hover:shadow-xl"
                                     >
-                                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0646D8]/10 text-[#0646D8] transition group-hover:bg-[#0646D8] group-hover:text-white">
-                                            <Icon size={23} />
-                                        </div>
+                                        {/* Catégorie d'un service dont le logo est fourni : son logo ; sinon un pictogramme. */}
+                                        {LOGOS_CATEGORIES[category.id] ? (
+                                            <div className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl ${fondLogo(LOGOS_CATEGORIES[category.id]!)}`}>
+                                                <LogoService logo={LOGOS_CATEGORIES[category.id]!} largeur={38} className="h-[38px] w-[38px]" />
+                                            </div>
+                                        ) : (
+                                            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0646D8]/10 text-[#0646D8] transition group-hover:bg-[#0646D8] group-hover:text-white">
+                                                <Icon size={23} />
+                                            </div>
+                                        )}
 
                                         <h3 className="mt-5 font-semibold text-[#071A4D]">
                                             {category.title}

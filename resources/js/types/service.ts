@@ -1,15 +1,17 @@
 /**
- * Types centralisés des services KinPay.
+ * Types centralisés des services KinPay Cash.
  * Permet de garantir une structure cohérente des données
  * entre les fichiers JSON, les composants React et le futur CMS.
  *
- * Une carte ou une catégorie porte soit une image présente dans le dépôt
- * (`image`), soit le nom d'un pictogramme aux couleurs du site (`picto`).
+ * Une carte porte le logo du service quand il existe (`logo`, clé de
+ * config/logos.ts), sinon une image présente dans le dépôt (`image`), sinon
+ * le nom d'un pictogramme aux couleurs du site (`picto`).
  */
 
 export interface ServiceItem {
     name: string;
     description: string;
+    logo?: string;
     image?: string;
     picto?: string;
 }

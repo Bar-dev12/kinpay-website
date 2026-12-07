@@ -40,12 +40,14 @@ export default function Home() {
             title: 'Carte Visa',
             description: 'Payez en ligne en toute sécurité avec votre carte virtuelle',
             icon: '/images/services/visa.png',
+            logo: 'visa',
             color: 'bg-[#0646D8]',
         },
         {
             title: 'Alibaba & AliExpress',
             description: 'Payez facilement vos commandes Alibaba et AliExpress.',
             icon: '/images/services/alibaba.svg',
+            logo: 'alibaba',
             color: 'bg-[#F97316]',
         },
         {
@@ -64,12 +66,14 @@ export default function Home() {
             title: 'Western Union',
             description: 'Envoyez et recevez de l\'argent avec Western Union',
             icon: '/images/services/western-union.png',
+            logo: 'western-union',
             color: 'bg-black',
         },
         {
             title: 'Ria',
             description: 'Transfert d\'argent rapide et fiable avec Ria',
             icon: '/images/services/ria-logo.png',
+            logo: 'ria',
             color: 'bg-[#fff]',
         },
     ];
@@ -155,8 +159,9 @@ export default function Home() {
                                     avec vous
                                 </h1>
 
+                                {/* Marge droite négative entre 768 et 1024 px : le nom, plus long, tient sur le même nombre de lignes qu'avant, sans rien déplacer. */}
                                 <p
-                                    className="mt-2 max-w-[480px] text-[11px] leading-4 text-[#667085] sm:text-[14px] md:mt-4 md:text-[16px] md:leading-[26px]"
+                                    className="mt-2 max-w-[480px] text-[11px] leading-4 text-[#667085] sm:text-[14px] md:mt-4 md:text-[16px] md:leading-[26px] md:max-lg:-mr-3"
                                 >
                                     {COMPANY.name} est l'application simple,
                                     sécurisée et fiable pour gérer votre argent
@@ -222,8 +227,9 @@ export default function Home() {
                                 {/* Téléchargement de l'application */}
                                 <div className="mt-3 md:mt-8">
 
+                                    {/* Même principe sous 640 px : la ligne déborde de quelques pixels dans l'espace libre à sa droite. */}
                                     <p
-                                        className="mb-2 text-[11px] font-semibold text-[#071A4D] sm:text-xs md:mb-3 md:text-sm"
+                                        className="mb-2 text-[11px] font-semibold text-[#071A4D] max-sm:-mr-5 sm:text-xs md:mb-3 md:text-sm"
                                     >
                                         Téléchargez{' '}
                                         <span className="text-[#0646D8]">

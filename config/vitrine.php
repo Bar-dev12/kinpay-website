@@ -14,7 +14,7 @@ return [
      * Nom affiché dans les nouveaux textes (lang/fr) : il y remplace « :marque ».
      * Il doit rester identique à COMPANY.name (resources/js/config/company.ts).
      */
-    'marque' => 'L-KinPay',
+    'marque' => 'KinPay Cash',
 
     /*
      * Adresse publique du site, sans barre finale : elle sert au plan du site

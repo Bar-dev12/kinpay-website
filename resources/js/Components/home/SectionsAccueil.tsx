@@ -1,9 +1,11 @@
 /**
- * Sections de l'accueil placées après « Pourquoi L-KinPay » : le déroulement
+ * Sections de l'accueil placées après « Pourquoi choisir » : le déroulement
  * d'une opération, les publics, les moyens de paiement, la sécurité, un
  * extrait des questions fréquentes, le contact et l'ouverture de compte.
  * Les textes viennent de lang/fr/accueil.php.
  */
+import LogoService, { fondLogo } from '@/Components/LogoService';
+import { estLogo } from '@/config/logos';
 import { BadgeCheck, KeyRound, ReceiptText, Smartphone, Store, Undo2, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { CARTE, LienFleche, PanneauCompte, Pastille, Section } from '@/Components/Blocs';
@@ -92,10 +94,12 @@ export default function SectionsAccueil() {
                         <li key={operateur.nom} className="flex items-center gap-3 rounded-2xl border border-[#EEF2F6] bg-white px-4 py-3 shadow-sm">
                             <span
                                 aria-hidden="true"
-                                className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F7F9FC] text-[#0646D8] ring-1 ring-inset ring-[#DCE3F0]"
+                                className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl text-[#0646D8] ${
+                                    estLogo(operateur.logo) ? fondLogo(operateur.logo) : 'bg-[#F7F9FC] ring-1 ring-inset ring-[#DCE3F0]'
+                                }`}
                             >
-                                {operateur.logo ? (
-                                    <img src={operateur.logo} alt="" width={28} height={28} loading="lazy" className="h-7 w-7 object-contain" />
+                                {estLogo(operateur.logo) ? (
+                                    <LogoService logo={operateur.logo} largeur={44} className="h-11 w-11" />
                                 ) : (
                                     <Smartphone size={20} />
                                 )}

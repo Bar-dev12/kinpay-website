@@ -1,8 +1,14 @@
 import { Link } from '@inertiajs/react';
+import LogoService, { fondLogo } from '@/Components/LogoService';
+import { estLogo, largeurDansCercle } from '@/config/logos';
+
 type Service = {
     title: string;
     description: string;
+    /** Pictogramme du service, utilisé quand aucun logo n'est fourni. */
     icon: string;
+    /** Logo du service (config/logos.ts), quand il existe. */
+    logo?: string;
     color: string;
 };
 
@@ -44,17 +50,24 @@ export default function ServicesSection({
                                 className="flex flex-col justify-center rounded-2xl border border-[#EEF2F6] bg-white px-1 py-2 text-center shadow-sm md:block md:p-3 transition-all hover:-translate-y-1 hover:shadow-md"
                             >
                                 {/* Une pastille blanche reçoit un filet, pour rester visible sur la carte blanche. */}
+                                {/* Avec un logo : pastille au fond du logo, qui y tient en entier, sans être rogné. */}
                                 <div
                                     data-picto={picto}
-                                    className={`relative mx-auto mb-1.5 flex h-10 w-10 items-center justify-center rounded-full ${service.color} text-white md:mb-3 md:h-14 md:w-14 ${
-                                        service.color === 'bg-[#fff]' ? 'ring-1 ring-inset ring-[#DCE3F0]' : ''
+                                    className={`relative mx-auto mb-1.5 flex h-10 w-10 items-center justify-center rounded-full text-white md:mb-3 md:h-14 md:w-14 ${
+                                        estLogo(service.logo)
+                                            ? fondLogo(service.logo)
+                                            : `${service.color} ${service.color === 'bg-[#fff]' ? 'ring-1 ring-inset ring-[#DCE3F0]' : ''}`
                                     }`}
                                 >
-                                    <img
-                                        src={service.icon}
-                                        alt=""
-                                        className="h-5 w-5 md:h-7 md:w-7"
-                                    />
+                                    {estLogo(service.logo) ? (
+                                        <LogoService logo={service.logo} largeur={48} className="h-auto" style={{ width: `${largeurDansCercle(service.logo)}%` }} />
+                                    ) : (
+                                        <img
+                                            src={service.icon}
+                                            alt=""
+                                            className="h-5 w-5 md:h-7 md:w-7"
+                                        />
+                                    )}
                                     {picto === 'signal' && (
                                         <span aria-hidden="true" data-picto-signal="">
                                             <i />
