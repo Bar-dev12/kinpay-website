@@ -7,8 +7,8 @@
         "services": [
             {
                 "name": "Paiement {appName}",
-                "description": "Paiement rapide et sécurisé depuis votre portefeuille{appName}.",
-                "image": "/images/services/payment-{appName}.png"
+                "description": "Paiement rapide et sécurisé depuis votre portefeuille {appName}.",
+                "image": "/images/services/payment-kinpay.png"
             },
             {
                 "name": "Carte Visa Virtuelle",
@@ -31,12 +31,12 @@
         "id": "transfert",
         "title": "Services de Transfert d'Argent",
         "description": "Envoyez et recevez de l'argent localement et à l'international.",
-        "image": "/images/services/transfer-category.png",
+        "picto": "transfert",
         "services": [
             {
                 "name": "Transfert {appName}",
                 "description": "Envoyez de l'argent instantanément entre utilisateurs {appName}.",
-                "image": "/images/services/transfer-{appName}.png"
+                "image": "/images/transactions/transfert-kinpay.png"
             },
             {
                 "name": "Western Union",
@@ -45,7 +45,7 @@
             },
             {
                 "name": "Ria Money Transfer",
-                "description": "Rester connecté avec vos proches grâce aux services de transfert d'argent Ria depuis votre compte {appName}.",
+                "description": "Restez connecté avec vos proches grâce aux services de transfert d'argent Ria depuis votre compte {appName}.",
                 "image": "/images/services/ria.png"
             }
         ]
@@ -54,27 +54,27 @@
         "id": "mobile-money",
         "title": "Mobile Money",
         "description": "Déposez et retirez votre argent via les principaux opérateurs Mobile Money.",
-        "image": "/images/services/mobile-money-category.png",
+        "picto": "mobile",
         "services": [
             {
                 "name": "M-Pesa",
                 "description": "Dépôts et retraits via M-Pesa.",
-                "image": "/images/services/mpesa.png"
+                "image": "/images/paiements/m-pesa.png"
             },
             {
                 "name": "Orange Money",
                 "description": "Transactions sécurisées via Orange Money.",
-                "image": "/images/services/orange-money.png"
+                "image": "/images/paiements/orange-money.svg"
             },
             {
                 "name": "Airtel Money",
                 "description": "Paiements et transferts via Airtel Money.",
-                "image": "/images/services/airtel-money.png"
+                "picto": "mobile"
             },
             {
                 "name": "Afri Money",
                 "description": "Services financiers via Afri Money.",
-                "image": "/images/services/afri-money.png"
+                "picto": "mobile"
             }
         ]
     },
@@ -82,27 +82,27 @@
         "id": "esim",
         "title": "E-SIM Internationale",
         "description": "Accédez à Internet dans plus de 200 pays avec une seule E-SIM.",
-        "image": "/images/services/esim-category.png",
+        "picto": "esim",
         "services": [
             {
                 "name": "Forfaits Locaux",
                 "description": "Internet dans un seul pays.",
-                "image": "/images/services/esim-local.png"
+                "picto": "local"
             },
             {
                 "name": "Forfaits Régionaux",
                 "description": "Connexion dans plusieurs pays d'une même région.",
-                "image": "/images/services/esim-regional.png"
+                "picto": "regional"
             },
             {
                 "name": "Forfaits Internationaux",
                 "description": "Internet partout dans le monde.",
-                "image": "/images/services/esim-global.png"
+                "picto": "mondial"
             },
             {
                 "name": "Activation Instantanée",
                 "description": "Activation rapide depuis l'application.",
-                "image": "/images/services/esim-activation.png"
+                "picto": "activation"
             }
         ]
     }

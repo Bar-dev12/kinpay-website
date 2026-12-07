@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Vitrine;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,10 +38,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'vitrine' => [
-                'liens' => config('vitrine.liens'),
-                'logo' => config('vitrine.logo'),
-            ],
+            'vitrine' => Vitrine::partage(),
         ];
     }
 }

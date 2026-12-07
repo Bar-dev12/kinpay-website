@@ -1,24 +1,40 @@
 {
-  "_Footer-CcJWO1mt.js": {
-    "file": "assets/Footer-CcJWO1mt.js",
-    "name": "Footer",
+  "_ListeQuestions-Djhg8IfS.js": {
+    "file": "assets/ListeQuestions-Djhg8IfS.js",
+    "name": "ListeQuestions",
+    "imports": [
+      "resources/js/app.tsx",
+      "_PublicLayout-wF_ZkPoF.js"
+    ]
+  },
+  "_PublicLayout-wF_ZkPoF.js": {
+    "file": "assets/PublicLayout-wF_ZkPoF.js",
+    "name": "PublicLayout",
     "imports": [
       "resources/js/app.tsx"
     ]
   },
-  "_TrustBar-Cj4hFvaz.js": {
-    "file": "assets/TrustBar-Cj4hFvaz.js",
+  "_TrustBar-BiznGb41.js": {
+    "file": "assets/TrustBar-BiznGb41.js",
     "name": "TrustBar",
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-CcJWO1mt.js"
+      "_PublicLayout-wF_ZkPoF.js",
+      "_smartphone-CURGTxjS.js"
     ]
   },
-  "_arrow-right-BRBCnf4E.js": {
-    "file": "assets/arrow-right-BRBCnf4E.js",
-    "name": "arrow-right",
+  "_check-D7rvv4s8.js": {
+    "file": "assets/check-D7rvv4s8.js",
+    "name": "check",
     "imports": [
-      "_Footer-CcJWO1mt.js"
+      "_PublicLayout-wF_ZkPoF.js"
+    ]
+  },
+  "_credit-card-wOvCBWpZ.js": {
+    "file": "assets/credit-card-wOvCBWpZ.js",
+    "name": "credit-card",
+    "imports": [
+      "_PublicLayout-wF_ZkPoF.js"
     ]
   },
   "_fonts-C9MNnjVw.css": {
@@ -49,22 +65,57 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
-  "_smartphone-CdzArUnZ.js": {
-    "file": "assets/smartphone-CdzArUnZ.js",
-    "name": "smartphone",
+  "_map-pin-D8wRAWgW.js": {
+    "file": "assets/map-pin-D8wRAWgW.js",
+    "name": "map-pin",
     "imports": [
-      "_Footer-CcJWO1mt.js"
+      "_PublicLayout-wF_ZkPoF.js"
     ]
   },
-  "_wallet-BVBJciL-.js": {
-    "file": "assets/wallet-BVBJciL-.js",
+  "_plus-BPtMLaZS.js": {
+    "file": "assets/plus-BPtMLaZS.js",
+    "name": "plus",
+    "imports": [
+      "_PublicLayout-wF_ZkPoF.js"
+    ]
+  },
+  "_rotate-ccw-clock-DJ_yg0DX.js": {
+    "file": "assets/rotate-ccw-clock-DJ_yg0DX.js",
+    "name": "rotate-ccw-clock",
+    "imports": [
+      "_PublicLayout-wF_ZkPoF.js"
+    ]
+  },
+  "_search-C9kYo4ce.js": {
+    "file": "assets/search-C9kYo4ce.js",
+    "name": "search",
+    "imports": [
+      "_PublicLayout-wF_ZkPoF.js"
+    ]
+  },
+  "_smartphone-CURGTxjS.js": {
+    "file": "assets/smartphone-CURGTxjS.js",
+    "name": "smartphone",
+    "imports": [
+      "_PublicLayout-wF_ZkPoF.js"
+    ]
+  },
+  "_store-4MSLew5X.js": {
+    "file": "assets/store-4MSLew5X.js",
+    "name": "store",
+    "imports": [
+      "_PublicLayout-wF_ZkPoF.js"
+    ]
+  },
+  "_wallet-BMd7xR8O.js": {
+    "file": "assets/wallet-BMd7xR8O.js",
     "name": "wallet",
     "imports": [
-      "_Footer-CcJWO1mt.js"
+      "_PublicLayout-wF_ZkPoF.js"
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-DtL4ddbg.css",
+    "file": "assets/app-DoosX2ck.css",
     "name": "app",
     "names": [
       "app.css"
@@ -72,68 +123,97 @@
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/js/Pages/APropos.tsx": {
+    "file": "assets/APropos-BkNQoy2O.js",
+    "name": "APropos",
+    "src": "resources/js/Pages/APropos.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_PublicLayout-wF_ZkPoF.js",
+      "_store-4MSLew5X.js",
+      "_plus-BPtMLaZS.js",
+      "_rotate-ccw-clock-DJ_yg0DX.js"
+    ]
+  },
   "resources/js/Pages/Help.tsx": {
-    "file": "assets/Help-Badj1Q5r.js",
+    "file": "assets/Help-OPhV0qal.js",
     "name": "Help",
     "src": "resources/js/Pages/Help.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-CcJWO1mt.js",
-      "_arrow-right-BRBCnf4E.js",
-      "_smartphone-CdzArUnZ.js"
+      "_PublicLayout-wF_ZkPoF.js",
+      "_ListeQuestions-Djhg8IfS.js",
+      "_credit-card-wOvCBWpZ.js",
+      "_map-pin-D8wRAWgW.js",
+      "_search-C9kYo4ce.js",
+      "_smartphone-CURGTxjS.js"
     ]
   },
   "resources/js/Pages/Home.tsx": {
-    "file": "assets/Home-B8IYvufJ.js",
+    "file": "assets/Home-CrQVLnI2.js",
     "name": "Home",
     "src": "resources/js/Pages/Home.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-CcJWO1mt.js",
-      "_wallet-BVBJciL-.js",
-      "_smartphone-CdzArUnZ.js",
-      "_TrustBar-Cj4hFvaz.js"
+      "_PublicLayout-wF_ZkPoF.js",
+      "_check-D7rvv4s8.js",
+      "_store-4MSLew5X.js",
+      "_ListeQuestions-Djhg8IfS.js",
+      "_credit-card-wOvCBWpZ.js",
+      "_wallet-BMd7xR8O.js",
+      "_TrustBar-BiznGb41.js",
+      "_rotate-ccw-clock-DJ_yg0DX.js",
+      "_smartphone-CURGTxjS.js"
     ]
   },
   "resources/js/Pages/Services.tsx": {
-    "file": "assets/Services-CMZGMjAU.js",
+    "file": "assets/Services-CHUxdfT-.js",
     "name": "Services",
     "src": "resources/js/Pages/Services.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-CcJWO1mt.js",
-      "_arrow-right-BRBCnf4E.js",
-      "_TrustBar-Cj4hFvaz.js"
+      "_PublicLayout-wF_ZkPoF.js",
+      "_check-D7rvv4s8.js",
+      "_TrustBar-BiznGb41.js",
+      "_map-pin-D8wRAWgW.js",
+      "_smartphone-CURGTxjS.js"
     ]
   },
   "resources/js/Pages/Transactions.tsx": {
-    "file": "assets/Transactions-p5PNrU-7.js",
+    "file": "assets/Transactions-BWXrbMRs.js",
     "name": "Transactions",
     "src": "resources/js/Pages/Transactions.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_Footer-CcJWO1mt.js",
-      "_wallet-BVBJciL-.js",
-      "_smartphone-CdzArUnZ.js"
+      "_PublicLayout-wF_ZkPoF.js",
+      "_check-D7rvv4s8.js",
+      "_store-4MSLew5X.js",
+      "_credit-card-wOvCBWpZ.js",
+      "_wallet-BMd7xR8O.js",
+      "_plus-BPtMLaZS.js",
+      "_search-C9kYo4ce.js",
+      "_smartphone-CURGTxjS.js"
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-CnGXKJaq.js",
+    "file": "assets/app-Fq7vRbb2.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "dynamicImports": [
+      "resources/js/Pages/APropos.tsx",
       "resources/js/Pages/Help.tsx",
       "resources/js/Pages/Home.tsx",
       "resources/js/Pages/Services.tsx",
       "resources/js/Pages/Transactions.tsx"
     ],
     "css": [
-      "assets/app-DtL4ddbg.css"
+      "assets/app-DoosX2ck.css"
     ]
   }
 }

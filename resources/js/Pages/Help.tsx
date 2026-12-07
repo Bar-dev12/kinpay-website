@@ -1,8 +1,10 @@
 import PublicLayout from '@/Layouts/PublicLayout';
-import { Head } from '@inertiajs/react';
-import { useMemo, useState, useEffect } from 'react';
-import { Search, ArrowRight, ChevronDown, MessageCircle } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Search, ArrowRight, MessageCircle } from 'lucide-react';
 import {
+    KeyRound,
+    BadgeCheck,
+    Receipt,
     UserRound,
     CreditCard,
     ArrowLeftRight,
@@ -17,7 +19,11 @@ import type { HelpArticle, HelpCategory } from '../types/help';
 import { searchHelpArticles } from '../utils/help-search';
 import BackToTopButton from '@/Components/BackToTopButton';
 import SupportContact from '@/Components/help/SupportContact';
+import ListeQuestions from '@/Components/help/ListeQuestions';
+import Entete from '@/Components/Entete';
+import Footer from '@/Components/Footer';
 import { COMPANY } from '@/config/company';
+import { useTextes } from '@/lib/vitrine';
 
 export function parseHelpData<T>(data: T): T {
     return JSON.parse(
@@ -29,12 +35,6 @@ export function parseHelpData<T>(data: T): T {
 }
 
 const parsedHelpData = parseHelpData(helpData);
-import Footer from '@/Components/Footer';
-
-const categories: HelpCategory[] = parsedHelpData.categories;
-const articles: HelpArticle[] = parsedHelpData.articles;
-// const categories: HelpCategory[] = helpData.categories;
-// const articles: HelpArticle[] = helpData.articles;
 
 const categoryIcons = {
     UserRound,
@@ -45,17 +45,35 @@ const categoryIcons = {
     Globe2,
     ShieldCheck,
     CircleHelp,
+    KeyRound,
+    BadgeCheck,
+    Receipt,
+    MessageCircle,
 };
 
+/** Catégories et questions ajoutées (lang/fr/aide.php), à la suite de celles de help.json. */
+type TextesAide = { categories: HelpCategory[]; articles: HelpArticle[] };
+
 export default function Help() {
+    const textes = useTextes<TextesAide>();
     const [query, setQuery] = useState('');
     const [openArticle, setOpenArticle] = useState<string | null>(null);
 
+    const categories: HelpCategory[] = useMemo(() => [...parsedHelpData.categories, ...textes.categories], [textes]);
+    const articles: HelpArticle[] = useMemo(() => [...parsedHelpData.articles, ...textes.articles], [textes]);
+
     const searchResults = useMemo(() => {
         return searchHelpArticles(articles, query);
-    }, [query]);
+    }, [articles, query]);
 
-    const displayedArticles = query.trim() ? searchResults : articles.slice(0, 8);
+    // Questions regroupées par catégorie : chaque carte de catégorie mène à son groupe.
+    const groupes = useMemo(
+        () =>
+            categories
+                .map((category) => ({ category, articles: articles.filter((article) => article.category === category.id) }))
+                .filter((groupe) => groupe.articles.length > 0),
+        [categories, articles],
+    );
 
     const toggleArticle = (id: string) => {
         setOpenArticle((current) => (current === id ? null : id));
@@ -79,7 +97,7 @@ export default function Help() {
 
     return (
         <PublicLayout>
-            <Head title="Centre d'aide" />
+            <Entete />
 
             {/* Hero */}
             <section className="relative overflow-hidden bg-[#F7F9FC] py-16 md:py-24">
@@ -261,43 +279,16 @@ export default function Help() {
                             </p>
                         </div>
 
-                        <div className="space-y-3">
-                            {displayedArticles.map((article) => {
-                                const isOpen = openArticle === article.id;
+                        <div data-bloc="" className="space-y-10">
+                            {groupes.map(({ category, articles: questions }) => (
+                                <div key={category.id} id={category.id} className="scroll-mt-24">
+                                    <h3 className="mb-4 text-xl font-bold text-[#071A4D]">
+                                        {category.title}
+                                    </h3>
 
-                                return (
-                                    <div
-                                        key={article.id}
-                                        id={`faq-${article.id}`}
-                                        className="overflow-hidden rounded-2xl border border-[#E4E7EC] bg-white"
-                                    >
-                                        <button
-                                            type="button"
-                                            onClick={() => toggleArticle(article.id)}
-                                            className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left md:px-6"
-                                        >
-                                            <span className="font-semibold text-[#071A4D]">
-                                                {article.title}
-                                            </span>
-
-                                            <ChevronDown
-                                                size={20}
-                                                className={`shrink-0 text-[#0646D8] transition-transform duration-300 ${
-                                                    isOpen ? 'rotate-180' : ''
-                                                }`}
-                                            />
-                                        </button>
-
-                                        {isOpen && (
-                                            <div className="border-t border-[#E4E7EC] px-5 pb-6 pt-4 md:px-6">
-                                                <p className="text-sm leading-7 text-[#667085]">
-                                                    {article.content}
-                                                </p>
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
+                                    <ListeQuestions articles={questions} ouverte={openArticle} basculer={toggleArticle} />
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </section>

@@ -1,5 +1,5 @@
 import PublicLayout from '@/Layouts/PublicLayout';
-import { Head } from '@inertiajs/react';
+import Entete from '@/Components/Entete';
 import {
     ShieldCheck,
     Zap,
@@ -17,6 +17,7 @@ import { APP_LINKS } from '@/config/app-links';
 import { COMPANY } from '@/config/company';
 import Footer from '@/Components/Footer';
 import HeroAnimation from '@/Components/home/HeroAnimation';
+import SectionsAccueil from '@/Components/home/SectionsAccueil';
 import { useLiensVitrine } from '@/lib/vitrine';
 
 
@@ -24,8 +25,8 @@ export default function Home() {
     const liens = useLiensVitrine();
     const services = [
         {
-            title: ' Paiement',
-            description: 'Payez vos factures, sachats et services en toute sécurité',
+            title: 'Paiement',
+            description: 'Payez vos factures, achats et services en toute sécurité',
             icon: '/images/services/carte-de-credit.png',
             color: 'bg-[#0646D8]',
         },
@@ -37,31 +38,31 @@ export default function Home() {
         },
         {
             title: 'Carte Visa',
-            description: 'Payer en ligne en toute sécurité avec votre carte virtuelle',
+            description: 'Payez en ligne en toute sécurité avec votre carte virtuelle',
             icon: '/images/services/visa.png',
             color: 'bg-[#0646D8]',
         },
         {
             title: 'Alibaba & AliExpress',
-            description: 'Payer facilement vos commandes Alibaba et AliExpress.',
+            description: 'Payez facilement vos commandes Alibaba et AliExpress.',
             icon: '/images/services/alibaba.svg',
             color: 'bg-[#F97316]',
         },
         {
             title: 'E-SIM',
-            description: 'Rester connecté partout dans le monde avec nos E-SIM',
+            description: 'Restez connecté partout dans le monde avec nos E-SIM',
             icon: '/images/services/carte-sim.png',
             color: 'bg-[#10B981]',
         },
         {
             title: 'Mobile Money',
-            description: 'Recharger et utiliser votre Mobile Money facilement',
+            description: 'Rechargez et utilisez votre Mobile Money facilement',
             icon: '/images/services/mobile-money.png',
             color: 'bg-[#EAB308]',
         },
         {
             title: 'Western Union',
-            description: 'Envoyer et recevoir de l\'argent avec Western Union',
+            description: 'Envoyez et recevez de l\'argent avec Western Union',
             icon: '/images/services/western-union.png',
             color: 'bg-black',
         },
@@ -129,7 +130,7 @@ export default function Home() {
 
     return (
         <>
-            <Head title="Accueil" />
+            <Entete />
 
             <PublicLayout>
                 {/* HERO */}
@@ -312,6 +313,9 @@ export default function Home() {
                     benefits={benefits}
                     steps={steps}
                 />
+
+                {/* Sections ajoutées : opération, publics, moyens de paiement, sécurité, questions, contact, compte */}
+                <SectionsAccueil />
 
                 {/* Trust Bar */}
                 <TrustBar />

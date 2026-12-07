@@ -1,5 +1,4 @@
 import PublicLayout from '@/Layouts/PublicLayout';
-import { Head } from '@inertiajs/react';
 import {
     ArrowRightLeft,
     CreditCard,
@@ -9,7 +8,9 @@ import {
     ShieldCheck,
     Download,
 } from 'lucide-react';
-import { FaGooglePlay, FaApple } from 'react-icons/fa';
+import { BoutonsBoutiques, BoutonsCompte, useBoutiquesDisponibles } from '@/Components/Blocs';
+import Entete from '@/Components/Entete';
+import SectionsTransactions from '@/Components/transactions/SectionsTransactions';
 import { COMPANY } from '@/config/company';
 import Footer from '@/Components/Footer';
 
@@ -129,9 +130,10 @@ const transactions = [
 ];
 
 export default function Transactions() {
+    const boutiques = useBoutiquesDisponibles();
     return (
         <PublicLayout>
-            <Head title="Transactions" />
+            <Entete />
 
             {/* HERO */}
             <section className="bg-[#F7F9FC] py-14 md:py-20 relative overflow-hidden"
@@ -249,8 +251,11 @@ export default function Transactions() {
                 </div>
             </section>
 
+            {/* Sections ajoutées : opérations, déroulement, statuts, historique, sécurité, problème */}
+            <SectionsTransactions />
+
             {/* CTA FINAL */}
-            <section className="pb-16">
+            <section className="py-10 md:py-16">
                 <div className="mx-auto max-w-[1280px] px-4 md:px-6">
 
                     <div className="rounded-3xl bg-[#0646D8] px-6 py-10 text-center text-white md:px-12 md:py-16">
@@ -265,25 +270,12 @@ export default function Transactions() {
                             Téléchargez {COMPANY.name} aujourd'hui et gérez votre argent partout.
                         </p>
 
-                        <div className="mt-8 flex flex-wrap justify-center gap-4">
-
-                            <a
-                                href="#"
-                                className="flex items-center gap-3 rounded-xl bg-black px-5 py-3"
-                            >
-                                <FaGooglePlay />
-                                Google Play
-                            </a>
-
-                            <a
-                                href="#"
-                                className="flex items-center gap-3 rounded-xl bg-black px-5 py-3"
-                            >
-                                <FaApple />
-                                App Store
-                            </a>
-
-                        </div>
+                        {/* Boutiques d'applications si leur adresse est réglée ; sinon, les boutons du compte. */}
+                        {boutiques ? (
+                            <BoutonsBoutiques className="mt-8 justify-center" />
+                        ) : (
+                            <BoutonsCompte className="mt-8 justify-center" />
+                        )}
 
                     </div>
 

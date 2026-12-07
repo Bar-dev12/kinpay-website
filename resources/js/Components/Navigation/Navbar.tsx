@@ -4,7 +4,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Globe, ChevronDown } from 'lucide-react';
 import { FaGooglePlay, FaApple } from 'react-icons/fa';
 import { COMPANY } from '@/config/company';
-import { useLiensVitrine, useLogo } from '@/lib/vitrine';
+import { useLiensVitrine, useLogo, useVitrine } from '@/lib/vitrine';
 import MenuDeroulant from './MenuDeroulant';
 
 const navigation = [
@@ -25,17 +25,12 @@ const ENTREE = 'flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left text
 export default function Navbar() {
     const { url } = usePage();
     const liens = useLiensVitrine();
+    const { telechargement } = useVitrine();
     const logo = useLogo(84);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [menu, setMenu] = useState<MenuOuvert>(null);
     const fermer = useCallback(() => setMenu(null), []);
     const basculer = (nom: Exclude<MenuOuvert, null>) => () => setMenu((m) => (m === nom ? null : nom));
-    const languages = [
-        { code: 'FR', name: 'Français' },
-        { code: 'EN', name: 'EnglishF' },
-        { code: 'LN', name: 'Lingala' },
-    ];
-
     const isActive = (href: string) => {
         if (href === '/') {
             return url === '/';
@@ -44,19 +39,18 @@ export default function Navbar() {
         return url.startsWith(href);
     };
 
-    const telechargements = (
-        <>
-            <a href="#" className={ENTREE}>
-                <FaGooglePlay className="text-[#0646D8]" />
-                <span>Google Play</span>
-            </a>
-
-            <a href="#" className={ENTREE}>
-                <FaApple className="text-[#0646D8]" />
-                <span>App Store</span>
-            </a>
-        </>
-    );
+    // Boutiques d'applications : seules celles dont l'adresse est réglée (config/vitrine.php).
+    // Sans aucune adresse, le menu « Télécharger l'app » n'est pas affiché.
+    const boutiques = [
+        { nom: 'Google Play', href: telechargement.google_play, Icone: FaGooglePlay },
+        { nom: 'App Store', href: telechargement.app_store, Icone: FaApple },
+    ].filter((b) => b.href);
+    const telechargements = boutiques.map(({ nom, href, Icone }) => (
+        <a key={nom} href={href} className={ENTREE} target="_blank" rel="noopener noreferrer">
+            <Icone className="text-[#0646D8]" aria-hidden="true" />
+            <span>{nom}</span>
+        </a>
+    ));
 
     return (
         <header className="relative z-50 bg-[#0646D8] text-white">
@@ -80,7 +74,7 @@ export default function Navbar() {
                 </Link>
 
                 {/* Desktop / tablette / mobile large navigation */}
-                <nav className="hidden items-center gap-5 sm:flex lg:gap-8">
+                <nav className="hidden items-center gap-5 md:flex lg:gap-8">
                     {navigation.map((item) => (
                         <Link
                             key={item.href}
@@ -97,22 +91,24 @@ export default function Navbar() {
                     ))}
                 </nav>
 
-                <div className="hidden items-center gap-3 sm:flex lg:gap-4">
-                    <MenuDeroulant
-                        ouvert={menu === 'telecharger'}
-                        basculer={basculer('telecharger')}
-                        fermer={fermer}
-                        boutonClassName="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-white/40 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10"
-                        panneauClassName={`${PANNEAU} right-0 w-max min-w-44`}
-                        declencheur={
-                            <>
-                                Télécharger l'app
-                                <ChevronDown size={16} aria-hidden="true" />
-                            </>
-                        }
-                    >
-                        {telechargements}
-                    </MenuDeroulant>
+                <div className="hidden items-center gap-3 md:flex lg:gap-4">
+                    {boutiques.length > 0 && (
+                        <MenuDeroulant
+                            ouvert={menu === 'telecharger'}
+                            basculer={basculer('telecharger')}
+                            fermer={fermer}
+                            boutonClassName="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-white/40 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10"
+                            panneauClassName={`${PANNEAU} right-0 w-max min-w-44`}
+                            declencheur={
+                                <>
+                                    Télécharger l'app
+                                    <ChevronDown size={16} aria-hidden="true" />
+                                </>
+                            }
+                        >
+                            {telechargements}
+                        </MenuDeroulant>
+                    )}
 
                     <MenuDeroulant
                         ouvert={menu === 'compte'}
@@ -168,7 +164,7 @@ export default function Navbar() {
                         setMobileMenuOpen(!mobileMenuOpen);
                         setMenu(null);
                     }}
-                    className="-mr-1 rounded-lg p-2 transition hover:bg-white/10 sm:hidden"
+                    className="-mr-1 rounded-lg p-2 transition hover:bg-white/10 md:hidden"
                 >
                     {mobileMenuOpen ? (
                         <X size={28} strokeWidth={2} aria-hidden="true" />
@@ -185,7 +181,7 @@ export default function Navbar() {
             {mobileMenuOpen && (
                 <div
                     id="menu-mobile"
-                    className="border-t border-white/15 bg-[#06318F] sm:hidden"
+                    className="border-t border-white/15 bg-[#06318F] md:hidden"
                     onKeyDown={(e) => {
                         if (e.key === 'Escape' && !menu) {
                             setMobileMenuOpen(false);
@@ -230,22 +226,24 @@ export default function Navbar() {
                                 </a>
                             </div>
 
-                            <div className="mt-3 flex items-center justify-between gap-4">
-                                <MenuDeroulant
-                                    ouvert={menu === 'telecharger'}
-                                    basculer={basculer('telecharger')}
-                                    fermer={fermer}
-                                    boutonClassName="flex h-11 items-center gap-2 rounded-xl text-sm font-semibold text-white transition"
-                                    panneauClassName={`${PANNEAU} left-0 w-48`}
-                                    declencheur={
-                                        <>
-                                            Télécharger l'app
-                                            <ChevronDown size={16} aria-hidden="true" />
-                                        </>
-                                    }
-                                >
-                                    {telechargements}
-                                </MenuDeroulant>
+                            <div className={`mt-3 flex items-center gap-4 ${boutiques.length > 0 ? 'justify-between' : 'justify-end'}`}>
+                                {boutiques.length > 0 && (
+                                    <MenuDeroulant
+                                        ouvert={menu === 'telecharger'}
+                                        basculer={basculer('telecharger')}
+                                        fermer={fermer}
+                                        boutonClassName="flex h-11 items-center gap-2 rounded-xl text-sm font-semibold text-white transition"
+                                        panneauClassName={`${PANNEAU} left-0 w-48`}
+                                        declencheur={
+                                            <>
+                                                Télécharger l'app
+                                                <ChevronDown size={16} aria-hidden="true" />
+                                            </>
+                                        }
+                                    >
+                                        {telechargements}
+                                    </MenuDeroulant>
+                                )}
 
                                 <MenuDeroulant
                                     ouvert={menu === 'langue'}

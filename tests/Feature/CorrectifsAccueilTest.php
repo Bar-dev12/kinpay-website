@@ -8,7 +8,8 @@ class CorrectifsAccueilTest extends TestCase
 {
     public function test_une_adresse_inconnue_affiche_la_page_introuvable_en_francais(): void
     {
-        $response = $this->get('/a-propos');
+        // /a-propos est désormais une vraie page (FinitionContenuTest) : l'adresse testée ici n'existe pas.
+        $response = $this->get('/page-qui-n-existe-pas');
 
         $response->assertStatus(404);
         $response->assertSee('<html lang="fr">', false);

@@ -4,10 +4,9 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
-const appName = import.meta.env.VITE_APP_NAME || 'KinPay';
-
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    // Le titre complet de chaque page vient du serveur (lang/fr/commun.php).
+    title: (title) => title,
 
     resolve: (name) =>
         resolvePageComponent(
