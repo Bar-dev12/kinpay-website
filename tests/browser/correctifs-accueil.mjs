@@ -407,7 +407,8 @@ console.log('\n6. Contact, page introuvable, police, poids');
 {
     const { contexte, page } = await nouvellePage(1440, 900);
     await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-    await page.locator('footer a', { hasText: 'Contact' }).click();
+    // Pied de page compact : le lien « Contact » figure dans les deux dispositions ; celui qui est affiché est suivi.
+    await page.locator('footer a:visible', { hasText: 'Contact' }).click();
     await page.waitForURL('**/help#contact');
     await page.waitForTimeout(1500);
     const haut = await page.evaluate(() => Math.round(document.getElementById('contact')?.getBoundingClientRect().top ?? -9999));

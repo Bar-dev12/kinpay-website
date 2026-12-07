@@ -226,13 +226,14 @@ for (const largeur of [360, 390, 412]) {
         return {
             liste,
             hauteur: Math.round(cadre.height),
-            colonnes: new Set([...racine.querySelectorAll('h3, h4')].map((t) => Math.round(t.getBoundingClientRect().left))).size,
-            logo: !!racine.querySelector('img[alt]'),
+            // Pied de page compact : les colonnes n'ont plus de titre ; elles se comptent sur les liens affichés.
+            colonnes: new Set([...racine.querySelectorAll('nav a')].filter((a) => a.getBoundingClientRect().height > 0).map((a) => Math.round(a.getBoundingClientRect().left))).size,
+            logo: [...racine.querySelectorAll('img[alt]')].some((i) => i.getBoundingClientRect().height > 0),
             annee: racine.textContent.includes(String(new Date().getFullYear())),
         };
     });
-    verifier(textes.logo && textes.annee && textes.colonnes >= 2, `${largeur} px : logo, colonnes de liens (${textes.colonnes}) et copyright`);
-    verifier(textes.hauteur <= 900, `${largeur} px : hauteur du pied de page contenue`, `${textes.hauteur} px`);
+    verifier(textes.logo && textes.annee && textes.colonnes === 2, `${largeur} px : logo, colonnes de liens (${textes.colonnes}) et copyright`);
+    verifier(textes.hauteur <= 450, `${largeur} px : hauteur du pied de page de 450 px au plus`, `${textes.hauteur} px`);
 
     // Fond réellement peint : le pied de page photographié sans son texte.
     await page.addStyleTag({ content: 'footer * { color: transparent !important; text-decoration-color: transparent !important; } footer svg, footer img { visibility: hidden !important; }' });

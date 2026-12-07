@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { FaFacebook, FaInstagram, FaLinkedin } from 'react-icons/fa';
 import { BoutonsBoutiques, useBoutiquesDisponibles } from '@/Components/Blocs';
 import { COMPANY } from '@/config/company';
-import { useLogo, useVitrine } from '@/lib/vitrine';
+import { useLiensVitrine, useLogo, useVitrine } from '@/lib/vitrine';
 
 /** Lien du pied de page : 44 px de haut pour le toucher, à toutes les largeurs. */
 const LIEN = 'inline-flex min-h-11 min-w-11 items-center rounded-sm transition hover:text-white';
@@ -18,19 +18,24 @@ const RESEAUX = [
 
 const LEGAL = ['conditions', 'confidentialite', 'mentions'] as const;
 
+/** Lien du pied de page sur mobile : toute la largeur de sa colonne, 44 px de haut par remplissage. */
+const LIEN_MOBILE = 'flex min-h-11 items-center rounded-sm transition hover:text-white';
+
 /**
  * Pied de page, commun à toutes les pages.
  *
- * Sur mobile : logo et phrase d'accroche, puis les liens sur deux colonnes
- * (Produits, Entreprise), le compte, le contact, les informations légales et
- * le copyright. Sur ordinateur, la disposition en cinq colonnes est conservée.
+ * Sous 768 px, il est compact : logo réduit et phrase d'une ligne, un seul
+ * bloc de liens sur deux colonnes sans titre, puis la ligne finale (copyright,
+ * pages légales). À partir de 768 px, la disposition en colonnes titrées est
+ * conservée, avec la ligne « Nous joindre ».
  *
  * Boutiques d'applications, pages légales et réseaux sociaux ne sont affichés
  * que si leur adresse est réglée dans config/vitrine.php.
  */
 export default function Footer() {
     const logo = useLogo(108);
-    const { liens, legal, reseaux, textes } = useVitrine();
+    const { legal, reseaux, textes } = useVitrine();
+    const liens = useLiensVitrine();
     const boutiques = useBoutiquesDisponibles();
     const pied = textes.pied;
     const pagesLegales = LEGAL.filter((cle) => legal[cle]);
@@ -38,9 +43,74 @@ export default function Footer() {
 
     return (
         <footer className="bg-[#0646D8] text-white">
-            <div className="mx-auto max-w-[1280px] px-4 pb-10 pt-10 md:px-6 md:pb-16 md:pt-12">
+            <div className="mx-auto max-w-[1280px] px-4 pb-6 pt-6 md:px-6 md:pb-16 md:pt-12">
 
-                <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:gap-y-10 lg:grid-cols-5">
+                {/* Mobile : logo, phrase, liens sur deux colonnes */}
+                <div className="md:hidden">
+
+                    <div className="flex items-center gap-3">
+                        <img
+                            src={logo.src}
+                            srcSet={logo.srcSet}
+                            sizes="60px"
+                            alt={COMPANY.name}
+                            width={60}
+                            height={40}
+                            className="h-10 w-auto shrink-0"
+                        />
+                        <p className="text-sm text-white/90">
+                            {pied.accroche}
+                        </p>
+                    </div>
+
+                    <nav aria-label={pied.navigation} className="mt-3 grid grid-cols-2 gap-x-6 text-sm text-white/90">
+                        <ul>
+                            <li>
+                                <Link href="/services" className={LIEN_MOBILE}>
+                                    {pied.liens.services}
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/transactions" className={LIEN_MOBILE}>
+                                    {pied.liens.transactions}
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/a-propos" className={LIEN_MOBILE}>
+                                    {pied.liens.apropos}
+                                </Link>
+                            </li>
+                        </ul>
+                        <ul>
+                            <li>
+                                <Link href="/help" className={LIEN_MOBILE}>
+                                    {pied.liens.aide}
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/help#contact" className={LIEN_MOBILE}>
+                                    {pied.liens.contact}
+                                </Link>
+                            </li>
+                            <li>
+                                <a href={liens.inscription} className={LIEN_MOBILE}>
+                                    {textes.compte.creer}
+                                </a>
+                            </li>
+                            <li>
+                                <a href={liens.connexion} className={LIEN_MOBILE}>
+                                    {textes.compte.connexion}
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+
+                    {boutiques && <BoutonsBoutiques className="mt-3" />}
+
+                </div>
+
+                {/* À partir de 768 px : colonnes titrées */}
+                <div className="hidden grid-cols-2 gap-x-6 gap-y-8 md:grid md:gap-y-10 lg:grid-cols-5">
 
                     {/* Logo */}
                     <div className="col-span-2">
@@ -166,7 +236,7 @@ export default function Footer() {
                 </div>
 
                 {/* Contact et informations légales */}
-                <div className="mt-8 grid gap-x-6 gap-y-6 border-t border-white/15 pt-6 md:grid-cols-2">
+                <div className="mt-8 hidden gap-x-6 gap-y-6 border-t border-white/15 pt-6 md:grid md:grid-cols-2">
 
                     <div>
                         <h3 className={TITRE}>
@@ -199,15 +269,28 @@ export default function Footer() {
 
                 </div>
 
-                <div className="mt-6 flex flex-col gap-2 border-t border-white/15 pt-5 text-sm text-white/90 md:flex-row md:items-center md:justify-between">
+                {/* Ligne finale : copyright, pages légales (mobile) et réseaux sociaux qui ont une adresse */}
+                <div className="mt-6 flex flex-col gap-2 border-t border-white/15 pt-5 text-sm text-white/90 max-md:mt-3 max-md:gap-0 max-md:pt-3 max-md:text-[13px] md:flex-row md:items-center md:justify-between">
 
                     <p>
                         © {new Date().getFullYear()} {COMPANY.name}.
                         Tous droits réservés.
                     </p>
 
+                    {pagesLegales.length > 0 && (
+                        <ul aria-label={pied.legal.titre} className="flex flex-wrap gap-x-5 md:hidden">
+                            {pagesLegales.map((cle) => (
+                                <li key={cle}>
+                                    <a href={legal[cle]} className={LIEN}>
+                                        {pied.legal[cle]}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+
                     {reseauxAffiches.length > 0 && (
-                        <ul aria-label={pied.reseaux} className="flex flex-wrap gap-x-6">
+                        <ul aria-label={pied.reseaux} className="flex flex-wrap gap-x-6 text-sm">
                             {reseauxAffiches.map(({ cle, nom, Icone }) => (
                                 <li key={cle}>
                                     <a

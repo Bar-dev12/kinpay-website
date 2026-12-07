@@ -43,6 +43,15 @@ return [
 
     'pied' => [
         'navigation' => 'Liens du pied de page',
+        // Pied de page compact, sous 768 px : phrase d'une ligne et liens sans titre de colonne.
+        'accroche' => 'Votre argent, partout avec vous.',
+        'liens' => [
+            'services' => 'Services',
+            'transactions' => 'Transactions',
+            'apropos' => 'À propos',
+            'aide' => "Centre d'aide",
+            'contact' => 'Contact',
+        ],
         'compte' => [
             'titre' => 'Votre compte',
         ],

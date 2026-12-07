@@ -8,7 +8,9 @@
  *     forme (écarts déjà consignés des branches précédentes, coquilles
  *     corrigées, images réparées) ;
  *   - RETRAITS : une valeur de la référence n'est plus attendue (liens « # »,
- *     liens de téléchargement non confirmés, images absentes du dépôt).
+ *     liens de téléchargement non confirmés, images absentes du dépôt) ;
+ *   - RETRAITS_MOBILE : lignes du pied de page qui ne s'affichent plus sous
+ *     768 px, retirées une seule fois chacune.
  * Une valeur de la référence qui n'est ni présente, ni remplacée, ni retirée
  * fait échouer le test.
  *
@@ -168,16 +170,37 @@ export const RETRAITS = {
 };
 
 /**
+ * Pied de page compact (branche pied-mobile). Sous 768 px, le pied de page n'affiche
+ * plus sa phrase de présentation ni ses colonnes titrées : les quatre liens « Produits »,
+ * qui menaient tous à /services, y deviennent un seul lien « Services ». Ces lignes de
+ * texte restent affichées à partir de 768 px, et leurs liens restent dans la page.
+ * Chacune n'est retirée qu'une fois de ce qui est attendu : ses autres occurrences
+ * sur la page restent exigées.
+ */
+export const RETRAITS_MOBILE = [
+    "L-KinPay simplifie les paiements, transferts d'argent, Mobile Money, cartes virtuelles et E-SIM dans une seule application.",
+    'Produits',
+    'Paiements',
+    'Transferts',
+    'Mobile Money',
+    'E-SIM',
+    'Entreprise',
+];
+const LARGEUR_MOBILE = 768;
+
+/**
  * Valeurs de la référence absentes du relevé. Une valeur présente n fois dans la
  * référence doit l'être au moins n fois aujourd'hui (formes admises comprises).
  */
-export function contenuManquant(attendu, releve) {
+export function contenuManquant(attendu, releve, largeur = 1440) {
     const manquants = [];
     for (const champ of ['lignes', 'liens', 'images', 'fonds']) {
         const reste = new Map();
         for (const valeur of releve[champ]) reste.set(valeur, (reste.get(valeur) ?? 0) + 1);
+        const retiresUneFois = new Set(champ === 'lignes' && largeur < LARGEUR_MOBILE ? RETRAITS_MOBILE : []);
         for (const valeur of attendu[champ]) {
             if (valeur in RETRAITS[champ]) continue;
+            if (retiresUneFois.delete(valeur)) continue;
             const formes = REMPLACEMENTS[champ][valeur] ?? [valeur];
             const trouvee = formes.find((forme) => (reste.get(forme) ?? 0) > 0);
             if (trouvee === undefined) manquants.push(`${champ} : « ${valeur} »`);
@@ -205,7 +228,7 @@ async function principal() {
             await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
             await parcourir(page);
             const releve = await releverContenu(page);
-            const manquants = contenuManquant(attendu, releve);
+            const manquants = contenuManquant(attendu, releve, largeur);
             for (const champ of ['lignes', 'liens', 'images', 'fonds']) {
                 for (const valeur of attendu[champ]) {
                     if (valeur in REMPLACEMENTS[champ]) employes.REMPLACEMENTS.add(`${champ} : ${valeur}`);

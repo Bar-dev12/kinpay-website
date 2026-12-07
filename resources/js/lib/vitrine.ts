@@ -19,6 +19,8 @@ export type Boutiques = Partial<Record<'google_play' | 'app_store', string>>;
 export type TextesCommuns = {
     pied: {
         navigation: string;
+        accroche: string;
+        liens: { services: string; transactions: string; apropos: string; aide: string; contact: string };
         compte: { titre: string };
         contact: { titre: string; texte: string; lien: string };
         legal: { titre: string; conditions: string; confidentialite: string; mentions: string };
