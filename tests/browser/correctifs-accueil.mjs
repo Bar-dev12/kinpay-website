@@ -17,7 +17,7 @@
  */
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { parcourir } from './contenu-inchange.mjs';
+import { parcourir } from './contenu-conserve.mjs';
 
 const require = createRequire(process.env.PLAYWRIGHT_DIR ? join(process.env.PLAYWRIGHT_DIR, '/') : import.meta.url);
 const { chromium } = require('playwright');
@@ -106,11 +106,18 @@ console.log('\n1. Barre et menus au clavier');
     await page.mouse.click(700, 600);
     verifier((await compte.getAttribute('aria-expanded')) === 'false', 'un clic à l’extérieur ferme le menu Compte');
 
+    // Finition du contenu : le menu « Télécharger l'app » ne s'affiche que si config/vitrine.php
+    // donne l'adresse d'une boutique. Sans adresse confirmée, il est absent de la barre.
     const telecharger = page.locator('header button', { hasText: "Télécharger l'app" });
-    await telecharger.focus();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Escape');
-    verifier((await telecharger.getAttribute('aria-expanded')) === 'false', 'Échap ferme le menu Télécharger');
+    if (await telecharger.count()) {
+        await telecharger.focus();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Escape');
+        verifier((await telecharger.getAttribute('aria-expanded')) === 'false', 'Échap ferme le menu Télécharger');
+    } else {
+        const diese = await page.$$eval('header a', (as) => as.filter((a) => (a.getAttribute('href') ?? '#') === '#').length);
+        verifier(diese === 0, 'menu Télécharger masqué sans adresse de boutique, aucun lien « # » dans la barre');
+    }
 
     const acces = await page.$$eval('header > div > div a', (as) =>
         as.filter((a) => a.offsetParent).map((a) => [a.textContent.trim(), a.getAttribute('href')]),
@@ -406,7 +413,7 @@ console.log('\n6. Contact, page introuvable, police, poids');
     const haut = await page.evaluate(() => Math.round(document.getElementById('contact')?.getBoundingClientRect().top ?? -9999));
     verifier(haut > -40 && haut < 200, '« Contact » ouvre l’aide sur le formulaire de contact', `haut du bloc à ${haut} px`);
 
-    const reponse = await page.goto(BASE + '/a-propos');
+    const reponse = await page.goto(BASE + '/page-qui-n-existe-pas');
     const introuvable = await page.evaluate(() => ({
         langue: document.documentElement.lang,
         titre: document.querySelector('h1')?.textContent,

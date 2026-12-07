@@ -18,13 +18,13 @@
  *      boucles arrêtées en mouvement réduit.
  *
  * Variables : BASE_URL (défaut http://127.0.0.1:8190), PLAYWRIGHT_DIR, CHROMIUM_PATH.
- * Le contenu lui-même est comparé par contenu-inchange.mjs.
+ * Le contenu lui-même est contrôlé par contenu-conserve.mjs.
  */
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LARGEURS, PAGES, parcourir, releverContenu, retirerEcartsAutorises } from './contenu-inchange.mjs';
+import { LARGEURS, PAGES, PAGES_REFERENCE, contenuManquant, parcourir, releverContenu } from './contenu-conserve.mjs';
 
 const ici = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(process.env.PLAYWRIGHT_DIR ? join(process.env.PLAYWRIGHT_DIR, '/') : import.meta.url);
@@ -63,17 +63,9 @@ async function ouvrir(largeur, options = {}) {
     return { contexte, page, erreurs };
 }
 
-/** Les images absentes du dépôt avant cette branche (référence) ne comptent pas comme erreurs. */
-function erreursNouvelles(erreurs, chemin) {
-    const connues = new Set(reference[`${chemin} @ 1440`].images);
-    return erreurs.filter((e) => {
-        if (!e.texte.startsWith('Failed to load resource')) return true;
-        try {
-            return !connues.has(decodeURI(new URL(e.url).pathname));
-        } catch {
-            return true;
-        }
-    });
+/** Les images de la page Services sont réparées : plus aucune erreur de console n'est admise. */
+function erreursNouvelles(erreurs) {
+    return erreurs;
 }
 
 // 1 et 2. Débordement, console, DOM rendu tel quel, CLS.
@@ -155,12 +147,11 @@ for (const chemin of PAGES) {
     const barre = await page.evaluate(() => document.querySelector('header')?.getAttribute('data-motion-barre'));
     verifier(barre === 'visible', `${chemin} : la barre ne s'efface pas en mouvement réduit`);
     await parcourir(page);
-    // Écarts autorisés des correctifs de l'accueil retirés (voir contenu-inchange.mjs).
-    const { releve: contenu, ecarts } = retirerEcartsAutorises(`${chemin} @ 1440`, await releverContenu(page));
-    verifier(
-        ecarts.length === 0 && JSON.stringify(contenu.lignes) === JSON.stringify(reference[`${chemin} @ 1440`].lignes),
-        `${chemin} : contenu identique en mouvement réduit`,
-    );
+    // Contenu de référence conservé (écarts admis listés dans contenu-conserve.mjs).
+    if (PAGES_REFERENCE.includes(chemin)) {
+        const manquants = contenuManquant(reference[`${chemin} @ 1440`], await releverContenu(page));
+        verifier(manquants.length === 0, `${chemin} : contenu conservé en mouvement réduit${manquants.length ? ` (${manquants[0]})` : ''}`);
+    }
     verifier(erreursNouvelles(erreurs, chemin).length === 0, `${chemin} : aucune erreur de console`);
     await contexte.close();
 }
@@ -234,12 +225,9 @@ console.log('\n5. Sans JavaScript, et si l\'animation échoue');
                     getComputedStyle(el).opacity === '0',
             ).length,
         }));
-        const { releve: contenu, ecarts } = retirerEcartsAutorises('/ @ 1440', await releverContenu(page));
+        const manquants = contenuManquant(reference['/ @ 1440'], await releverContenu(page));
         verifier(etat.actif === null, `${nom} : mouvement retiré`);
-        verifier(
-            ecarts.length === 0 && JSON.stringify(contenu) === JSON.stringify(reference['/ @ 1440']),
-            `${nom} : contenu complet et identique`,
-        );
+        verifier(manquants.length === 0, `${nom} : contenu complet${manquants.length ? ` (${manquants[0]})` : ''}`);
         verifier(etat.opacites === 0, `${nom} : aucun élément transparent`);
         verifier(erreursNouvelles(erreurs, '/').length === 0, `${nom} : aucune erreur de console`);
         await contexte.close();
@@ -522,7 +510,8 @@ for (const largeur of [1440, 390]) {
             .flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((c) => !['offset', 'easing', 'composite', 'computedOffset'].includes(c)))),
     }), RETIRES);
     verifier(etat.retires === 0, `${largeur} px : aucun arc, jauge, trait, courbe, grille ni particule dans le DOM`);
-    verifier(etat.lumieres === 2, `${largeur} px : lumière douce sur le bandeau bleu et le pied de page (${etat.lumieres})`);
+    // Finition du contenu : un troisième fond bleu, le panneau « compte » en fin de page, reçoit la même lumière.
+    verifier(etat.lumieres === 3, `${largeur} px : lumière douce sur le bandeau bleu, le panneau de compte et le pied de page (${etat.lumieres})`);
     verifier(etat.imagesLumiere.length > 0 && etat.imagesLumiere.every((c) => c === 'transform'), `${largeur} px : la lumière ne bouge que par transform`);
 
     if (largeur >= 768) {

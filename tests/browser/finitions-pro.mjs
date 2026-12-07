@@ -20,7 +20,7 @@
  */
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { LARGEURS, PAGES, parcourir } from './contenu-inchange.mjs';
+import { LARGEURS, PAGES, parcourir } from './contenu-conserve.mjs';
 
 const require = createRequire(process.env.PLAYWRIGHT_DIR ? join(process.env.PLAYWRIGHT_DIR, '/') : import.meta.url);
 const { chromium } = require('playwright');
@@ -138,7 +138,7 @@ for (const largeur of LARGEURS) {
     const page = await contexte.newPage();
     const demandes = [];
     page.on('request', (r) => demandes.push(new URL(r.url()).pathname));
-    const reponse = await page.goto(BASE + '/a-propos', { waitUntil: 'networkidle' });
+    const reponse = await page.goto(BASE + '/page-qui-n-existe-pas', { waitUntil: 'networkidle' });
     const etat = await page.evaluate(() => {
         const trait = document.querySelector('header .ligne-doree');
         const img = document.querySelector('header img');

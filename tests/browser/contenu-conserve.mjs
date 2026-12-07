@@ -1,0 +1,250 @@
+/**
+ * Le contenu existant est conservé : chaque ligne de texte, chaque lien et chaque
+ * image du relevé de référence (tests/browser/reference/contenu.json) reste
+ * présent sur sa page, aux quatre largeurs du relevé. Les ajouts sont permis.
+ *
+ * Seuls écarts admis, tous listés ici :
+ *   - REMPLACEMENTS : une valeur de la référence est attendue sous une autre
+ *     forme (écarts déjà consignés des branches précédentes, coquilles
+ *     corrigées, images réparées) ;
+ *   - RETRAITS : une valeur de la référence n'est plus attendue (liens « # »,
+ *     liens de téléchargement non confirmés, images absentes du dépôt).
+ * Une valeur de la référence qui n'est ni présente, ni remplacée, ni retirée
+ * fait échouer le test.
+ *
+ * Le relevé se fait après avoir parcouru toute la page et laissé les
+ * apparitions se terminer. Le texte mouvant de la scène du hero et les copies
+ * techniques (data-motion-clone) sont écartés.
+ *
+ *   node tests/browser/contenu-conserve.mjs
+ *
+ * Variables : BASE_URL (défaut http://127.0.0.1:8190), PLAYWRIGHT_DIR,
+ * CHROMIUM_PATH, REFERENCE (fichier de référence).
+ */
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ici = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(process.env.PLAYWRIGHT_DIR ? join(process.env.PLAYWRIGHT_DIR, '/') : import.meta.url);
+const { chromium } = require('playwright');
+
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:8190';
+const REFERENCE = process.env.REFERENCE ?? join(ici, 'reference', 'contenu.json');
+
+/** Pages du menu. Les quatre premières figurent dans le relevé de référence. */
+export const PAGES = ['/', '/transactions', '/services', '/help', '/a-propos'];
+export const PAGES_REFERENCE = ['/', '/transactions', '/services', '/help'];
+export const LARGEURS = [360, 768, 1280, 1440];
+
+/** Parcourt la page de haut en bas pour déclencher les apparitions, puis attend leur fin. */
+export async function parcourir(page) {
+    const hauteur = await page.evaluate(() => document.documentElement.scrollHeight);
+    const vue = page.viewportSize().height;
+    for (let y = 0; y <= hauteur; y += Math.round(vue * 0.6)) {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+        await page.waitForTimeout(120);
+    }
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(800);
+}
+
+/** Relevé du contenu tel qu'un visiteur le voit. */
+export async function releverContenu(page) {
+    return page.evaluate(() => {
+        const style = document.createElement('style');
+        style.textContent =
+            '[data-hero-animation] [aria-hidden="true"], [data-motion-clone] { display: none !important; }';
+        document.head.appendChild(style);
+        const lignes = document.body.innerText
+            .split('\n')
+            .map((l) => l.replace(/\s+/g, ' ').trim())
+            .filter(Boolean);
+        style.remove();
+
+        const horsClone = (el) => !el.closest('[data-motion-clone]');
+        const liens = [...document.querySelectorAll('a')]
+            .filter(horsClone)
+            .map((a) => `${a.getAttribute('href')} | ${a.textContent.replace(/\s+/g, ' ').trim()}`);
+        const images = [...document.querySelectorAll('img')].filter(horsClone).map((img) => img.getAttribute('src'));
+        const fonds = new Set();
+        for (const el of document.querySelectorAll('body *')) {
+            if (!horsClone(el)) continue;
+            const fond = getComputedStyle(el).backgroundImage;
+            for (const m of fond.matchAll(/url\("?([^")]+)"?\)/g)) fonds.add(new URL(m[1]).pathname);
+        }
+        return { lignes, liens, images, fonds: [...fonds].sort() };
+    });
+}
+
+const LEGENDE_TELEPHONE =
+    'Solde disponible : 1 430 000 CDF, reçu. Mobile Money : M-Pesa, Airtel Money, Orange Money, Afrimoney. Crypto (bientôt) : Bitcoin, USDT, Ethereum, USDC.';
+const LEGENDE_DEUX_SCENES =
+    `L-KinPay, deux scènes animées. Application sur téléphone : ${LEGENDE_TELEPHONE} ` +
+    "Application Marchand sur terminal de paiement (POS) : le terminal imprime un reçu de paiement, transaction réussie. Fonctions : paiement par puce NFC, paiement Mobile Money, paiement Carte bancaire, historique des transactions, retrait des fonds. Vitesse d'impression 80 mm/s, rouleau papier 40 mm, découpe papier bidirectionnelle.";
+
+/**
+ * Valeurs de la référence attendues sous une autre forme. Chaque entrée donne
+ * les formes admises aujourd'hui ; l'une d'elles doit être présente.
+ */
+export const REMPLACEMENTS = {
+    lignes: {
+        // Écart déjà consigné (scène POS) : la légende décrit les deux scènes ;
+        // en mouvement réduit, elle reste l'ancienne.
+        [LEGENDE_TELEPHONE]: [LEGENDE_DEUX_SCENES, LEGENDE_TELEPHONE],
+        // Coquilles corrigées (accueil, cartes de Nos services).
+        'Payez vos factures, sachats et services en toute sécurité': ['Payez vos factures, achats et services en toute sécurité'],
+        'Payer en ligne en toute sécurité avec votre carte virtuelle': ['Payez en ligne en toute sécurité avec votre carte virtuelle'],
+        'Payer facilement vos commandes Alibaba et AliExpress.': ['Payez facilement vos commandes Alibaba et AliExpress.'],
+        'Rester connecté partout dans le monde avec nos E-SIM': ['Restez connecté partout dans le monde avec nos E-SIM'],
+        'Recharger et utiliser votre Mobile Money facilement': ['Rechargez et utilisez votre Mobile Money facilement'],
+        "Envoyer et recevoir de l'argent avec Western Union": ["Envoyez et recevez de l'argent avec Western Union"],
+        // Coquilles corrigées (page Services).
+        'Paiement rapide et sécurisé depuis votre portefeuilleL-KinPay.': ['Paiement rapide et sécurisé depuis votre portefeuille L-KinPay.'],
+        "Rester connecté avec vos proches grâce aux services de transfert d'argent Ria depuis votre compte L-KinPay.": [
+            "Restez connecté avec vos proches grâce aux services de transfert d'argent Ria depuis votre compte L-KinPay.",
+        ],
+    },
+    liens: {
+        // Écart déjà consigné (correctifs de l'accueil) : le lien « Contact » mène au formulaire.
+        '/contact | Contact': ['/help#contact | Contact'],
+        // La page À propos existe : son lien y mène directement (/about redirige).
+        '/about | À propos': ['/a-propos | À propos'],
+    },
+    images: {
+        // Écart déjà consigné (retour mobile) : logo servi en WebP aux tailles affichées.
+        '/images/brand/logo-lkinpay-blanc.png': [
+            '/images/brand/logo-lkinpay-blanc-84.webp',
+            '/images/brand/logo-lkinpay-blanc-108.webp',
+        ],
+        // Images de la page Services dont l'adresse était fausse : fichiers du dépôt.
+        '/images/services/payment-{appName}.png': ['/images/services/payment-kinpay.png'],
+        '/images/services/transfer-{appName}.png': ['/images/transactions/transfert-kinpay.png'],
+        '/images/services/mpesa.png': ['/images/paiements/m-pesa.png'],
+        '/images/services/orange-money.png': ['/images/paiements/orange-money.svg'],
+    },
+    fonds: {},
+};
+
+/** Valeurs de la référence qui ne sont plus attendues, avec la raison. */
+const BOUTIQUES = "lien de téléchargement non confirmé, masqué tant que config/vitrine.php n'en donne pas l'adresse (le hero de l'accueil garde les siens)";
+const RESEAUX = "réseau social sans adresse réelle dans config/vitrine.php (lien « # »)";
+const SANS_FICHIER = 'image absente du dépôt, remplacée par un pictogramme';
+export const RETRAITS = {
+    lignes: {
+        'Google Play': BOUTIQUES,
+        'App Store': BOUTIQUES,
+        "Télécharger l'app": BOUTIQUES,
+        "Téléchargez l'application": BOUTIQUES,
+        Télécharger: BOUTIQUES,
+        Facebook: RESEAUX,
+        Instagram: RESEAUX,
+        LinkedIn: RESEAUX,
+    },
+    liens: {
+        'https://play.google.com/store/apps/details?id=com.kinpay.app | Google Play': BOUTIQUES,
+        'https://apps.apple.com/app/kinpay/id000000000 | App Store': BOUTIQUES,
+        '# | Google Play': BOUTIQUES,
+        '# | App Store': BOUTIQUES,
+        '# | Facebook': RESEAUX,
+        '# | Instagram': RESEAUX,
+        '# | LinkedIn': RESEAUX,
+    },
+    images: {
+        '/images/services/transfer-category.png': SANS_FICHIER,
+        '/images/services/mobile-money-category.png': SANS_FICHIER,
+        '/images/services/esim-category.png': SANS_FICHIER,
+        '/images/services/esim-local.png': SANS_FICHIER,
+        '/images/services/esim-regional.png': SANS_FICHIER,
+        '/images/services/esim-global.png': SANS_FICHIER,
+        '/images/services/esim-activation.png': SANS_FICHIER,
+        '/images/services/airtel-money.png': SANS_FICHIER,
+        '/images/services/afri-money.png': SANS_FICHIER,
+    },
+    fonds: {},
+};
+
+/**
+ * Valeurs de la référence absentes du relevé. Une valeur présente n fois dans la
+ * référence doit l'être au moins n fois aujourd'hui (formes admises comprises).
+ */
+export function contenuManquant(attendu, releve) {
+    const manquants = [];
+    for (const champ of ['lignes', 'liens', 'images', 'fonds']) {
+        const reste = new Map();
+        for (const valeur of releve[champ]) reste.set(valeur, (reste.get(valeur) ?? 0) + 1);
+        for (const valeur of attendu[champ]) {
+            if (valeur in RETRAITS[champ]) continue;
+            const formes = REMPLACEMENTS[champ][valeur] ?? [valeur];
+            const trouvee = formes.find((forme) => (reste.get(forme) ?? 0) > 0);
+            if (trouvee === undefined) manquants.push(`${champ} : « ${valeur} »`);
+            else reste.set(trouvee, reste.get(trouvee) - 1);
+        }
+    }
+    return manquants;
+}
+
+export function lireReference() {
+    return JSON.parse(readFileSync(REFERENCE, 'utf8'));
+}
+
+async function principal() {
+    const reference = lireReference();
+    const navigateur = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+    let echecs = 0;
+    const employes = { REMPLACEMENTS: new Set(), RETRAITS: new Set() };
+    for (const largeur of LARGEURS) {
+        const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 900 } });
+        const page = await contexte.newPage();
+        for (const chemin of PAGES_REFERENCE) {
+            const cle = `${chemin} @ ${largeur}`;
+            const attendu = reference[cle];
+            await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
+            await parcourir(page);
+            const releve = await releverContenu(page);
+            const manquants = contenuManquant(attendu, releve);
+            for (const champ of ['lignes', 'liens', 'images', 'fonds']) {
+                for (const valeur of attendu[champ]) {
+                    if (valeur in REMPLACEMENTS[champ]) employes.REMPLACEMENTS.add(`${champ} : ${valeur}`);
+                    if (valeur in RETRAITS[champ]) employes.RETRAITS.add(`${champ} : ${valeur}`);
+                }
+            }
+            if (manquants.length) {
+                echecs++;
+                console.log(`ÉCHEC ${cle}`);
+                for (const m of manquants) console.log(`  absent, ${m}`);
+            } else {
+                const ajouts = ['lignes', 'liens', 'images'].map((champ) => releve[champ].length - attendu[champ].length);
+                console.log(
+                    `ok    ${cle} : ${attendu.lignes.length} lignes, ${attendu.liens.length} liens, ${attendu.images.length} images conservés ` +
+                        `(écart de taille : ${ajouts.map((n) => (n >= 0 ? `+${n}` : n)).join(', ')})`,
+                );
+            }
+        }
+        await contexte.close();
+    }
+    await navigateur.close();
+
+    // Un écart listé qui ne correspond plus à rien dans la référence est une erreur de la liste.
+    for (const [nom, liste] of Object.entries({ REMPLACEMENTS, RETRAITS })) {
+        for (const champ of Object.keys(liste)) {
+            for (const valeur of Object.keys(liste[champ])) {
+                if (!employes[nom].has(`${champ} : ${valeur}`)) {
+                    echecs++;
+                    console.log(`ÉCHEC ${nom}.${champ} : « ${valeur} » ne figure pas dans la référence`);
+                }
+            }
+        }
+    }
+    console.log(
+        echecs
+            ? `${echecs} contrôle(s) en échec.`
+            : `Contenu existant conservé sur toutes les pages et toutes les largeurs (${employes.REMPLACEMENTS.size} remplacement(s) et ${employes.RETRAITS.size} retrait(s) listés).`,
+    );
+    process.exit(echecs ? 1 : 0);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await principal();
