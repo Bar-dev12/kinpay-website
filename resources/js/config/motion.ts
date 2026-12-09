@@ -109,12 +109,18 @@ export const MOTION = {
     /** Parallaxe des grandes images (ordinateur seulement). */
     parallaxe: { amplitude: 18, echelle: 1.06 },
 
-    /** Section Couverture : changement de page automatique des pays. */
+    /** Section Couverture : slides de pays qui défilent d'elles-mêmes. */
     couverture: {
-        /** Durée d'affichage d'une page avant la suivante. */
+        /** Durée d'affichage d'une slide avant la suivante. */
         intervalle: 5000,
-        /** Délai avant la reprise, après le survol, le focus ou le toucher. */
+        /** Glissement d'une slide à la suivante (courbe : COURBES.douce). */
+        glissement: 550,
+        /** Délai avant la reprise, après le survol, le focus clavier ou le toucher. */
         reprise: 1500,
+        /** Après une action de la personne (pagination, glissement du doigt), la slide reste ce temps. */
+        pauseApresAction: 10_000,
+        /** Glissement horizontal du doigt, en px, à partir duquel la slide change. */
+        seuilSwipe: 40,
         /** Part de la section qui doit être à l'écran pour que le défilement tourne. */
         seuilVisible: 0.25,
     },

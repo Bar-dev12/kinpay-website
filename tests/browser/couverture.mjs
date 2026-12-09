@@ -2,8 +2,9 @@
  * Section « Couverture » de l'accueil (#pays-couverts).
  *
  *   1. À 360, 390, 768 et 1280 px, après avoir défilé jusqu'à elle : présente,
- *      visible (titre, six cartes de la page affichée, pagination et bouton
- *      Pause, note), sans débordement
+ *      visible (titre, six cartes de la slide affichée, pagination, note),
+ *      sans bouton Pause / Lecture (retiré : branche couverture-slides),
+ *      Afrimoney parmi les moyens de la RD Congo, sans débordement
  *      horizontal, sans erreur de console, sans image cassée (drapeaux) ;
  *      CLS nul dans la section ; la pagination change les pays affichés, et
  *      la nouvelle page est visible.
@@ -84,8 +85,10 @@ const etat = (page) =>
             const r = el.getBoundingClientRect();
             return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && opacite(el) > 0.99;
         };
-        // Les quatre pages sont posées l'une sur l'autre : seule la page affichée compte.
+        // Les slides sont côte à côte sur une piste coupée par sa fenêtre : seule la slide affichée compte.
         const active = s.querySelector('[data-page-pays][aria-hidden="false"]');
+        const piste = s.querySelector('[data-piste-pays]');
+        const rdc = [...active.querySelectorAll('li')].find((li) => li.querySelector('h3')?.textContent.trim() === 'RD Congo');
         const cartes = [...active.querySelectorAll('h3')];
         const boutons = [...s.querySelectorAll('nav button:not(:disabled)')];
         return {
@@ -94,11 +97,17 @@ const etat = (page) =>
             cartesVisibles: cartes.filter(visible).length,
             noms: cartes.map((h) => h.textContent.trim()),
             boutons: boutons.length,
+            boutonLecture: !!s.querySelector('[data-lecture-couverture]') || [...s.querySelectorAll('button')].some((b) => /pause|lecture|relancer/i.test(b.getAttribute('aria-label') ?? '')),
+            afrimoney: rdc ? [...rdc.querySelectorAll('ul li')].some((li) => li.textContent.trim() === 'Afrimoney' && visible(li)) : null,
+            drapeauRdc: rdc ? [...rdc.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0) : null,
             boutonsVisibles: boutons.filter(visible).length,
             note: visible(s.querySelector(':scope > div > p:last-child')),
             imagesCassees: [...active.querySelectorAll('img')].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute('src')),
             deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-            sortDeLaSection: [...s.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).length,
+            // La piste et les slides masquées sont coupées par la fenêtre (overflow-x: clip) : seul ce qui s'affiche compte.
+            sortDeLaSection: [...s.querySelectorAll('*')]
+                .filter((el) => el !== piste && !el.closest('[aria-hidden="true"]'))
+                .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).length,
             cls: window.__clsSection,
         };
     }, SECTION);
@@ -114,8 +123,10 @@ for (const largeur of [360, 390, 768, 1280]) {
     if (e) {
         verifier(e.titre, `${cle} : titre visible`);
         verifier(e.cartes === 6 && e.cartesVisibles === 6, `${cle} : six cartes visibles`, `${e.cartesVisibles}/${e.cartes}`);
-        // Page suivante, quatre numéros et Pause / Lecture (Page précédente est désactivée sur la page 1).
-        verifier(e.boutons === 6 && e.boutonsVisibles === e.boutons, `${cle} : pagination et bouton Pause visibles`, `${e.boutonsVisibles}/${e.boutons}`);
+        // Page suivante et quatre numéros (Page précédente est désactivée sur la slide 1) ; plus de bouton Pause / Lecture.
+        verifier(e.boutons === 5 && e.boutonsVisibles === e.boutons, `${cle} : pagination visible`, `${e.boutonsVisibles}/${e.boutons}`);
+        verifier(!e.boutonLecture, `${cle} : aucun bouton Pause / Lecture`);
+        verifier(e.afrimoney === true && e.drapeauRdc === true, `${cle} : Afrimoney visible dans la carte de la RD Congo, drapeau chargé`);
         verifier(e.note, `${cle} : note des frais visible`);
         verifier(e.imagesCassees.length === 0, `${cle} : aucun drapeau cassé`, e.imagesCassees.join(', '));
         verifier(e.deborde <= 0 && e.sortDeLaSection === 0, `${cle} : aucun débordement horizontal`, `${e.deborde} px, ${e.sortDeLaSection} élément(s)`);

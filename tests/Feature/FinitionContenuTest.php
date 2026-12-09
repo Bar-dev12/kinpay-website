@@ -116,6 +116,13 @@ class FinitionContenuTest extends TestCase
 
         $this->assertCount(22, $couverture['pays']);
         $this->assertSame('RD Congo', collect($couverture['pays'])->firstWhere('code', 'cd')['nom']);
+        // Afrimoney parmi les Mobile Money de la RD Congo (demande de Patrick, branche couverture-slides).
+        $this->assertSame(['Vodacom', 'Airtel Money', 'Orange Money', 'Afrimoney'], collect($couverture['pays'])->firstWhere('code', 'cd')['moyens']);
+        // Le bouton Pause / Lecture est retiré : ses libellés aussi.
+        foreach (['pause', 'lecture', 'annonce_pause', 'annonce_lecture'] as $cle) {
+            $this->assertArrayNotHasKey($cle, $couverture, "libellé du bouton Pause / Lecture restant : $cle");
+        }
+        $this->assertSame('Slide :numero sur :total', $couverture['slide']);
         foreach ($couverture['pays'] as $pays) {
             $this->assertFileExists(public_path("images/drapeaux/{$pays['code']}.png"), "drapeau manquant : {$pays['nom']}");
             $this->assertNotEmpty($pays['moyens'], "aucun moyen de paiement : {$pays['nom']}");

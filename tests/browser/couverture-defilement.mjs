@@ -1,25 +1,33 @@
 /**
- * Défilement automatique des pays de la section Couverture (#pays-couverts).
+ * Slides des pays de la section Couverture (#pays-couverts), qui défilent d'elles-mêmes.
  *
  * Réglages lus dans resources/js/config/motion.ts (MOTION.couverture) :
- * intervalle entre deux pages et délai de reprise.
+ * intervalle entre deux slides, durée du glissement, délai de reprise, arrêt
+ * après une action de la personne.
  *
- *   1. Cycle complet à 1280 px : la page change d'elle-même au bout de
- *      l'intervalle, de la page 1 à la dernière, puis revient à la page 1 ;
- *      la RD Congo ouvre la page 1 ; annonce muette (aria-live="off") pendant
- *      le défilement automatique ; CLS nul ; aucune erreur de console.
+ *   1. Cycle complet à 1280 px : la slide change d'elle-même au bout de
+ *      l'intervalle, de la 1 à la dernière, puis revient à la 1 ; la RD Congo
+ *      ouvre la slide 1 ; glissement horizontal vers la gauche, de la durée
+ *      configurée ; boucle sans saut, image par image (piste toujours dans ses
+ *      bornes, seul retour en arrière depuis la copie de la slide 1, identique
+ *      à elle, fenêtre jamais transparente) ; annonce muette (aria-live="off")
+ *      pendant le défilement automatique ; CLS nul ; aucune erreur de console.
  *   2. Aucune avance : section hors de l'écran, onglet masqué, survol de la
  *      section, focus clavier dans la section, toucher prolongé (390 px tactile).
  *      Après le survol, le focus et le toucher, le défilement reprend.
- *   3. Bouton Pause / Lecture : arrête et relance, libellé et annonce corrects,
- *      cible de 44 px, contraste AA.
- *   4. Clic sur la pagination : la page demandée s'affiche, le défilement
- *      s'arrête jusqu'à ce que la personne le relance (bouton en « Lecture »),
- *      et l'annonce devient polie (aria-live="polite").
- *   5. Mouvement réduit : ni défilement automatique ni bouton Pause ; la
- *      pagination manuelle fonctionne.
- *   6. Fluidité à 360 px, processeur ralenti ×4, pendant un cycle complet.
- *   7. Départ de la page (navigation vers Services) : aucune minuterie du
+ *   3. Sans bouton Pause / Lecture : bouton absent ; chaque slide est un groupe
+ *      libellé « Slide n sur N » ; les slides hors de la vue et la copie sont
+ *      masquées aux lecteurs d'écran et inertes ; au clavier (Tab), le focus ne
+ *      tombe jamais dans une slide masquée ; numéros de 44 px, accessibles.
+ *   4. Clic sur la pagination : la slide demandée s'affiche et est annoncée
+ *      (aria-live="polite") ; le défilement s'arrête le temps configuré, puis
+ *      reprend de lui-même, et l'annonce redevient muette.
+ *   5. Glissement du doigt (390 px, toucher émulé) : vers la gauche, slide
+ *      suivante ; vers la droite, slide précédente ; annonce polie.
+ *   6. Mouvement réduit : aucun défilement automatique ; la pagination
+ *      manuelle fonctionne, sans glissement animé.
+ *   7. Fluidité à 360 px, processeur ralenti ×4, pendant un cycle complet.
+ *   8. Départ de la page (navigation vers Services) : aucune minuterie du
  *      défilement en attente, aucun observateur toujours branché sur la section.
  *
  *   node tests/browser/couverture-defilement.mjs
@@ -42,6 +50,8 @@ const config = readFileSync(join(ici, '..', '..', 'resources', 'js', 'config', '
 const bloc = config.slice(config.indexOf('couverture: {'));
 const INTERVALLE = Number(/intervalle:\s*(\d+)/.exec(bloc)[1]);
 const REPRISE = Number(/reprise:\s*(\d+)/.exec(bloc)[1]);
+const GLISSEMENT = Number(/glissement:\s*(\d+)/.exec(bloc)[1]);
+const APRES_ACTION = Number(/pauseApresAction:\s*([\d_]+)/.exec(bloc)[1].replaceAll('_', ''));
 const SANS_AVANCE = INTERVALLE + 1500;
 
 let echecs = 0;
@@ -96,7 +106,6 @@ async function montrer(page) {
 const pageActive = (page) => page.$eval(`${SECTION} [data-page-pays][aria-hidden="false"]`, (u) => Number(u.dataset.pagePays));
 const premierPays = (page) => page.$eval(`${SECTION} [data-page-pays][aria-hidden="false"] h3`, (h) => h.textContent.trim());
 const annonce = (page) => page.$eval(`${SECTION} [aria-live]`, (p) => ({ vivante: p.getAttribute('aria-live'), texte: p.textContent.trim() }));
-const bouton = (page) => page.$(`${SECTION} [data-lecture-couverture]`);
 
 /** Attend le prochain changement de page ; renvoie la nouvelle page et le délai mesuré. */
 async function prochainePage(page, depuis, limite = INTERVALLE + 2500) {
@@ -121,10 +130,26 @@ console.log(`1. Cycle complet (intervalle ${INTERVALLE} ms)`);
 {
     const { contexte, page, erreurs } = await ouvrir(1280);
     await preparer(page);
-    verifier((await pageActive(page)) === 1 && (await premierPays(page)) === 'RD Congo', 'page 1 ouverte par la RD Congo');
+    verifier((await pageActive(page)) === 1 && (await premierPays(page)) === 'RD Congo', 'slide 1 ouverte par la RD Congo');
     await montrer(page);
     const pages = Number(await page.$$eval(`${SECTION} [data-page-pays]`, (u) => u.length));
     const clsAvant = await page.evaluate(() => window.__clsSection);
+    // Position de la piste et opacité de la fenêtre, à chaque image, pendant tout le cycle.
+    await page.evaluate(() => {
+        const piste = document.querySelector('#pays-couverts [data-piste-pays]');
+        const fenetre = piste.parentElement;
+        window.__images = [];
+        window.__mesure = true;
+        const pas = (t) => {
+            const largeur = fenetre.getBoundingClientRect().width;
+            const x = new DOMMatrix(getComputedStyle(piste).transform).m41;
+            let o = 1;
+            for (let e = fenetre; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+            window.__images.push({ t, x: x / largeur, o });
+            if (window.__mesure) requestAnimationFrame(pas);
+        };
+        requestAnimationFrame(pas);
+    });
     let courante = 1;
     const suite = [];
     const delais = [];
@@ -135,13 +160,48 @@ console.log(`1. Cycle complet (intervalle ${INTERVALLE} ms)`);
         courante = r.page;
     }
     const attendue = [...Array.from({ length: pages - 1 }, (_, i) => i + 2), 1];
-    verifier(JSON.stringify(suite) === JSON.stringify(attendue), `les pages se suivent puis reviennent à la page 1`, suite.join(' → '));
+    verifier(JSON.stringify(suite) === JSON.stringify(attendue), `les slides se suivent puis reviennent à la slide 1`, suite.join(' → '));
     // Le premier délai inclut l'entrée de la section à l'écran ; les suivants valent l'intervalle.
     verifier(
         delais.every((d) => d !== null && d >= INTERVALLE - 400 && d <= INTERVALLE + 900),
-        `chaque page reste affichée environ ${INTERVALLE} ms`,
+        `chaque slide reste affichée environ ${INTERVALLE} ms`,
         delais.map((d) => `${d} ms`).join(', '),
     );
+    await attendre(page, GLISSEMENT + 300);
+    const images = await page.evaluate(() => {
+        window.__mesure = false;
+        return window.__images;
+    });
+    // Glissements : suites d'images où la piste avance vers la gauche.
+    const glissements = [];
+    let enCours = null;
+    for (let i = 1; i < images.length; i++) {
+        const d = images[i].x - images[i - 1].x;
+        if (d < -0.0005) {
+            if (!enCours) enCours = { debut: images[i - 1].t, fin: images[i].t };
+            else enCours.fin = images[i].t;
+        } else if (enCours && Math.abs(d) < 0.0005) {
+            glissements.push(enCours.fin - enCours.debut);
+            enCours = null;
+        }
+    }
+    const horsBornes = images.filter((m) => m.x > 0.001 || m.x < -pages - 0.001).length;
+    // Seul retour en arrière permis : de la copie (position -pages) au début (0), d'une image à l'autre.
+    const reculs = images.slice(1).map((m, i) => ({ de: images[i].x, a: m.x })).filter((r) => r.a - r.de > 0.0005);
+    const reculsPropres = reculs.every((r) => Math.abs(r.de + pages) < 0.001 && Math.abs(r.a) < 0.001);
+    const transparences = images.filter((m) => m.o < 0.999).length;
+    verifier(
+        glissements.length === pages && glissements.every((d) => d >= GLISSEMENT - 120 && d <= GLISSEMENT + 120),
+        `glissement vers la gauche à chaque étape, en ${GLISSEMENT} ms environ`,
+        glissements.map((d) => `${Math.round(d)} ms`).join(', '),
+    );
+    verifier(
+        horsBornes === 0 && reculs.length === 1 && reculsPropres && transparences === 0,
+        'boucle sans saut : piste dans ses bornes, un seul retour (copie → slide 1), fenêtre jamais transparente',
+        `${images.length} images, ${horsBornes} hors bornes, ${reculs.length} retour(s), ${transparences} transparente(s)`,
+    );
+    const copie = await page.$$eval(`${SECTION} [data-motion-clone] h3, ${SECTION} [data-page-pays="1"] h3`, (hs) => hs.map((h) => h.textContent.trim()));
+    verifier(copie.length === 12 && copie.slice(0, 6).join() === copie.slice(6).join(), 'la copie qui termine la piste est identique à la slide 1', copie.slice(0, 2).join(', '));
     const a = await annonce(page);
     verifier(a.vivante === 'off', 'annonce muette pendant le défilement automatique', `aria-live="${a.vivante}"`);
     const cls = (await page.evaluate(() => window.__clsSection)) - clsAvant;
@@ -175,8 +235,9 @@ console.log('\n2. Suspensions');
     const retour = await prochainePage(page, masque.apres);
     verifier(retour.delai !== null, 'onglet de nouveau visible : le défilement reprend', `${retour.delai} ms`);
 
-    // Pointeur posé au milieu des cartes (elles flottent : on vise par coordonnées).
-    const centre = await page.$eval(`${SECTION} [data-page-pays][aria-hidden="false"]`, (u) => {
+    // Pointeur posé au milieu de la fenêtre des slides (fixe, contrairement aux slides qui glissent et aux cartes qui flottent).
+    const centre = await page.$eval(`${SECTION} [data-piste-pays]`, (piste) => {
+        const u = piste.parentElement;
         const r = u.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 200) };
     });
@@ -187,8 +248,9 @@ console.log('\n2. Suspensions');
     const apresSurvol = await prochainePage(page, survol.apres, REPRISE + INTERVALLE + 2000);
     verifier(apresSurvol.delai !== null, 'fin du survol : le défilement reprend après le délai', `${apresSurvol.delai} ms`);
 
-    // Focus clavier sur un bouton de la pagination.
-    await page.$eval(`${SECTION} nav button[aria-label="Page suivante"]`, (b) => b.focus({ focusVisible: true }));
+    // Focus clavier (tabulation) sur un bouton de la pagination ; un focus de souris ne suspend pas le défilement.
+    await page.$eval(`${SECTION} nav button[aria-label="Page 4"]`, (b) => b.focus());
+    await page.keyboard.press('Tab');
     const focus = await immobile(page);
     verifier(focus.avant === focus.apres, 'focus clavier dans la section : aucune avance', `page ${focus.avant} → ${focus.apres}`);
     await page.evaluate(() => document.activeElement.blur());
@@ -216,96 +278,132 @@ console.log('\n2. Suspensions');
     await contexte.close();
 }
 
-// 3. Bouton Pause / Lecture.
-console.log('\n3. Bouton Pause / Lecture');
+// 3. Sans bouton : slides libellées, masquées hors de la vue, clavier.
+console.log('\n3. Slides et accessibilité, sans bouton Pause / Lecture');
 {
     const { contexte, page, erreurs } = await ouvrir(1280);
     await preparer(page);
     await montrer(page);
     await attendre(page, 300);
-    const lireBouton = async () =>
-        (await bouton(page)).evaluate((b) => {
-            const r = b.getBoundingClientRect();
-            return { etat: b.dataset.lectureCouverture, libelle: b.getAttribute('aria-label'), l: r.width, h: r.height };
-        });
-    const debut = await lireBouton();
-    verifier(debut.etat === 'lecture' && debut.libelle === 'Mettre en pause le défilement des pays', 'au départ : défilement en cours, bouton « Mettre en pause »', debut.libelle);
-    verifier(debut.l >= 44 && debut.h >= 44, 'bouton de 44 px au moins', `${debut.l} × ${debut.h}`);
-    // Contraste de l'icône (composant graphique : 3:1) et de la bordure du bouton sur son fond.
-    const contraste = await page.$eval(`${SECTION} [data-lecture-couverture]`, (b) => {
-        const lum = (c) => {
-            const [r, g, v] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
-            const f = (x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
-            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(v);
+    const e = await page.$eval(SECTION, (s) => {
+        const slides = [...s.querySelectorAll('[data-page-pays]')];
+        const copie = s.querySelector('[data-motion-clone]');
+        const masquees = [...slides.filter((d) => d.getAttribute('aria-hidden') === 'true'), copie];
+        const numeros = [...s.querySelectorAll('nav button')].filter((b) => /^Page \d+$/.test(b.getAttribute('aria-label') ?? ''));
+        return {
+            bouton: !!s.querySelector('[data-lecture-couverture]') || [...s.querySelectorAll('button')].some((b) => /pause|lecture|relancer/i.test(b.getAttribute('aria-label') ?? '')),
+            libelles: slides.map((d) => `${d.getAttribute('role')}|${d.getAttribute('aria-roledescription')}|${d.getAttribute('aria-label')}`),
+            visibles: slides.filter((d) => d.getAttribute('aria-hidden') === 'false').map((d) => d.dataset.pagePays),
+            masqueesInertes: masquees.every((d) => d.getAttribute('aria-hidden') === 'true' && d.inert === true),
+            copieSansLibelle: copie && !copie.hasAttribute('data-page-pays') && !copie.hasAttribute('aria-label'),
+            numeros: numeros.map((b) => {
+                const r = b.getBoundingClientRect();
+                return { l: r.width, h: r.height, tab: b.tabIndex };
+            }),
         };
-        const a = lum(getComputedStyle(b).color);
-        const f = lum(getComputedStyle(b).backgroundColor);
-        return (Math.max(a, f) + 0.05) / (Math.min(a, f) + 0.05);
     });
-    verifier(contraste >= 4.5, 'icône du bouton en contraste AA sur son fond', `${contraste.toFixed(2)}:1`);
-
-    await page.click(`${SECTION} [data-lecture-couverture]`);
-    await page.mouse.move(1, 1);
-    await page.evaluate(() => document.activeElement.blur());
-    const pause = await lireBouton();
-    const a1 = await annonce(page);
-    verifier(pause.etat === 'pause' && pause.libelle === 'Relancer le défilement des pays', 'après Pause : bouton « Relancer »', pause.libelle);
-    verifier(a1.vivante === 'polite' && a1.texte === 'Défilement des pays en pause', 'après Pause : état annoncé', `${a1.vivante} « ${a1.texte} »`);
-    const arret = await immobile(page, REPRISE + INTERVALLE + 1500);
-    verifier(arret.avant === arret.apres, 'en pause : aucune avance', `page ${arret.avant} → ${arret.apres}`);
-
-    await page.click(`${SECTION} [data-lecture-couverture]`);
-    await page.mouse.move(1, 1);
-    await page.evaluate(() => document.activeElement.blur());
-    const relance = await lireBouton();
-    const a2 = await annonce(page);
-    verifier(relance.etat === 'lecture' && relance.libelle === 'Mettre en pause le défilement des pays', 'après Lecture : bouton « Mettre en pause »', relance.libelle);
-    verifier(a2.vivante === 'polite' && a2.texte === 'Défilement des pays relancé', 'après Lecture : état annoncé', `${a2.vivante} « ${a2.texte} »`);
-    const repart = await prochainePage(page, arret.apres, REPRISE + INTERVALLE + 2000);
-    verifier(repart.delai !== null, 'après Lecture : le défilement repart', `${repart.delai} ms`);
-    const a3 = await annonce(page);
-    verifier(a3.vivante === 'off', 'avance automatique suivante : annonce de nouveau muette', `aria-live="${a3.vivante}"`);
+    const n = e.libelles.length;
+    verifier(!e.bouton, 'aucun bouton Pause / Lecture');
+    verifier(
+        e.libelles.every((l, i) => l === `group|slide|Slide ${i + 1} sur ${n}`),
+        `chaque slide est un groupe libellé « Slide n sur ${n} »`,
+        e.libelles.join(' ; '),
+    );
+    verifier(e.visibles.join() === '1' && e.masqueesInertes && e.copieSansLibelle, 'seule la slide affichée est exposée ; les autres et la copie sont masquées et inertes', `exposée(s) : ${e.visibles.join(', ')}`);
+    verifier(e.numeros.length === n && e.numeros.every((b) => b.l >= 44 && b.h >= 44 && b.tab === 0), 'numéros de la pagination : 44 px, accessibles au clavier', e.numeros.map((b) => `${b.l}×${b.h}`).join(' '));
+    // Parcours au clavier de toute la page : le focus ne tombe jamais dans une slide masquée.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.click('body', { position: { x: 1, y: 1 } });
+    const tombes = [];
+    for (let i = 0; i < 120; i++) {
+        await page.keyboard.press('Tab');
+        const f = await page.evaluate(() => {
+            const a = document.activeElement;
+            return a?.closest('#pays-couverts [aria-hidden="true"]') ? a.outerHTML.slice(0, 60) : null;
+        });
+        if (f) tombes.push(f);
+    }
+    verifier(tombes.length === 0, 'au clavier, le focus ne tombe jamais dans une slide masquée (120 tabulations)', tombes.slice(0, 2).join(' | '));
     verifier(erreurs.length === 0, 'aucune erreur de console', erreurs.join(' | '));
     await contexte.close();
 }
 
-// 4. Clic sur la pagination.
-console.log('\n4. Clic sur la pagination');
+// 4. Clic sur la pagination : arrêt le temps configuré, puis reprise.
+console.log(`\n4. Clic sur la pagination (arrêt de ${APRES_ACTION} ms)`);
 {
     const { contexte, page } = await ouvrir(1280);
     await preparer(page);
     await montrer(page);
     await attendre(page, 300);
     await page.click(`${SECTION} nav button[aria-label="Page 3"]`);
+    const clic = Date.now();
     await page.mouse.move(1, 1);
     await page.evaluate(() => document.activeElement.blur());
     const p = await pageActive(page);
-    const etat = await (await bouton(page)).evaluate((b) => b.dataset.lectureCouverture);
     const a = await annonce(page);
-    verifier(p === 3, 'la page demandée s’affiche', `page ${p}`);
-    verifier(etat === 'pause', 'le défilement s’arrête (bouton en « Relancer »)', etat);
-    verifier(a.vivante === 'polite' && a.texte === 'Page 3 sur 4', 'la page affichée est annoncée', `${a.vivante} « ${a.texte} »`);
-    const reste = await immobile(page, REPRISE + INTERVALLE + 3000);
-    verifier(reste.avant === reste.apres, 'aucune reprise automatique après le clic', `page ${reste.avant} → ${reste.apres}`);
+    verifier(p === 3, 'la slide demandée s’affiche', `slide ${p}`);
+    verifier(a.vivante === 'polite' && a.texte === 'Page 3 sur 4', 'la slide affichée est annoncée', `${a.vivante} « ${a.texte} »`);
+    const reste = await immobile(page, APRES_ACTION - 600);
+    verifier(reste.avant === 3 && reste.apres === 3, `aucune avance pendant ${APRES_ACTION / 1000} s après le clic`, `slide ${reste.avant} → ${reste.apres}`);
+    const reprise = await prochainePage(page, 3, 4000);
+    const ecoule = reprise.delai === null ? null : Date.now() - clic;
+    verifier(
+        reprise.page === 4 && ecoule !== null && ecoule >= APRES_ACTION - 200 && ecoule <= APRES_ACTION + REPRISE + 700,
+        'puis le défilement reprend de lui-même',
+        ecoule === null ? 'aucune reprise' : `slide 4 au bout de ${ecoule} ms`,
+    );
+    const a2 = await annonce(page);
+    verifier(a2.vivante === 'off', 'avance automatique suivante : annonce de nouveau muette', `aria-live="${a2.vivante}"`);
     await contexte.close();
 }
 
-// 5. Mouvement réduit.
-console.log('\n5. Mouvement réduit');
+// 5. Glissement du doigt sur mobile.
+console.log('\n5. Glissement du doigt (390 px, toucher émulé)');
+{
+    const { contexte, page, erreurs } = await ouvrir(390, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    await preparer(page);
+    await montrer(page);
+    await attendre(page, 300);
+    const cdp = await contexte.newCDPSession(page);
+    const y = await page.$eval(`${SECTION} [data-page-pays][aria-hidden="false"] .carte-section`, (c) => c.getBoundingClientRect().top + 40);
+    const glisser = async (de, a) => {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: de, y }] });
+        for (let i = 1; i <= 6; i++) {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: de + ((a - de) * i) / 6, y: y + i }] });
+            await attendre(page, 16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await attendre(page, GLISSEMENT + 200);
+    };
+    await glisser(320, 70);
+    const gauche = await pageActive(page);
+    const a = await annonce(page);
+    verifier(gauche === 2, 'vers la gauche : slide suivante', `slide ${gauche}`);
+    verifier(a.vivante === 'polite' && a.texte === 'Page 2 sur 4', 'annonce polie après le glissement', `${a.vivante} « ${a.texte} »`);
+    await glisser(70, 320);
+    verifier((await pageActive(page)) === 1, 'vers la droite : slide précédente');
+    const deborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    verifier(deborde <= 0, 'aucun débordement horizontal après les glissements', `${deborde} px`);
+    verifier(erreurs.length === 0, 'aucune erreur de console', erreurs.join(' | '));
+    await contexte.close();
+}
+
+// 6. Mouvement réduit.
+console.log('\n6. Mouvement réduit');
 for (const largeur of [390, 1280]) {
     const { contexte, page } = await ouvrir(largeur, { reducedMotion: 'reduce' });
     await preparer(page);
     await montrer(page);
     const r = await immobile(page);
     verifier(r.avant === 1 && r.apres === 1, `@ ${largeur} : aucun défilement automatique`, `page ${r.avant} → ${r.apres}`);
-    verifier(!(await bouton(page)), `@ ${largeur} : pas de bouton Pause`);
     await page.click(`${SECTION} nav button[aria-label="Page suivante"]`);
-    verifier((await pageActive(page)) === 2, `@ ${largeur} : la pagination manuelle fonctionne`);
+    const transition = await page.$eval(`${SECTION} [data-piste-pays]`, (p) => getComputedStyle(p).transitionDuration);
+    verifier((await pageActive(page)) === 2 && transition === '0s', `@ ${largeur} : la pagination manuelle fonctionne, sans glissement animé`, `transition ${transition}`);
     await contexte.close();
 }
 
-// 6. Fluidité à 360 px, processeur ralenti ×4, pendant un cycle complet.
-console.log('\n6. Fluidité');
+// 7. Fluidité à 360 px, processeur ralenti ×4, pendant un cycle complet.
+console.log('\n7. Fluidité');
 {
     const { contexte, page } = await ouvrir(360);
     await preparer(page);
@@ -343,8 +441,8 @@ console.log('\n6. Fluidité');
     await contexte.close();
 }
 
-// 7. Départ de la page : ni minuterie ni observateur qui resterait actif.
-console.log('\n7. Départ de la page');
+// 8. Départ de la page : ni minuterie ni observateur qui resterait actif.
+console.log('\n8. Départ de la page');
 {
     const contexte = await navigateur.newContext({ viewport: { width: 1280, height: 900 } });
     await contexte.addInitScript((intervalle) => {

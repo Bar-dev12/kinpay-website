@@ -1,29 +1,32 @@
 /**
- * Pays couverts : section reprise de saspay.me (mise en page, contenu,
- * pagination de six pays), aux couleurs du site. Les textes et la liste
- * viennent de lang/fr/accueil.php (clé « couverture ») ; les drapeaux sont
- * hébergés dans public/images/drapeaux. Son langage visuel (Components/Blocs)
- * est celui de toutes les sections du site.
+ * Pays couverts : section reprise de saspay.me (mise en page, contenu, six pays
+ * par slide), aux couleurs du site. Les textes et la liste viennent de
+ * lang/fr/accueil.php (clé « couverture ») ; les drapeaux sont hébergés dans
+ * public/images/drapeaux. Son langage visuel (Components/Blocs) est celui de
+ * toutes les sections du site.
  *
- * Défilement automatique (réglages : MOTION.couverture, config/motion.ts) :
- * les pages se suivent en boucle, seulement quand la section est à l'écran et
- * l'onglet visible. Il se suspend au survol, au focus et pendant un toucher, et
- * reprend peu après. Un clic sur la pagination l'arrête, jusqu'à ce que la
- * personne le relance avec le bouton Lecture. Aucun défilement automatique en
- * mouvement réduit.
+ * Slides (réglages : MOTION.couverture, config/motion.ts) : les pages de pays
+ * sont posées côte à côte sur une piste, déplacée par transform seulement (le
+ * compositeur s'en charge, rien n'est mesuré pendant le glissement). Toutes les
+ * slides prennent la hauteur de la plus haute : changer de slide ne déplace rien.
+ * Une copie de la première slide (data-motion-clone) termine la piste : après la
+ * dernière, la piste glisse sur cette copie puis revient sans transition au
+ * début, à l'identique, ce qui fait une boucle sans saut.
  *
- * Toutes les pages sont posées dans la même cellule de grille : la section
- * garde la hauteur de la plus haute, si bien que changer de page ne déplace
- * rien (une page de quatre pays laisse simplement de l'espace).
+ * Défilement automatique : seulement quand la section est à l'écran et l'onglet
+ * visible, jamais en mouvement réduit. Il se suspend au survol, au focus clavier
+ * et pendant un toucher, et reprend peu après. Après une action de la personne
+ * (pagination, glissement du doigt), la slide choisie reste affichée un moment
+ * avant que le défilement ne reprenne.
  *
- * Mouvement : les cartes de la page affichée flottent doucement et chaque page
- * entre en fondu (resources/css/motion.css), seulement quand le mouvement du
- * site est actif.
+ * Accessibilité : chaque slide est un groupe libellé « Slide n sur N » ; les
+ * slides hors de la vue sont masquées aux lecteurs d'écran et inertes. Les
+ * changements ne sont annoncés qu'après une action de la personne.
  */
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { BOUTON_ROND, CARTE, PUCE, Section, type Fond } from '@/Components/Blocs';
-import { MOTION } from '@/config/motion';
+import { COURBES, MOTION } from '@/config/motion';
 import { mouvementReduit } from '@/lib/mouvement';
 import { useTextes } from '@/lib/vitrine';
 
@@ -41,11 +44,8 @@ export type TextesCouverture = {
     precedente: string;
     suivante: string;
     page: string;
-    pause: string;
-    lecture: string;
     annonce_page: string;
-    annonce_pause: string;
-    annonce_lecture: string;
+    slide: string;
     pays: Pays[];
 };
 
@@ -74,7 +74,7 @@ function useFlotteSiVisible<T extends HTMLElement>(actif: boolean) {
     return ref;
 }
 
-function CartePays({ pays, rang, actif, carteBancaire }: { pays: Pays; rang: number; actif: boolean; carteBancaire: string }) {
+function CartePays({ pays, rang, actif, charger, carteBancaire }: { pays: Pays; rang: number; actif: boolean; charger: boolean; carteBancaire: string }) {
     const flotte = useFlotteSiVisible<HTMLDivElement>(actif);
     return (
         <li>
@@ -87,7 +87,7 @@ function CartePays({ pays, rang, actif, carteBancaire }: { pays: Pays; rang: num
                                 alt=""
                                 width={24}
                                 height={24}
-                                loading="lazy"
+                                loading={charger ? 'eager' : 'lazy'}
                                 decoding="async"
                                 className="h-6 w-6 shrink-0 rounded-full object-cover transition-transform duration-300 group-hover:scale-110"
                             />
@@ -119,32 +119,42 @@ function CartePays({ pays, rang, actif, carteBancaire }: { pays: Pays; rang: num
 export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
     const textes = useTextes<{ couverture: TextesCouverture }>().couverture;
     const pages = Math.ceil(textes.pays.length / PAR_PAGE);
-    const [page, setPage] = useState(0);
-    // Le défilement automatique est voulu (bouton Lecture / Pause) ; faux d'office en mouvement réduit.
-    const [lecture, setLecture] = useState(false);
-    const [autoDisponible, setAutoDisponible] = useState(false);
-    // Conditions du moment : section à l'écran, onglet visible, ni survol, ni focus, ni toucher.
+    // Position sur la piste : de 0 à pages, « pages » étant la copie de la première slide.
+    const [position, setPosition] = useState(0);
+    const [glisse, setGlisse] = useState(true);
+    const page = position % pages;
+    // Mouvement du site actif : défilement automatique et glissement animé.
+    const [anime, setAnime] = useState(false);
+    // Conditions du moment : section à l'écran, onglet visible, ni survol, ni focus clavier, ni toucher.
     const [aLEcran, setALEcran] = useState(false);
+    // Une fois la section vue, les drapeaux de toutes les slides se chargent : chaque slide arrive complète.
+    const [vue, setVue] = useState(false);
     const [ongletVisible, setOngletVisible] = useState(true);
     const [suspendu, setSuspendu] = useState(false);
     // Annonce aux lecteurs d'écran : muette pendant le défilement automatique.
     const [annonce, setAnnonce] = useState({ texte: '', vivante: false });
     const zone = useRef<HTMLDivElement>(null);
     const reprise = useRef<number | undefined>(undefined);
+    const retour = useRef<number | undefined>(undefined);
+    // Instant avant lequel le défilement automatique ne reprend pas, après une action de la personne.
+    const attenteJusqua = useRef(0);
+    const doigt = useRef<{ x: number; y: number } | null>(null);
 
-    useEffect(() => {
-        const disponible = !mouvementReduit();
-        setAutoDisponible(disponible);
-        setLecture(disponible);
-    }, []);
+    useEffect(() => setAnime(!mouvementReduit()), []);
 
     // Section à l'écran et onglet visible.
     useEffect(() => {
         const el = zone.current;
         if (!el || typeof IntersectionObserver !== 'function') return;
-        const observateur = new IntersectionObserver(([entree]) => setALEcran(entree.isIntersecting), {
-            threshold: MOTION.couverture.seuilVisible,
-        });
+        const observateur = new IntersectionObserver(
+            ([entree]) => {
+                setALEcran(entree.isIntersecting);
+                if (entree.isIntersecting) setVue(true);
+            },
+            {
+                threshold: MOTION.couverture.seuilVisible,
+            },
+        );
         observateur.observe(el);
         const onglet = () => setOngletVisible(document.visibilityState === 'visible');
         document.addEventListener('visibilitychange', onglet);
@@ -154,7 +164,7 @@ export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
         };
     }, []);
 
-    // Suspension pendant le survol, le focus ou un toucher ; reprise après un court délai.
+    // Suspension pendant le survol, le focus clavier ou un toucher ; reprise après un court délai.
     const suspendre = useCallback(() => {
         window.clearTimeout(reprise.current);
         setSuspendu(true);
@@ -163,33 +173,74 @@ export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
         window.clearTimeout(reprise.current);
         reprise.current = window.setTimeout(() => setSuspendu(false), MOTION.couverture.reprise);
     }, []);
-    useEffect(() => () => window.clearTimeout(reprise.current), []);
+    useEffect(
+        () => () => {
+            window.clearTimeout(reprise.current);
+            window.clearTimeout(retour.current);
+        },
+        [],
+    );
 
-    // Page suivante au bout de l'intervalle, tant que toutes les conditions sont réunies.
-    const tourne = autoDisponible && lecture && aLEcran && ongletVisible && !suspendu;
+    // Arrivée sur la copie de la première slide : retour au début, sans transition, une fois le glissement fini.
+    useEffect(() => {
+        if (position !== pages) return;
+        retour.current = window.setTimeout(() => {
+            setGlisse(false);
+            setPosition(0);
+        }, MOTION.couverture.glissement);
+        return () => window.clearTimeout(retour.current);
+    }, [position, pages]);
+    // La transition revient à l'image suivante, quand la piste est déjà en place.
+    useEffect(() => {
+        if (glisse) return;
+        let image = window.requestAnimationFrame(() => {
+            image = window.requestAnimationFrame(() => setGlisse(true));
+        });
+        return () => window.cancelAnimationFrame(image);
+    }, [glisse]);
+
+    // Slide suivante au bout de l'intervalle, tant que toutes les conditions sont réunies.
+    const tourne = anime && aLEcran && ongletVisible && !suspendu;
     useEffect(() => {
         if (!tourne) return;
+        const delai = Math.max(MOTION.couverture.intervalle, attenteJusqua.current - performance.now());
         const minuterie = window.setTimeout(() => {
-            setPage((p) => (p + 1) % pages);
+            setGlisse(true);
+            setPosition((p) => (p % pages) + 1);
             setAnnonce((a) => ({ ...a, vivante: false }));
-        }, MOTION.couverture.intervalle);
+        }, delai);
         return () => window.clearTimeout(minuterie);
     }, [tourne, page, pages]);
 
-    const texteDePage = (n: number) => textes.annonce_page.replace(':numero', String(n + 1)).replace(':total', String(pages));
+    const remplacer = (modele: string, n: number) => modele.replace(':numero', String(n + 1)).replace(':total', String(pages));
 
-    // Action de la personne sur la pagination : la main lui revient, le défilement s'arrête.
-    const aller = (cible: number) => {
-        const suivante = Math.max(0, Math.min(pages - 1, cible));
-        setLecture(false);
-        setPage(suivante);
-        setAnnonce({ texte: texteDePage(suivante), vivante: true });
+    // Action de la personne : la slide choisie reste affichée, puis le défilement reprend.
+    const aller = (cible: number, boucle = false) => {
+        window.clearTimeout(retour.current);
+        attenteJusqua.current = performance.now() + MOTION.couverture.pauseApresAction;
+        // Au-delà de la dernière slide : la copie de la première (glissement), ou la première (mouvement réduit).
+        const suivante = boucle && cible === pages ? (anime ? pages : 0) : Math.max(0, Math.min(pages - 1, cible));
+        setGlisse(true);
+        setPosition(suivante);
+        setAnnonce({ texte: remplacer(textes.annonce_page, suivante % pages), vivante: true });
     };
 
-    const basculerLecture = () => {
-        const relancer = !lecture;
-        setLecture(relancer);
-        setAnnonce({ texte: relancer ? textes.annonce_lecture : textes.annonce_pause, vivante: true });
+    // Glissement du doigt : vers la gauche, slide suivante (en boucle) ; vers la droite, slide précédente.
+    const toucher = (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== 'touch') return;
+        suspendre();
+        doigt.current = { x: e.clientX, y: e.clientY };
+    };
+    const lacher = (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== 'touch') return;
+        reprendre();
+        const depart = doigt.current;
+        doigt.current = null;
+        if (!depart || e.type === 'pointercancel') return;
+        const dx = e.clientX - depart.x;
+        if (Math.abs(dx) < MOTION.couverture.seuilSwipe || Math.abs(dx) < Math.abs(e.clientY - depart.y)) return;
+        if (dx < 0) aller(page + 1 === pages ? pages : page + 1, true);
+        else if (page > 0) aller(page - 1);
     };
 
     const titre = (
@@ -200,39 +251,59 @@ export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
         </>
     );
 
+    const slide = (n: number, copie: boolean) => {
+        const actif = !copie && n === page;
+        const rang = copie ? 0 : n;
+        return (
+            <div
+                key={copie ? 'copie' : n}
+                role={copie ? undefined : 'group'}
+                aria-roledescription={copie ? undefined : 'slide'}
+                aria-label={copie ? undefined : remplacer(textes.slide, n)}
+                data-page-pays={copie ? undefined : n + 1}
+                data-motion-clone={copie ? '' : undefined}
+                aria-hidden={!actif}
+                inert={!actif}
+                className="w-full shrink-0 px-4"
+            >
+                <ul className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {textes.pays.slice(rang * PAR_PAGE, rang * PAR_PAGE + PAR_PAGE).map((pays, i) => (
+                        // La copie ne flotte pas : au retour au début, les cartes de la première slide partent de leur place.
+                        <CartePays key={pays.code} pays={pays} rang={i} actif={actif} charger={vue} carteBancaire={textes.carte_bancaire} />
+                    ))}
+                </ul>
+            </div>
+        );
+    };
+
     return (
         <Section id="pays-couverts" fond={fond} badge={textes.badge} titre={titre} texte={textes.texte}>
             <div
                 ref={zone}
                 onPointerEnter={(e) => e.pointerType !== 'touch' && suspendre()}
                 onPointerLeave={(e) => e.pointerType !== 'touch' && reprendre()}
-                onPointerDown={(e) => e.pointerType === 'touch' && suspendre()}
-                onPointerUp={(e) => e.pointerType === 'touch' && reprendre()}
-                onPointerCancel={(e) => e.pointerType === 'touch' && reprendre()}
-                onFocus={suspendre}
+                onPointerDown={toucher}
+                onPointerUp={lacher}
+                onPointerCancel={lacher}
+                onFocus={(e) => e.target.matches(':focus-visible') && suspendre()}
                 onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) reprendre();
                 }}
             >
-                <div className="grid">
-                    {Array.from({ length: pages }, (_, n) => {
-                        const actif = n === page;
-                        return (
-                            <ul
-                                key={n}
-                                data-page-pays={n + 1}
-                                aria-hidden={!actif}
-                                inert={!actif}
-                                className={`grid content-start gap-4 [grid-area:1/1] sm:grid-cols-2 lg:grid-cols-3 ${
-                                    actif ? 'couverture-page' : 'invisible'
-                                }`}
-                            >
-                                {textes.pays.slice(n * PAR_PAGE, n * PAR_PAGE + PAR_PAGE).map((pays, rang) => (
-                                    <CartePays key={pays.code} pays={pays} rang={rang} actif={actif} carteBancaire={textes.carte_bancaire} />
-                                ))}
-                            </ul>
-                        );
-                    })}
+                {/* Fenêtre des slides : elle déborde de 16 px de chaque côté pour ne pas rogner les ombres des cartes.
+                    Elle entre au défilement d'un seul bloc : les cartes qui arrivent en glissant n'ont pas de fondu en plus. */}
+                <div data-motion-apparition="" className="-mx-4 touch-pan-y overflow-x-clip">
+                    <div
+                        data-piste-pays=""
+                        className="flex"
+                        style={{
+                            transform: `translate3d(${-position * 100}%, 0, 0)`,
+                            transition: anime && glisse ? `transform ${MOTION.couverture.glissement}ms ${COURBES.douce}` : 'none',
+                        }}
+                    >
+                        {Array.from({ length: pages }, (_, n) => slide(n, false))}
+                        {slide(0, true)}
+                    </div>
                 </div>
 
                 <nav aria-label={textes.pagination} className="mt-10 flex flex-wrap items-center justify-center gap-2">
@@ -258,18 +329,6 @@ export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
                     <button type="button" onClick={() => aller(page + 1)} disabled={page === pages - 1} aria-label={textes.suivante} className={BOUTON_ROND}>
                         <ChevronRight size={16} aria-hidden="true" />
                     </button>
-                    {autoDisponible && (
-                        <button
-                            type="button"
-                            onClick={basculerLecture}
-                            aria-label={lecture ? textes.pause : textes.lecture}
-                            title={lecture ? textes.pause : textes.lecture}
-                            data-lecture-couverture={lecture ? 'lecture' : 'pause'}
-                            className={`${BOUTON_ROND} ml-2 text-[#0646D8]`}
-                        >
-                            {lecture ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-                        </button>
-                    )}
                 </nav>
 
                 <p className="sr-only" aria-live={annonce.vivante ? 'polite' : 'off'} aria-atomic="true">
