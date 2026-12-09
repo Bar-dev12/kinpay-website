@@ -8,7 +8,7 @@ import {
     Wallet,
     ArrowRightLeft,
 } from 'lucide-react';
-import { CARTE, CONTENEUR, TeteSection, bande } from '@/Components/Blocs';
+import { CARTE, CONTENEUR, TeteSection, bande, type Fond } from '@/Components/Blocs';
 import { COMPANY } from '@/config/company';
 
 type Benefit = {
@@ -28,6 +28,8 @@ type Step = {
 type WhyChooseSectionProps = {
     benefits: Benefit[];
     steps: Step[];
+    /** Couleur de la bande, choisie par la page pour garder l'alternance des fonds. */
+    fond?: Fond;
 };
 
 const benefitIcons = {
@@ -47,9 +49,10 @@ const stepIcons = {
 export default function WhyChooseSection({
     benefits,
     steps,
+    fond = 'blanc',
 }: WhyChooseSectionProps) {
     return (
-        <section data-bloc="" className={bande('blanc')}>
+        <section data-bloc="" className={bande(fond)}>
             <div className={CONTENEUR}>
 
                 <TeteSection

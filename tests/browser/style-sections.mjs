@@ -7,6 +7,10 @@
  *   2. Couverture : la RD Congo est le premier pays affiché ; les 22 pays de
  *      lang/fr/accueil.php restent accessibles par la pagination, dans l'ordre,
  *      sans doublon.
+ *   2 bis. Accueil, aux six largeurs : ordre exact des sections après le hero
+ *      (Nos services, Chiffres clés, Couverture, puis les autres dans leur ordre
+ *      relatif), affichées dans cet ordre ; deux bandes voisines n'ont jamais le
+ *      même fond, sauf quand un panneau bleu les sépare.
  *   3. Sur les cinq pages, hors hero, barre de sous-navigation et pied de page :
  *      - têtes de section : chaque titre h2 est dans une tête commune
  *        (.tete-section, composant TeteSection), sauf les titres de carte
@@ -140,6 +144,53 @@ console.log('\n2. Couverture : ordre et accès aux pays');
             `@ ${largeur} : les 22 pays sont accessibles, dans l’ordre, sans doublon`,
             `${lus.length} lus`,
         );
+        await contexte.close();
+    }
+}
+
+// 2 bis. Ordre des sections de l'accueil (branche ordre-accueil) : la Couverture
+// juste après « Chiffres clés », les autres dans leur ordre relatif ; deux bandes
+// voisines n'ont jamais le même fond, sauf quand un panneau bleu les sépare.
+console.log('\n2 bis. Ordre des sections de l’accueil');
+{
+    const ORDRE = [
+        '#services',
+        'Chiffres clés',
+        '#pays-couverts',
+        'Une plateforme simple, rapide et sécurisée',
+        'Une opération, étape par étape',
+        'Pour qui ?',
+        'Sécurité et confiance',
+        'Questions fréquentes',
+        'Nous contacter',
+        'Ouvrir votre compte',
+        'barre de confiance',
+    ];
+    for (const largeur of LARGEURS) {
+        const { contexte, page } = await ouvrir(largeur, '/', { reducedMotion: 'reduce' });
+        const sections = await page.evaluate(() =>
+            [...document.querySelectorAll('section')]
+                .filter((s) => !s.closest('footer, header') && !s.parentElement.closest('section'))
+                .slice(1)
+                .map((s) => {
+                    const h2 = s.querySelector('h2');
+                    const bleu = !!s.querySelector('[class*="bg-[#0646D8]"]');
+                    return {
+                        nom: s.id ? `#${s.id}` : h2 ? h2.textContent.trim() : bleu ? 'barre de confiance' : '?',
+                        fond: getComputedStyle(s).backgroundColor,
+                        haut: s.getBoundingClientRect().top + scrollY,
+                        hauteur: s.getBoundingClientRect().height,
+                        bleu,
+                    };
+                }),
+        );
+        const noms = sections.map((s) => s.nom);
+        const rang = noms.indexOf('#pays-couverts');
+        verifier(JSON.stringify(noms) === JSON.stringify(ORDRE), `@ ${largeur} : ordre exact des sections, sans doublon ni manque`, noms.join(' → '));
+        verifier(rang > 0 && noms[rang - 1] === 'Chiffres clés', `@ ${largeur} : la Couverture suit immédiatement « Chiffres clés »`);
+        verifier(sections.every((s, i) => s.hauteur > 0 && (i === 0 || s.haut >= sections[i - 1].haut + sections[i - 1].hauteur - 0.5)), `@ ${largeur} : affichées dans cet ordre, l’une sous l’autre`);
+        const memeFond = sections.filter((s, i) => i > 0 && !s.bleu && !sections[i - 1].bleu && s.fond === sections[i - 1].fond).map((s) => s.nom);
+        verifier(memeFond.length === 0, `@ ${largeur} : deux bandes voisines n’ont jamais le même fond (sauf panneau bleu)`, memeFond.join(', '));
         await contexte.close();
     }
 }

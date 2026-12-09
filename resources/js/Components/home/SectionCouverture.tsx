@@ -22,7 +22,7 @@
  */
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BOUTON_ROND, CARTE, PUCE, Section } from '@/Components/Blocs';
+import { BOUTON_ROND, CARTE, PUCE, Section, type Fond } from '@/Components/Blocs';
 import { MOTION } from '@/config/motion';
 import { mouvementReduit } from '@/lib/mouvement';
 import { useTextes } from '@/lib/vitrine';
@@ -115,7 +115,8 @@ function CartePays({ pays, rang, actif, carteBancaire }: { pays: Pays; rang: num
     );
 }
 
-export default function SectionCouverture() {
+/** fond : couleur de la bande, choisie par la page pour garder l'alternance des fonds. */
+export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
     const textes = useTextes<{ couverture: TextesCouverture }>().couverture;
     const pages = Math.ceil(textes.pays.length / PAR_PAGE);
     const [page, setPage] = useState(0);
@@ -200,7 +201,7 @@ export default function SectionCouverture() {
     );
 
     return (
-        <Section id="pays-couverts" fond="brume" badge={textes.badge} titre={titre} texte={textes.texte}>
+        <Section id="pays-couverts" fond={fond} badge={textes.badge} titre={titre} texte={textes.texte}>
             <div
                 ref={zone}
                 onPointerEnter={(e) => e.pointerType !== 'touch' && suspendre()}

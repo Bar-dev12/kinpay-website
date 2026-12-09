@@ -1,14 +1,14 @@
 /**
  * Sections de l'accueil placées après « Pourquoi choisir » : le déroulement
- * d'une opération, les publics, les pays couverts, la sécurité, un extrait
- * des questions fréquentes, le contact et l'ouverture de compte.
+ * d'une opération, les publics, la sécurité, un extrait des questions
+ * fréquentes, le contact et l'ouverture de compte. Les pays couverts sont
+ * placés dans Home.tsx, juste après « Chiffres clés ».
  * Les textes viennent de lang/fr/accueil.php.
  */
 import { BadgeCheck, KeyRound, ReceiptText, Store, Undo2, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { CARTE, LienFleche, PanneauCompte, Pastille, Section } from '@/Components/Blocs';
 import ListeQuestions from '@/Components/help/ListeQuestions';
-import SectionCouverture from '@/Components/home/SectionCouverture';
 import { useLiensVitrine, useTextes } from '@/lib/vitrine';
 import type { HelpArticle } from '@/types/help';
 
@@ -35,7 +35,7 @@ export default function SectionsAccueil() {
     return (
         <>
             {/* Une opération, étape par étape */}
-            <Section fond="brume" titre={parcours.titre} texte={parcours.texte}>
+            <Section fond="blanc" titre={parcours.titre} texte={parcours.texte}>
                 <ol className="grid gap-4 md:grid-cols-3">
                     {parcours.etapes.map((etape, index) => (
                         <li key={etape.titre} className={`${CARTE} flex gap-4`}>
@@ -58,7 +58,7 @@ export default function SectionsAccueil() {
             </Section>
 
             {/* Pour qui ? */}
-            <Section fond="blanc" titre={pourQui.titre} texte={pourQui.texte}>
+            <Section fond="brume" titre={pourQui.titre} texte={pourQui.texte}>
                 <div className="grid gap-4 md:grid-cols-2">
                     <div className={CARTE}>
                         <Pastille>
@@ -84,9 +84,6 @@ export default function SectionsAccueil() {
                     </div>
                 </div>
             </Section>
-
-            {/* Pays couverts (fond brume) */}
-            <SectionCouverture />
 
             {/* Sécurité et confiance */}
             <Section fond="blanc" titre={securite.titre} texte={securite.texte}>

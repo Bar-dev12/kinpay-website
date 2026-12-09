@@ -14,6 +14,7 @@ import { COMPANY } from '@/config/company';
 import Footer from '@/Components/Footer';
 import HeroAnimation from '@/Components/home/HeroAnimation';
 import SectionsAccueil from '@/Components/home/SectionsAccueil';
+import SectionCouverture from '@/Components/home/SectionCouverture';
 import { useLiensVitrine } from '@/lib/vitrine';
 import { BadgeBoutique } from '@/Components/Blocs';
 
@@ -291,13 +292,18 @@ export default function Home() {
                 {/* Stats Section */}
                 <StatsSection stats={stats} />
 
+                {/* Pays couverts, juste après les chiffres clés. Les fonds alternent :
+                    Nos services blanc, Chiffres clés brume, Couverture blanc, Pourquoi brume… */}
+                <SectionCouverture fond="blanc" />
+
                 {/* Transactions Section */}
                 <WhyChooseSection
                     benefits={benefits}
                     steps={steps}
+                    fond="brume"
                 />
 
-                {/* Sections ajoutées : opération, publics, moyens de paiement, sécurité, questions, contact, compte */}
+                {/* Sections ajoutées : opération, publics, sécurité, questions, contact, compte */}
                 <SectionsAccueil />
 
                 {/* Trust Bar */}
