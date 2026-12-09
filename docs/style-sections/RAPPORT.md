@@ -152,6 +152,19 @@ fois : à 360 px, le bouton de pause du hero mesurait 43,99997 px de haut au lie
 44, un écart d'arrondi sous le pixel. Relancé seul, le test passe à 191/191 sans
 aucun changement. Ce bouton n'a pas été modifié dans cette branche.
 
+### Build
+
+- Les vues compilées (`storage/framework/views`) ont été supprimées.
+- Le build commité est fait depuis une copie propre du commit. Le dossier `vendor/`
+  est fourni par Composer, car Tailwind lit les vues de pagination de Laravel.
+- Un second build depuis la même copie est identique à l'octet près.
+- Un build fait dans le dossier de travail ajoutait deux classes inutilisées
+  (`inline-grid`, `blur`), lues dans des fichiers locaux non suivis. Tailwind ne tient
+  pas compte de `.git/info/exclude`. C'est pourquoi le build commité est celui de la
+  copie propre.
+- Avec ce build, `hero-identique`, `couverture`, `couverture-defilement` et
+  `chiffres-visibles` ont été relancés et passent tous.
+
 ### Poids des pages (par rapport à la v0.18)
 
 | Page | 1440 px | 390 px |
