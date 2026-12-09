@@ -1,7 +1,8 @@
 /**
  * Sections de l'accueil placées après « Pourquoi choisir » : le déroulement
- * d'une opération, les publics, les moyens de paiement, la sécurité, un
- * extrait des questions fréquentes, le contact et l'ouverture de compte.
+ * d'une opération, les publics, les moyens de paiement, les pays couverts,
+ * la sécurité, un extrait des questions fréquentes, le contact et
+ * l'ouverture de compte.
  * Les textes viennent de lang/fr/accueil.php.
  */
 import LogoService, { fondLogo } from '@/Components/LogoService';
@@ -10,6 +11,7 @@ import { BadgeCheck, KeyRound, ReceiptText, Smartphone, Store, Undo2, UserRound 
 import { useState } from 'react';
 import { CARTE, LienFleche, PanneauCompte, Pastille, Section } from '@/Components/Blocs';
 import ListeQuestions from '@/Components/help/ListeQuestions';
+import SectionCouverture from '@/Components/home/SectionCouverture';
 import { useLiensVitrine, useTextes } from '@/lib/vitrine';
 import type { HelpArticle } from '@/types/help';
 
@@ -113,8 +115,11 @@ export default function SectionsAccueil() {
                 </div>
             </Section>
 
+            {/* Pays couverts (fond brume) : les sections suivantes alternent à partir du blanc. */}
+            <SectionCouverture />
+
             {/* Sécurité et confiance */}
-            <Section fond="brume" titre={securite.titre} texte={securite.texte}>
+            <Section fond="blanc" titre={securite.titre} texte={securite.texte}>
                 <div className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
                     {securite.cartes.map((carte) => {
                         const Icone = ICONES_SECURITE[carte.icone as keyof typeof ICONES_SECURITE] ?? BadgeCheck;
@@ -135,7 +140,7 @@ export default function SectionsAccueil() {
             </Section>
 
             {/* Questions fréquentes */}
-            <Section fond="blanc" titre={questions.titre} texte={questions.texte}>
+            <Section fond="brume" titre={questions.titre} texte={questions.texte}>
                 <div className="mx-auto max-w-[900px]">
                     <ListeQuestions
                         articles={questions.articles}
@@ -149,7 +154,7 @@ export default function SectionsAccueil() {
             </Section>
 
             {/* Nous contacter */}
-            <Section fond="brume" titre={contact.titre} texte={contact.texte}>
+            <Section fond="blanc" titre={contact.titre} texte={contact.texte}>
                 <div className="flex flex-col items-center justify-center gap-x-8 gap-y-1 sm:flex-row">
                     <LienFleche href="/help#contact">{contact.ecrire}</LienFleche>
                     <LienFleche href="/help">{contact.aide}</LienFleche>

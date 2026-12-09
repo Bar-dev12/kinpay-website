@@ -79,6 +79,10 @@ class FinitionContenuTest extends TestCase
      * Véracité : les nouveaux textes ne portent ni chiffre, ni pourcentage, ni
      * montant, ni durée, ni formule de promesse. Le seul chiffre admis est
      * celui du sigle « 2FA », mot-clé de recherche d'une question de l'aide.
+     *
+     * Exception voulue par le client : la section « Pays couverts » de
+     * l'accueil (clé « couverture ») reprend telle quelle celle de saspay.me,
+     * frais compris. Elle est contrôlée à part, dans le test suivant.
      */
     public function test_les_nouveaux_textes_ne_contiennent_ni_chiffre_ni_promesse(): void
     {
@@ -87,6 +91,9 @@ class FinitionContenuTest extends TestCase
         foreach (['commun', 'accueil', 'services', 'transactions', 'aide', 'apropos'] as $fichier) {
             $textes = [];
             $valeurs = Vitrine::textes($fichier);
+            if ($fichier === 'accueil') {
+                unset($valeurs['couverture']);
+            }
             array_walk_recursive($valeurs, function ($valeur) use (&$textes) {
                 if (is_string($valeur) && ! str_starts_with($valeur, '/images/')) {
                     $textes[] = $valeur;
@@ -100,5 +107,20 @@ class FinitionContenuTest extends TestCase
                 }
             }
         }
+    }
+
+    /** Pays couverts : les vingt-deux pays de saspay.me, chacun avec son drapeau hébergé sur le site. */
+    public function test_la_section_pays_couverts_reprend_la_liste_de_saspay(): void
+    {
+        $couverture = Vitrine::textes('accueil')['couverture'];
+
+        $this->assertCount(22, $couverture['pays']);
+        $this->assertSame('RD Congo', collect($couverture['pays'])->firstWhere('code', 'cd')['nom']);
+        foreach ($couverture['pays'] as $pays) {
+            $this->assertFileExists(public_path("images/drapeaux/{$pays['code']}.png"), "drapeau manquant : {$pays['nom']}");
+            $this->assertNotEmpty($pays['moyens'], "aucun moyen de paiement : {$pays['nom']}");
+        }
+
+        $this->get('/')->assertOk()->assertSee('Encaissez dans toute l', false);
     }
 }
