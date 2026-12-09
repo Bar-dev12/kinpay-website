@@ -266,7 +266,14 @@ for (const [largeur, hauteur] of TAILLES) {
         section.querySelectorAll('h1, p, a, button, img, span, div').forEach((el) => {
             if (el.closest('figure') || el.closest('[aria-hidden="true"]')) return;
             const t = (el.textContent || el.getAttribute('alt') || el.tagName).trim().slice(0, 20);
-            if (el.tagName === 'IMG') hero.push({ t, r: el.getBoundingClientRect() });
+            const r = el.getBoundingClientRect();
+            // Badges des boutiques (branche style-sections) : comme pour les anciens boutons, dont
+            // seules les lettres comptaient, on compare au texte et au logo dessinés dans le badge,
+            // mesurés dans public/images/boutiques (plus petits retraits des deux badges : 6,3 % à gauche, 4,4 % à droite,
+            // 11,1 % en haut, 10,3 % en bas), et non à la boîte de l'image.
+            if (el.tagName === 'IMG' && el.getAttribute('src')?.startsWith('/images/boutiques/'))
+                hero.push({ t, r: { left: r.left + r.width * 0.063, right: r.right - r.width * 0.044, top: r.top + r.height * 0.111, bottom: r.bottom - r.height * 0.103 } });
+            else if (el.tagName === 'IMG') hero.push({ t, r });
             else for (const r of glyphes(el)) hero.push({ t, r });
         });
         const recouvrements = [];

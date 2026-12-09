@@ -23,6 +23,7 @@ import ListeQuestions from '@/Components/help/ListeQuestions';
 import Entete from '@/Components/Entete';
 import Footer from '@/Components/Footer';
 import { COMPANY } from '@/config/company';
+import { CARTE, CONTENEUR, TeteSection, bande } from '@/Components/Blocs';
 import { useTextes } from '@/lib/vitrine';
 import LogoService, { fondLogo } from '@/Components/LogoService';
 import { type CleLogo } from '@/config/logos';
@@ -143,21 +144,16 @@ export default function Help() {
 
             {/* Résultats de recherche */}
             {query.trim() && (
-                <section className="border-b border-[#E4E7EC] bg-white py-10">
-                    <div className="mx-auto max-w-[1280px] px-4 md:px-6">
-                        <div className="mb-6 flex items-center justify-between">
-                            <div>
-                                <h2 className="text-2xl font-bold text-[#071A4D]">
-                                    Résultats de recherche
-                                </h2>
-
-                                <p className="mt-1 text-sm text-[#667085]">
-                                    {searchResults.length > 0
-                                        ? `${searchResults.length} résultat${searchResults.length > 1 ? 's' : ''} pour « ${query} »`
-                                        : `Aucun résultat pour « ${query} »`}
-                                </p>
-                            </div>
-                        </div>
+                <section className={bande('blanc')}>
+                    <div className={CONTENEUR}>
+                        <TeteSection
+                            titre="Résultats de recherche"
+                            texte={
+                                searchResults.length > 0
+                                    ? `${searchResults.length} résultat${searchResults.length > 1 ? 's' : ''} pour « ${query} »`
+                                    : `Aucun résultat pour « ${query} »`
+                            }
+                        />
 
                         {searchResults.length > 0 ? (
                             <div className="grid gap-4 md:grid-cols-2">
@@ -166,7 +162,7 @@ export default function Help() {
                                         key={article.id}
                                         type="button"
                                         onClick={() => openSearchResult(article)}
-                                        className="group rounded-2xl border border-[#E4E7EC] bg-white p-5 text-left transition hover:-translate-y-1 hover:border-[#0646D8]/30 hover:shadow-lg"
+                                        className={`group ${CARTE} text-left`}
                                     >
                                         <div className="flex items-start justify-between gap-4">
                                             <div>
@@ -209,24 +205,15 @@ export default function Help() {
 
             {/* Catégories */}
             {!query.trim() && (
-                <section className="py-14 md:py-20">
-                    <div className="mx-auto max-w-[1280px] px-4 md:px-6">
-                        <div className="mb-10 text-center">
-                            <span className="text-sm font-semibold uppercase tracking-wider text-[#0646D8]">
-                                Assistance
-                            </span>
+                <section className={bande('blanc')}>
+                    <div className={CONTENEUR}>
+                        <TeteSection
+                            badge="Assistance"
+                            titre="Que recherchez-vous ?"
+                            texte="Choisissez une catégorie pour accéder rapidement aux informations dont vous avez besoin."
+                        />
 
-                            <h2 className="mt-3 text-3xl font-bold text-[#071A4D] md:text-4xl">
-                                Que recherchez-vous ?
-                            </h2>
-
-                            <p className="mx-auto mt-4 max-w-2xl text-[#667085]">
-                                Choisissez une catégorie pour accéder rapidement aux
-                                informations dont vous avez besoin.
-                            </p>
-                        </div>
-
-                        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {categories.map((category) => {
                                 const Icon = categoryIcons[
                                     category.icon as keyof typeof categoryIcons
@@ -236,7 +223,7 @@ export default function Help() {
                                     <a
                                         key={category.id}
                                         href={`#${category.id}`}
-                                        className="group rounded-2xl border border-[#E4E7EC] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#0646D8]/30 hover:shadow-xl"
+                                        className={`group ${CARTE}`}
                                     >
                                         {/* Catégorie d'un service dont le logo est fourni : son logo ; sinon un pictogramme. */}
                                         {LOGOS_CATEGORIES[category.id] ? (
@@ -274,24 +261,15 @@ export default function Help() {
 
             {/* FAQ */}
             {!query.trim() && (
-                <section className="bg-[#F7F9FC] py-14 md:py-20">
-                    <div className="mx-auto max-w-[900px] px-4 md:px-6">
-                        <div className="mb-10 text-center">
-                            <span className="text-sm font-semibold uppercase tracking-wider text-[#0646D8]">
-                                Questions fréquentes
-                            </span>
+                <section className={bande('brume')}>
+                    <div className={CONTENEUR}>
+                        <TeteSection
+                            badge="Questions fréquentes"
+                            titre="Les réponses aux questions les plus courantes"
+                            texte={`Retrouvez rapidement les informations essentielles sur l'utilisation de ${COMPANY.name}.`}
+                        />
 
-                            <h2 className="mt-3 text-3xl font-bold text-[#071A4D] md:text-4xl">
-                                Les réponses aux questions les plus courantes
-                            </h2>
-
-                            <p className="mx-auto mt-4 max-w-2xl text-[#667085]">
-                                Retrouvez rapidement les informations essentielles sur
-                                l'utilisation de {COMPANY.name}.
-                            </p>
-                        </div>
-
-                        <div data-bloc="" className="space-y-10">
+                        <div data-bloc="" className="mx-auto max-w-[900px] space-y-10">
                             {groupes.map(({ category, articles: questions }) => (
                                 <div key={category.id} id={category.id} className="scroll-mt-24">
                                     <h3 className="mb-4 text-xl font-bold text-[#071A4D]">

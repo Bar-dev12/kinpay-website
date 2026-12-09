@@ -1,12 +1,12 @@
 import { ShieldCheck, Lock } from 'lucide-react';
-import { BoutonsBoutiques, useBoutiquesDisponibles } from '@/Components/Blocs';
+import { BoutonsBoutiques, CONTENEUR, useBoutiquesDisponibles } from '@/Components/Blocs';
 import { COMPANY } from '@/config/company';
 
 export default function TrustBar() {
     const boutiques = useBoutiquesDisponibles();
     return (
         <section className="pb-8 md:pb-12">
-            <div className="mx-auto max-w-[1280px] px-4 md:px-6">
+            <div className={CONTENEUR}>
 
                 <div className={`flex flex-col gap-6 rounded-2xl bg-[#0646D8] px-5 py-5 text-white lg:flex-row lg:items-center ${boutiques ? 'lg:justify-between' : 'lg:justify-center lg:gap-12'}`}>
 

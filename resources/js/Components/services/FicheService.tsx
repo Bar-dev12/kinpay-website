@@ -1,4 +1,5 @@
 import { Check, Info } from 'lucide-react';
+import { CARTE } from '@/Components/Blocs';
 import type { FicheService as Fiche, TextesServices } from '@/types/service';
 
 type FicheServiceProps = {
@@ -17,7 +18,7 @@ const TEXTE = 'text-sm leading-6 text-[#667085]';
  */
 export default function FicheService({ id, fiche, rubriques }: FicheServiceProps) {
     return (
-        <div id={`${id}-details`} data-motion-apparition="" data-bloc="" className="mt-8 scroll-mt-28 rounded-3xl bg-[#F7F9FC] p-5 md:p-8">
+        <div id={`${id}-details`} data-motion-apparition="" data-bloc="" className={`mt-8 scroll-mt-28 ${CARTE} md:p-8`}>
             <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
 
                 <div>

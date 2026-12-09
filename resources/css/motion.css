@@ -136,11 +136,12 @@
             box-shadow 300ms ease,
             border-color 300ms ease;
     }
+    /* Même bordure et même ombre que les cartes de la section Couverture. */
     [data-motion='actif'] a[data-motion-carte]:hover {
-        border-color: rgb(29 107 255 / 0.25);
+        border-color: rgb(6 70 216 / 0.2);
         box-shadow:
-            0 1px 2px rgb(6 70 216 / 0.06),
-            0 14px 32px -14px rgb(6 70 216 / 0.35);
+            0 20px 60px -15px rgb(6 70 216 / 0.25),
+            0 8px 20px -8px rgb(6 70 216 / 0.12);
     }
 }
 @media (hover: none) {
@@ -316,6 +317,7 @@
 }
 /* Mouvement réduit : au survol, les cartes ne se soulèvent pas et les drapeaux ne grossissent pas. */
 @media (prefers-reduced-motion: reduce) {
+    .carte-section,
     #pays-couverts .group,
     #pays-couverts .group img {
         translate: none !important;

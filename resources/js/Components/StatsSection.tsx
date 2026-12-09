@@ -1,3 +1,5 @@
+import { CARTE_CADRE, CONTENEUR, FONDS, TeteSection } from '@/Components/Blocs';
+
 type Stat = {
     id: number | string;
     value: string;
@@ -11,20 +13,15 @@ type StatsSectionProps = {
 
 export default function StatsSection({ stats }: StatsSectionProps) {
     return (
-        <section className="bg-[#F7F9FC] pb-6 pt-2 md:py-8">
-            <div className="mx-auto max-w-[1280px] px-4 md:px-6">
+        <section className={`${FONDS.brume} pb-6 pt-2 md:py-16`}>
+            <div className={CONTENEUR}>
 
-                <div className="mb-2 flex items-center justify-center gap-3 md:mb-6">
-                    <div className="h-[2px] w-10 bg-[#0646D8]" />
-                    <h2 className="text-lg leading-6 font-bold text-[#071A4D] md:text-2xl md:leading-8">
-                        Chiffres clés
-                    </h2>
-                    <div className="h-[2px] w-10 bg-[#0646D8]" />
-                </div>
+                {/* Tête compacte sous 768 px : les chiffres restent visibles à l'ouverture. */}
+                <TeteSection compacte titre="Chiffres clés" className="max-md:mb-2" />
 
                 <div className="grid grid-cols-4 gap-2 md:gap-4">
                     {stats.map((stat) => (
-                        <div key={stat.id} className="rounded-2xl bg-white px-3 py-2 text-center shadow-sm md:p-5">
+                        <div key={stat.id} className={`${CARTE_CADRE} px-3 py-2 text-center md:p-5`}>
                             <div className="text-xl font-bold tabular-nums text-[#0646D8] md:text-3xl" data-motion-compteur="">
                                 {stat.value}
                             </div>
@@ -34,7 +31,7 @@ export default function StatsSection({ stats }: StatsSectionProps) {
                             </h3>
 
                             {stat.description && (
-                                <p className="mt-1 hidden text-xs leading-4 text-[#667085] md:block lg:text-[13px]">
+                                <p className="mt-1 hidden text-[13px] leading-4 text-[#667085] md:block">
                                     {stat.description}
                                 </p>
                             )}

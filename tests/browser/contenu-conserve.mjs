@@ -8,7 +8,8 @@
  *     forme (écarts déjà consignés des branches précédentes, coquilles
  *     corrigées, images réparées) ;
  *   - RETRAITS : une valeur de la référence n'est plus attendue (liens « # »,
- *     liens de téléchargement non confirmés, images absentes du dépôt) ;
+ *     liens de téléchargement non confirmés, texte des boutons du hero devenu
+ *     image de badge, images absentes du dépôt) ;
  *   - NOM : « L-KinPay » devient « KinPay Cash » dans chaque valeur attendue ;
  *   - RETRAITS_MOBILE : lignes du pied de page qui ne s'affichent plus sous
  *     768 px, retirées une seule fois chacune.
@@ -109,7 +110,10 @@ export const REMPLACEMENTS = {
         'Paiement rapide et sécurisé depuis votre portefeuilleL-KinPay.': ['Paiement rapide et sécurisé depuis votre portefeuille L-KinPay.'],
         "Rester connecté avec vos proches grâce aux services de transfert d'argent Ria depuis votre compte L-KinPay.": [
             "Restez connecté avec vos proches grâce aux services de transfert d'argent Ria depuis votre compte L-KinPay.",
-        ],
+        ],        // Style des sections (branche style-sections) : les libellés de l'Aide deviennent des
+        // badges comme celui de la Couverture. Texte source identique, sans mise en capitales.
+        ASSISTANCE: ['Assistance'],
+        'QUESTIONS FRÉQUENTES': ['Questions fréquentes'],
     },
     liens: {
         // Écart déjà consigné (correctifs de l'accueil) : le lien « Contact » mène au formulaire.
@@ -156,6 +160,8 @@ export const REMPLACEMENTS = {
 const BOUTIQUES = "lien de téléchargement non confirmé, masqué tant que config/vitrine.php n'en donne pas l'adresse (le hero de l'accueil garde les siens)";
 const RESEAUX = "réseau social sans adresse réelle dans config/vitrine.php (lien « # »)";
 const SANS_FICHIER = 'image absente du dépôt, remplacée par un pictogramme';
+const BADGES =
+    "hero de l'accueil (branche style-sections, décision de Patrick) : les boutons sont remplacés par des badges de boutiques, dont le texte est dans l'image ; le nom accessible des liens est inchangé";
 export const RETRAITS = {
     lignes: {
         'Google Play': BOUTIQUES,
@@ -163,6 +169,7 @@ export const RETRAITS = {
         "Télécharger l'app": BOUTIQUES,
         "Téléchargez l'application": BOUTIQUES,
         Télécharger: BOUTIQUES,
+        'Disponible sur': BADGES,
         Facebook: RESEAUX,
         Instagram: RESEAUX,
         LinkedIn: RESEAUX,
@@ -172,6 +179,8 @@ export const RETRAITS = {
         'https://apps.apple.com/app/kinpay/id000000000 | App Store': BOUTIQUES,
         '# | Google Play': BOUTIQUES,
         '# | App Store': BOUTIQUES,
+        'https://play.google.com/store/apps/details?id=com.kinpay.app | Disponible surGoogle Play': BADGES,
+        'https://apps.apple.com/app/kinpay/id000000000 | Disponible surApp Store': BADGES,
         '# | Facebook': RESEAUX,
         '# | Instagram': RESEAUX,
         '# | LinkedIn': RESEAUX,

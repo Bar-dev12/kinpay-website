@@ -19,7 +19,7 @@ export default function ListeQuestions({ articles, ouverte, basculer }: ListeQue
             {articles.map((article) => {
                 const estOuverte = ouverte === article.id;
                 return (
-                    <div key={article.id} id={`faq-${article.id}`} className="overflow-hidden rounded-2xl border border-[#E4E7EC] bg-white">
+                    <div key={article.id} id={`faq-${article.id}`} className="overflow-hidden rounded-2xl border border-[#EEF2F6] bg-white shadow-sm">
                         <button
                             type="button"
                             onClick={() => basculer(article.id)}
@@ -36,7 +36,7 @@ export default function ListeQuestions({ articles, ouverte, basculer }: ListeQue
                         </button>
 
                         {estOuverte && (
-                            <div id={`reponse-${article.id}`} className="border-t border-[#E4E7EC] px-5 pb-6 pt-4 md:px-6">
+                            <div id={`reponse-${article.id}`} className="border-t border-[#EEF2F6] px-5 pb-6 pt-4 md:px-6">
                                 <p className="text-sm leading-7 text-[#667085]">{article.content}</p>
                             </div>
                         )}

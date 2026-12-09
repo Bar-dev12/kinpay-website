@@ -150,7 +150,7 @@ for (const largeur of LARGEURS) {
                         const cx = r.left + r.width / 2 - (s ? s.left + s.width / 2 : 0);
                         const cy = r.top + r.height / 2 - (s ? s.top + s.height / 2 : 0);
                         const coin = Math.hypot(Math.abs(cx) + dessin.l / 2, Math.abs(cy) + dessin.h / 2);
-                        const voisin = (i.closest('a, li, [data-logo], .group, div.rounded-3xl') ?? i.parentElement).textContent;
+                        const voisin = (i.closest('a, li, [data-logo], .group, div.rounded-3xl, .carte-section') ?? i.parentElement).textContent;
                         return {
                             cle,
                             alt: i.getAttribute('alt'),

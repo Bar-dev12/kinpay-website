@@ -63,7 +63,7 @@ export default function SectionsTransactions() {
         <>
             {/* Les opérations */}
             <Section id="operations" fond="brume" titre={operations.titre} texte={operations.texte}>
-                <div className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {operations.cartes.map((carte) => {
                         const Icone = icone(carte.icone);
                         return (
@@ -81,7 +81,7 @@ export default function SectionsTransactions() {
 
             {/* Le déroulement d'une opération */}
             <Section id="deroulement" fond="blanc" titre={deroulement.titre} texte={deroulement.texte}>
-                <ol className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+                <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {deroulement.etapes.map((etape, index) => (
                         <li key={etape.titre} className={CARTE}>
                             <div
@@ -99,11 +99,11 @@ export default function SectionsTransactions() {
 
             {/* Les statuts */}
             <Section id="statuts" fond="brume" titre={statuts.titre} texte={statuts.texte}>
-                <dl className="mx-auto grid max-w-4xl gap-3 md:grid-cols-2 md:gap-4">
+                <dl className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2">
                     {statuts.liste.map((statut) => {
                         const Icone = ICONES_STATUT[statut.nom] ?? Clock;
                         return (
-                            <div key={statut.nom} className="flex gap-4 rounded-2xl border border-[#EEF2F6] bg-white p-4 shadow-sm md:p-5">
+                            <div key={statut.nom} className={`${CARTE} flex gap-4`}>
                                 <Pastille>
                                     <Icone size={20} />
                                 </Pastille>
@@ -119,7 +119,7 @@ export default function SectionsTransactions() {
 
             {/* L'historique et les reçus */}
             <Section id="historique" fond="blanc" titre={historique.titre} texte={historique.texte}>
-                <div className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {historique.points.map((point) => {
                         const Icone = icone(point.icone);
                         return (
@@ -137,9 +137,9 @@ export default function SectionsTransactions() {
 
             {/* Les bons réflexes */}
             <Section id="securite" fond="brume" titre={securite.titre} texte={securite.texte}>
-                <ul className="mx-auto grid max-w-4xl gap-3 md:grid-cols-2 md:gap-4">
+                <ul className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2">
                     {securite.reflexes.map((reflexe) => (
-                        <li key={reflexe} className="flex gap-3 rounded-2xl border border-[#EEF2F6] bg-white p-4 shadow-sm md:p-5">
+                        <li key={reflexe} className={`${CARTE} flex gap-3`}>
                             <ShieldCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-[#0646D8]" />
                             <span className="text-sm leading-6 text-[#071A4D]">{reflexe}</span>
                         </li>

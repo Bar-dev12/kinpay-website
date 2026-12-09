@@ -52,7 +52,7 @@ export default function APropos() {
 
             {/* Ce que fait l'application */}
             <Section id="activite" fond="brume" titre={activite.titre} texte={activite.texte}>
-                <div className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {activite.cartes.map((carte) => {
                         const Icone = ICONES[carte.icone as keyof typeof ICONES] ?? Plus;
                         return (
@@ -73,7 +73,7 @@ export default function APropos() {
 
             {/* Notre façon de travailler */}
             <Section id="valeurs" fond="blanc" titre={valeurs.titre} texte={valeurs.texte}>
-                <div className="grid gap-4 sm:grid-cols-2 md:gap-6">
+                <div className="grid gap-4 sm:grid-cols-2">
                     {valeurs.cartes.map((carte) => (
                         <div key={carte.titre} className={CARTE}>
                             <h3 className="text-lg font-semibold text-[#071A4D]">{carte.titre}</h3>

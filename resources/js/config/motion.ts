@@ -108,4 +108,14 @@ export const MOTION = {
 
     /** Parallaxe des grandes images (ordinateur seulement). */
     parallaxe: { amplitude: 18, echelle: 1.06 },
+
+    /** Section Couverture : changement de page automatique des pays. */
+    couverture: {
+        /** Durée d'affichage d'une page avant la suivante. */
+        intervalle: 5000,
+        /** Délai avant la reprise, après le survol, le focus ou le toucher. */
+        reprise: 1500,
+        /** Part de la section qui doit être à l'écran pour que le défilement tourne. */
+        seuilVisible: 0.25,
+    },
 } as const;

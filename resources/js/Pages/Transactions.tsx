@@ -8,7 +8,7 @@ import {
     ShieldCheck,
     Download,
 } from 'lucide-react';
-import { BoutonsBoutiques, BoutonsCompte, useBoutiquesDisponibles } from '@/Components/Blocs';
+import { BoutonsBoutiques, BoutonsCompte, CARTE_CADRE, CONTENEUR, bande, useBoutiquesDisponibles } from '@/Components/Blocs';
 import Entete from '@/Components/Entete';
 import SectionsTransactions from '@/Components/transactions/SectionsTransactions';
 import { COMPANY } from '@/config/company';
@@ -192,10 +192,10 @@ export default function Transactions() {
             </section>
 
             {/* SECTIONS */}
-            <section className="py-10 md:py-16">
-                <div className="mx-auto max-w-[1280px] px-4 md:px-6">
+            <section data-bloc="" className={bande('blanc')}>
+                <div className={CONTENEUR}>
 
-                    <div className="space-y-8">
+                    <div className="space-y-4">
 
                         {transactions.map((item, index) => {
                             const Icon = item.icon;
@@ -205,7 +205,7 @@ export default function Transactions() {
                                 <div
                                     id={item.id}
                                     key={item.id}
-                                    className="scroll-mt-28 rounded-3xl border border-[#E4E7EC] bg-white p-6 md:p-8"
+                                    className={`scroll-mt-28 ${CARTE_CADRE} p-5 md:p-8`}
                                 >
                                     <div className="grid gap-8 md:grid-cols-2 md:items-center">
 
@@ -250,7 +250,7 @@ export default function Transactions() {
                                         </div>
 
                                         <div className={index % 2 ? 'md:order-1' : ''}>
-                                            <div className="overflow-hidden rounded-3xl border border-[#E4E7EC] bg-[#F8FAFC]">
+                                            <div className="overflow-hidden rounded-2xl border border-[#EEF2F6] bg-[#F8FAFC]">
                                                 <img
                                                     src={item.image}
                                                     alt={item.title}
@@ -273,8 +273,8 @@ export default function Transactions() {
             <SectionsTransactions />
 
             {/* CTA FINAL */}
-            <section className="py-10 md:py-16">
-                <div className="mx-auto max-w-[1280px] px-4 md:px-6">
+            <section data-bloc="" className={bande('blanc')}>
+                <div className={CONTENEUR}>
 
                     <div className="rounded-3xl bg-[#0646D8] px-6 py-10 text-center text-white md:px-12 md:py-16">
 

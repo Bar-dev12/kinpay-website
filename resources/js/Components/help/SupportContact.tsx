@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { Mail, MessageCircle, Send, User, CheckCircle, AlertCircle } from 'lucide-react';
 import { MapPin } from 'lucide-react';
 import { COMPANY } from '@/config/company';
+import { CONTENEUR, bande } from '@/Components/Blocs';
 import { useForm } from '@inertiajs/react';
 
 const SUPPORT_EMAIL = COMPANY.supportEmail;
@@ -61,8 +62,8 @@ export default function SupportContact() {
     // };
 
     return (
-        <section id="contact" className="scroll-mt-20 py-14 md:py-20">
-            <div className="mx-auto max-w-[1100px] px-4 md:px-6">
+        <section id="contact" className={bande('blanc')}>
+            <div className={CONTENEUR}>
                 <div className="overflow-hidden rounded-3xl bg-[#0646D8]">
                     <div className="grid lg:grid-cols-[0.8fr_1.2fr]">
                         {/* Informations support */}

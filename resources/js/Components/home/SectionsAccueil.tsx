@@ -1,13 +1,10 @@
 /**
  * Sections de l'accueil placées après « Pourquoi choisir » : le déroulement
- * d'une opération, les publics, les moyens de paiement, les pays couverts,
- * la sécurité, un extrait des questions fréquentes, le contact et
- * l'ouverture de compte.
+ * d'une opération, les publics, les pays couverts, la sécurité, un extrait
+ * des questions fréquentes, le contact et l'ouverture de compte.
  * Les textes viennent de lang/fr/accueil.php.
  */
-import LogoService, { fondLogo } from '@/Components/LogoService';
-import { estLogo } from '@/config/logos';
-import { BadgeCheck, KeyRound, ReceiptText, Smartphone, Store, Undo2, UserRound } from 'lucide-react';
+import { BadgeCheck, KeyRound, ReceiptText, Store, Undo2, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { CARTE, LienFleche, PanneauCompte, Pastille, Section } from '@/Components/Blocs';
 import ListeQuestions from '@/Components/help/ListeQuestions';
@@ -21,7 +18,6 @@ type CartePublic = { titre: string; texte: string; lien: string };
 export type TextesAccueil = {
     parcours: { titre: string; texte: string; etapes: Etape[]; lien: string };
     pour_qui: { titre: string; texte: string; cartes: { particuliers: CartePublic; commercants: CartePublic } };
-    moyens: { titre: string; texte: string; liste: string; operateurs: { nom: string; logo: string | null }[]; lien: string };
     securite: { titre: string; texte: string; cartes: { icone: string; titre: string; texte: string }[]; lien: string };
     questions: { titre: string; texte: string; articles: HelpArticle[]; lien: string };
     compte: { titre: string; texte: string };
@@ -34,13 +30,13 @@ export default function SectionsAccueil() {
     const textes = useTextes<TextesAccueil>();
     const liens = useLiensVitrine();
     const [ouverte, setOuverte] = useState<string | null>(null);
-    const { parcours, pour_qui: pourQui, moyens, securite, questions, compte, contact } = textes;
+    const { parcours, pour_qui: pourQui, securite, questions, compte, contact } = textes;
 
     return (
         <>
             {/* Une opération, étape par étape */}
-            <Section fond="blanc" titre={parcours.titre} texte={parcours.texte}>
-                <ol className="grid gap-4 md:grid-cols-3 md:gap-6">
+            <Section fond="brume" titre={parcours.titre} texte={parcours.texte}>
+                <ol className="grid gap-4 md:grid-cols-3">
                     {parcours.etapes.map((etape, index) => (
                         <li key={etape.titre} className={`${CARTE} flex gap-4`}>
                             <div
@@ -62,8 +58,8 @@ export default function SectionsAccueil() {
             </Section>
 
             {/* Pour qui ? */}
-            <Section fond="brume" titre={pourQui.titre} texte={pourQui.texte}>
-                <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+            <Section fond="blanc" titre={pourQui.titre} texte={pourQui.texte}>
+                <div className="grid gap-4 md:grid-cols-2">
                     <div className={CARTE}>
                         <Pastille>
                             <UserRound size={22} />
@@ -89,38 +85,12 @@ export default function SectionsAccueil() {
                 </div>
             </Section>
 
-            {/* Moyens de paiement pris en charge */}
-            <Section fond="blanc" titre={moyens.titre} texte={moyens.texte}>
-                <ul aria-label={moyens.liste} className="mx-auto grid max-w-3xl gap-3 sm:grid-cols-3 sm:gap-4">
-                    {moyens.operateurs.map((operateur) => (
-                        <li key={operateur.nom} className="flex items-center gap-3 rounded-2xl border border-[#EEF2F6] bg-white px-4 py-3 shadow-sm">
-                            <span
-                                aria-hidden="true"
-                                className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl text-[#0646D8] ${
-                                    estLogo(operateur.logo) ? fondLogo(operateur.logo) : 'bg-[#F7F9FC] ring-1 ring-inset ring-[#DCE3F0]'
-                                }`}
-                            >
-                                {estLogo(operateur.logo) ? (
-                                    <LogoService logo={operateur.logo} largeur={44} className="h-11 w-11" />
-                                ) : (
-                                    <Smartphone size={20} />
-                                )}
-                            </span>
-                            <span className="text-sm font-semibold text-[#071A4D]">{operateur.nom}</span>
-                        </li>
-                    ))}
-                </ul>
-                <div className="mt-6 text-center">
-                    <LienFleche href="/services#mobile-money">{moyens.lien}</LienFleche>
-                </div>
-            </Section>
-
-            {/* Pays couverts (fond brume) : les sections suivantes alternent à partir du blanc. */}
+            {/* Pays couverts (fond brume) */}
             <SectionCouverture />
 
             {/* Sécurité et confiance */}
             <Section fond="blanc" titre={securite.titre} texte={securite.texte}>
-                <div className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {securite.cartes.map((carte) => {
                         const Icone = ICONES_SECURITE[carte.icone as keyof typeof ICONES_SECURITE] ?? BadgeCheck;
                         return (

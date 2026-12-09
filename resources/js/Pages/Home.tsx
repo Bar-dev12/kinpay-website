@@ -5,10 +5,6 @@ import {
     Zap,
     Headphones,
 } from 'lucide-react';
-import {
-    FaGooglePlay,
-    FaApple,
-} from 'react-icons/fa';
 import ServicesSection from '@/Components/home/ServicesSection';
 import StatsSection from '@/Components/StatsSection';
 import WhyChooseSection from '@/Components/home/WhyChooseSection';
@@ -19,6 +15,7 @@ import Footer from '@/Components/Footer';
 import HeroAnimation from '@/Components/home/HeroAnimation';
 import SectionsAccueil from '@/Components/home/SectionsAccueil';
 import { useLiensVitrine } from '@/lib/vitrine';
+import { BadgeBoutique } from '@/Components/Blocs';
 
 
 export default function Home() {
@@ -240,50 +237,30 @@ export default function Home() {
 
                                     <div className="flex items-center gap-2 md:gap-3">
 
+                                        {/* Badges des boutiques. Sous 768 px, chaque lien suit la règle de largeur des
+                                            anciens boutons (115 px, rétrécissable jusqu'à 95 px) : c'est elle qui fixe
+                                            la largeur de la colonne du hero. */}
+
                                         {/* Google Play */}
                                         <a
                                             href={APP_LINKS.googlePlay}
                                             aria-label={`Télécharger ${COMPANY.name} sur Google Play (nouvel onglet)`}
-                                            className="flex h-[25px] w-[115px] items-center gap-2 rounded-[6px] bg-black px-1 text-white transition-transform hover:scale-[1.03] md:h-12 md:w-[172px] md:flex-none md:justify-center md:rounded-lg md:px-3"
+                                            className="inline-flex h-[25px] w-[115px] min-w-[95px] rounded-[6px] transition-transform hover:scale-[1.03] md:h-12 md:w-auto md:min-w-0 md:flex-none md:rounded-lg"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                         >
-                                            <FaGooglePlay
-                                                className="shrink-0 text-[19px] md:text-[22px]"
-                                            />
-
-                                            <div className="flex flex-col leading-none">
-                                                <span className="text-[7px] md:text-[12px]">
-                                                    Disponible sur
-                                                </span>
-
-                                                <span className="mt-0.5 text-[9px] font-medium md:text-[16px]">
-                                                    Google Play
-                                                </span>
-                                            </div>
+                                            <BadgeBoutique boutique="google-play" className="h-full w-full object-contain md:w-auto" />
                                         </a>
 
                                         {/* App Store */}
                                         <a
                                             href={APP_LINKS.appStore}
                                             aria-label={`Télécharger ${COMPANY.name} dans l'App Store (nouvel onglet)`}
-                                            className="flex h-[25px] w-[115px] items-center gap-2 rounded-[6px] bg-black px-1 text-white transition-transform hover:scale-[1.03] md:h-12 md:w-[172px] md:flex-none md:justify-center md:rounded-lg md:px-3"
+                                            className="inline-flex h-[25px] w-[115px] min-w-[95px] rounded-[6px] transition-transform hover:scale-[1.03] md:h-12 md:w-auto md:min-w-0 md:flex-none md:rounded-lg"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                         >
-                                            <FaApple
-                                                className="shrink-0 text-[20px] md:text-[24px]"
-                                            />
-
-                                            <div className="flex flex-col leading-none">
-                                                <span className="text-[7px] md:text-[12px]">
-                                                    Disponible sur
-                                                </span>
-
-                                                <span className="mt-0.5 text-[9px] font-medium md:text-[16px]">
-                                                    App Store
-                                                </span>
-                                            </div>
+                                            <BadgeBoutique boutique="app-store" className="h-full w-full object-contain md:w-auto" />
                                         </a>
 
                                     </div>

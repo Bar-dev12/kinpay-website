@@ -8,6 +8,7 @@ import {
     Wallet,
     ArrowRightLeft,
 } from 'lucide-react';
+import { CARTE, CONTENEUR, TeteSection, bande } from '@/Components/Blocs';
 import { COMPANY } from '@/config/company';
 
 type Benefit = {
@@ -48,33 +49,19 @@ export default function WhyChooseSection({
     steps,
 }: WhyChooseSectionProps) {
     return (
-        <section className="bg-[#F7F9FC] py-10 md:py-16">
-            <div className="mx-auto max-w-[1280px] px-4 md:px-6">
+        <section data-bloc="" className={bande('blanc')}>
+            <div className={CONTENEUR}>
 
-                <div className="mb-10 text-center">
-                    <div className="mb-3 flex items-center justify-center gap-3">
-                        <div className="h-[2px] w-10 bg-[#0646D8]" />
-                        <span className="text-lg font-bold text-[#071A4D] md:text-2xl">
-                            Pourquoi {COMPANY.name}
-                        </span>
-                        <div className="h-[2px] w-10 bg-[#0646D8]" />
-                    </div>
+                <TeteSection
+                    badge={`Pourquoi ${COMPANY.name}`}
+                    titre="Une plateforme simple, rapide et sécurisée"
+                    texte="Gérez votre argent, effectuez vos paiements et accédez à des services financiers modernes depuis une seule application."
+                />
 
-                    <h2 className="pb-3 text-2xl font-bold text-[#071A4D] md:pb-4 md:text-4xl">
-                        Une plateforme simple, rapide et sécurisée
-                    </h2>
-
-                    <p className="mx-auto mt-1 max-w-3xl text-sm leading-7 text-[#667085] md:mt-3 md:text-lg">
-                        Gérez votre argent, effectuez vos paiements et accédez
-                        à des services financiers modernes depuis une seule
-                        application.
-                    </p>
-                </div>
-
-                <div className="grid gap-8 lg:grid-cols-2">
+                <div className="grid gap-4 lg:grid-cols-2">
 
                     {/* Pourquoi choisir {COMPANY.name} */}
-                    <div className="rounded-3xl bg-white p-6 shadow-sm md:p-8">
+                    <div className={`${CARTE} md:p-8`}>
 
                         <h3 className="mb-6 text-xl font-bold text-[#071A4D]">
                             Pourquoi choisir {COMPANY.name} ?
@@ -115,7 +102,7 @@ export default function WhyChooseSection({
                     </div>
 
                     {/* Comment ça marche */}
-                    <div className="rounded-3xl bg-white p-6 shadow-sm md:p-8">
+                    <div className={`${CARTE} md:p-8`}>
 
                         <h3 className="mb-6 text-xl font-bold text-[#071A4D]">
                             Comment ça marche ?

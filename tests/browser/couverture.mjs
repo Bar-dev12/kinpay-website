@@ -2,7 +2,8 @@
  * Section « Couverture » de l'accueil (#pays-couverts).
  *
  *   1. À 360, 390, 768 et 1280 px, après avoir défilé jusqu'à elle : présente,
- *      visible (titre, six cartes, pagination, note), sans débordement
+ *      visible (titre, six cartes de la page affichée, pagination et bouton
+ *      Pause, note), sans débordement
  *      horizontal, sans erreur de console, sans image cassée (drapeaux) ;
  *      CLS nul dans la section ; la pagination change les pays affichés, et
  *      la nouvelle page est visible.
@@ -83,7 +84,9 @@ const etat = (page) =>
             const r = el.getBoundingClientRect();
             return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && opacite(el) > 0.99;
         };
-        const cartes = [...s.querySelectorAll('h3')];
+        // Les quatre pages sont posées l'une sur l'autre : seule la page affichée compte.
+        const active = s.querySelector('[data-page-pays][aria-hidden="false"]');
+        const cartes = [...active.querySelectorAll('h3')];
         const boutons = [...s.querySelectorAll('nav button:not(:disabled)')];
         return {
             titre: visible(s.querySelector('h2')),
@@ -93,7 +96,7 @@ const etat = (page) =>
             boutons: boutons.length,
             boutonsVisibles: boutons.filter(visible).length,
             note: visible(s.querySelector(':scope > div > p:last-child')),
-            imagesCassees: [...s.querySelectorAll('img')].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute('src')),
+            imagesCassees: [...active.querySelectorAll('img')].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute('src')),
             deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             sortDeLaSection: [...s.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).length,
             cls: window.__clsSection,
@@ -111,7 +114,8 @@ for (const largeur of [360, 390, 768, 1280]) {
     if (e) {
         verifier(e.titre, `${cle} : titre visible`);
         verifier(e.cartes === 6 && e.cartesVisibles === 6, `${cle} : six cartes visibles`, `${e.cartesVisibles}/${e.cartes}`);
-        verifier(e.boutons >= 5 && e.boutonsVisibles === e.boutons, `${cle} : pagination visible`, `${e.boutonsVisibles}/${e.boutons}`);
+        // Page suivante, quatre numéros et Pause / Lecture (Page précédente est désactivée sur la page 1).
+        verifier(e.boutons === 6 && e.boutonsVisibles === e.boutons, `${cle} : pagination et bouton Pause visibles`, `${e.boutonsVisibles}/${e.boutons}`);
         verifier(e.note, `${cle} : note des frais visible`);
         verifier(e.imagesCassees.length === 0, `${cle} : aucun drapeau cassé`, e.imagesCassees.join(', '));
         verifier(e.deborde <= 0 && e.sortDeLaSection === 0, `${cle} : aucun débordement horizontal`, `${e.deborde} px, ${e.sortDeLaSection} élément(s)`);
@@ -161,7 +165,9 @@ for (const largeur of [390, 1280]) {
         };
         const s = document.querySelector(sel);
         const textes = [...s.querySelectorAll('*')].filter(
-            (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !el.closest('button:disabled'),
+            (el) =>
+                [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) &&
+                !el.closest('button:disabled, [aria-hidden="true"], .sr-only'),
         );
         return textes
             .map((el) => {
@@ -238,17 +244,17 @@ for (const largeur of [390, 1280]) {
                 .map((a) => a.animationName ?? a.transitionProperty),
         );
     const enCours = await animations();
-    const flottent = await page.$$eval(`${SECTION} .couverture-flotte`, (els) => els.filter((el) => getComputedStyle(el).animationName !== 'none').length);
+    const flottent = await page.$$eval(`${SECTION} [data-page-pays][aria-hidden="false"] .couverture-flotte`, (els) => els.filter((el) => getComputedStyle(el).animationName !== 'none').length);
     verifier(enCours.length === 0 && flottent === 0, `@ ${largeur} : aucune animation, cartes immobiles`, enCours.join(', '));
     await page.click(`${SECTION} nav button[aria-label="Page 2"]`);
     await attendre(page, 50);
     const apresClic = await animations();
     const e = await etat(page);
-    verifier(apresClic.length === 0 && e.cartesVisibles === 6, `@ ${largeur} : changement de page sans animation, cartes visibles aussitôt`, apresClic.join(', '));
+    verifier(apresClic.length === 0 && e.cartesVisibles === 6, `@ ${largeur} : changement de page sans animation, cartes visibles aussitôt`, `${e.cartesVisibles}/6 ${apresClic.join(', ')}`);
     // Survol d'une carte : ni élévation, ni drapeau agrandi.
-    await page.hover(`${SECTION} .group`);
+    await page.hover(`${SECTION} [data-page-pays][aria-hidden="false"] .group`);
     await attendre(page, 400);
-    const survol = await page.$eval(`${SECTION} .group`, (c) => {
+    const survol = await page.$eval(`${SECTION} [data-page-pays][aria-hidden="false"] .group`, (c) => {
         const img = c.querySelector('img');
         const bouge = (el) => {
             const st = getComputedStyle(el);

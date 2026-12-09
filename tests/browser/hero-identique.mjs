@@ -12,8 +12,10 @@
  *
  * Depuis la branche logos-nom, deux sortes de zones sont exclues, et elles seules :
  * les textes du hero qui portent le nom de l'application, et les pastilles de logos de
- * l'orbite, dont la géométrie est comparée à part (voir ZONES_EXCLUES). Tout le reste
- * est comparé à la v0.16.
+ * l'orbite, dont la géométrie est comparée à part (voir ZONES_EXCLUES). Depuis la
+ * branche style-sections, une troisième : les deux boutons des boutiques, remplacés par
+ * les badges fournis par Patrick ; leur hauteur reste celle des anciens boutons
+ * (25 px, 48 px dès 768 px), contrôlée à part. Tout le reste est comparé à la v0.16.
  *
  * Pour que seul le hero compte, le reste de la page est retiré de l'affichage
  * au moment de la photographie, et l'image n'est retenue qu'une fois au repos
@@ -77,9 +79,12 @@ const terminerEntrees = (page) =>
  * Le nombre de zones masquées est contrôlé : deux lignes de texte (trois quand les deux
  * scènes jouent : la légende pour lecteur d'écran, invisible, commence alors par le nom),
  * et seize pastilles (huit moyens de paiement, sur les deux plans de l'orbite).
+ *   - Boutiques (branche style-sections, décision de Patrick) : les deux liens de
+ *     téléchargement, rendus invisibles à leur place. Leur hauteur est relevée et doit
+ *     rester celle des anciens boutons, pour que rien d'autre ne bouge dans le hero.
  */
 const NOMS = new RegExp(`${['L-Kin', 'Pay'].join('')}|KinPay Cash`);
-const ZONES_EXCLUES = { textes: { reduit: 2, instant0: 3 }, pastilles: 16 };
+const ZONES_EXCLUES = { textes: { reduit: 2, instant0: 3 }, pastilles: 16, boutiques: 2 };
 const masquerZonesExclues = (page) =>
     page.evaluate((motif) => {
         const nom = new RegExp(motif);
@@ -102,7 +107,21 @@ const masquerZonesExclues = (page) =>
             return [el.dataset.logo, el.dataset.plan, arrondi(r.left - cadre.left), arrondi(r.top - cadre.top), arrondi(r.width), arrondi(r.height), Number(getComputedStyle(el).opacity)];
         });
         for (const el of hero.querySelectorAll('[data-hero-animation] [data-logo]')) el.style.visibility = 'hidden';
-        return { textes: lignes.size, pastilles };
+        // Boutiques : hauteur relevée, puis liens rendus invisibles à leur place. La zone écartée
+        // de la comparaison est la rangée des boutons, jusqu'au bord de la colonne de gauche :
+        // elle couvre les anciens boutons comme les nouveaux badges.
+        const boutiques = [...hero.querySelectorAll('a[aria-label*="Google Play"], a[aria-label*="App Store"]')];
+        const hauteurs = boutiques.map((a) => Math.round(a.getBoundingClientRect().height * 100) / 100);
+        for (const a of boutiques) a.style.visibility = 'hidden';
+        const rangee = boutiques[0].parentElement.getBoundingClientRect();
+        const colonne = boutiques[0].parentElement.parentElement.parentElement.getBoundingClientRect();
+        const zoneBoutiques = {
+            x: Math.floor(rangee.left) - 1,
+            y: Math.floor(rangee.top - cadre.top) - 1,
+            droite: Math.ceil(colonne.right) + 1,
+            bas: Math.ceil(rangee.bottom - cadre.top) + 1,
+        };
+        return { textes: lignes.size, pastilles, boutiques: hauteurs, zoneBoutiques };
     }, NOMS.source);
 
 async function photographier(largeur, etat) {
@@ -136,6 +155,10 @@ async function photographier(largeur, etat) {
     const avant = await page.locator('main > section').first().boundingBox();
     await page.addStyleTag({ content: 'main > section:first-of-type ~ *, footer { display: none !important; }' });
     const exclus = await masquerZonesExclues(page);
+    const hauteurBoutique = largeur >= 768 ? 48 : 25;
+    if (exclus.boutiques.length !== ZONES_EXCLUES.boutiques || exclus.boutiques.some((h) => h !== hauteurBoutique)) {
+        throw new Error(`${etat} ${largeur} px : boutons des boutiques inattendus (${exclus.boutiques.join(', ')} px de haut, ${hauteurBoutique} attendus)`);
+    }
     if (exclus.textes !== ZONES_EXCLUES.textes[etat] || exclus.pastilles.length !== ZONES_EXCLUES.pastilles) {
         throw new Error(`${etat} ${largeur} px : zones exclues inattendues (${exclus.textes} texte(s), ${exclus.pastilles.length} pastille(s))`);
     }
@@ -156,14 +179,14 @@ async function photographier(largeur, etat) {
     }
     await contexte.close();
     if (identiques < 2) throw new Error(`${etat} ${largeur} px : l'image du hero ne se stabilise pas`);
-    return { image, pastilles: exclus.pastilles };
+    return { image, pastilles: exclus.pastilles, zoneBoutiques: exclus.zoneBoutiques };
 }
 
-/** Compare deux PNG dans une page vide : taille, puis nombre de pixels différents. */
-async function comparer(a, b) {
+/** Compare deux PNG dans une page vide : taille, puis nombre de pixels différents hors de la zone écartée. */
+async function comparer(a, b, ecartee) {
     const page = await navigateur.newPage();
     const resultat = await page.evaluate(
-        async ([x, y]) => {
+        async ([x, y, z]) => {
             const lire = async (donnees) => {
                 const image = new Image();
                 image.src = `data:image/png;base64,${donnees}`;
@@ -179,13 +202,16 @@ async function comparer(a, b) {
             }
             let differents = 0;
             for (let i = 0; i < p.data.length; i += 4) {
+                const px = (i / 4) % p.width;
+                const py = Math.floor(i / 4 / p.width);
+                if (px >= z.x && px < z.droite && py >= z.y && py < z.bas) continue;
                 if (p.data[i] !== q.data[i] || p.data[i + 1] !== q.data[i + 1] || p.data[i + 2] !== q.data[i + 2] || p.data[i + 3] !== q.data[i + 3]) {
                     differents++;
                 }
             }
             return { taille: `${p.width}×${p.height}`, differents };
         },
-        [a.toString('base64'), b.toString('base64')],
+        [a.toString('base64'), b.toString('base64'), ecartee],
     );
     await page.close();
     return resultat;
@@ -197,7 +223,7 @@ for (const etat of ['reduit', 'instant0']) {
     for (const largeur of LARGEURS) {
         const fichier = join(DOSSIER, `hero-${etat}-${largeur}.png`);
         const geometrie = join(DOSSIER, `hero-${etat}-${largeur}.json`);
-        const { image, pastilles } = await photographier(largeur, etat);
+        const { image, pastilles, zoneBoutiques } = await photographier(largeur, etat);
         if (ENREGISTRER) {
             writeFileSync(fichier, image);
             writeFileSync(geometrie, JSON.stringify(pastilles) + '\n');
@@ -212,11 +238,12 @@ for (const etat of ['reduit', 'instant0']) {
         // Le tramage de l'image de la scène varie parfois de quelques pixels d'un chargement à
         // l'autre, sur un code inchangé. Un écart est donc repris sur un nouveau chargement,
         // deux fois au plus : un vrai changement du hero échoue à chaque fois.
-        let { taille, differents } = await comparer(readFileSync(fichier), image);
+        let { taille, differents } = await comparer(readFileSync(fichier), image, zoneBoutiques);
         let reprises = 0;
         while (differents !== 0 && reprises < 2) {
             reprises++;
-            ({ taille, differents } = await comparer(readFileSync(fichier), (await photographier(largeur, etat)).image));
+            const nouvelle = await photographier(largeur, etat);
+            ({ taille, differents } = await comparer(readFileSync(fichier), nouvelle.image, nouvelle.zoneBoutiques));
         }
         const attendues = existsSync(geometrie) ? readFileSync(geometrie, 'utf8').trim() : '';
         if (attendues !== JSON.stringify(pastilles)) {

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { CARTE_CADRE, CONTENEUR, FONDS, TeteSection } from '@/Components/Blocs';
 import LogoService, { fondLogo } from '@/Components/LogoService';
 import { estLogo, largeurDansCercle } from '@/config/logos';
 
@@ -28,16 +29,11 @@ export default function ServicesSection({
     services,
 }: ServicesSectionProps) {
     return (
-        <section id="services" className="bg-white pb-2 pt-2.5 md:py-8">
-            <div className="mx-auto max-w-[1280px] px-4 md:px-6">
+        <section id="services" className={`${FONDS.blanc} pb-2 pt-2.5 md:py-16`}>
+            <div className={CONTENEUR}>
 
-                <div className="mb-2.5 flex items-center justify-center gap-4 md:mb-6">
-                    <div className="h-[2px] w-10 bg-[#0646D8]" />
-                    <h2 className="text-lg leading-6 font-bold text-[#071A4D] md:text-2xl md:leading-8">
-                        Nos services
-                    </h2>
-                    <div className="h-[2px] w-10 bg-[#0646D8]" />
-                </div>
+                {/* Tête compacte sous 768 px : les chiffres clés restent visibles à l'ouverture. */}
+                <TeteSection compacte titre="Nos services" />
 
                 <div className="grid grid-cols-4 gap-x-2 gap-y-1.5 md:gap-4 lg:grid-cols-8">
 
@@ -47,7 +43,7 @@ export default function ServicesSection({
                             <Link
                                 key={service.title}
                                 href="/services"
-                                className="flex flex-col justify-center rounded-2xl border border-[#EEF2F6] bg-white px-1 py-2 text-center shadow-sm md:block md:p-3 transition-all hover:-translate-y-1 hover:shadow-md"
+                                className={`${CARTE_CADRE} flex flex-col justify-center px-1 py-2 text-center md:block md:p-3`}
                             >
                                 {/* Une pastille blanche reçoit un filet, pour rester visible sur la carte blanche. */}
                                 {/* Avec un logo : pastille au fond du logo, qui y tient en entier, sans être rogné. */}
@@ -81,7 +77,7 @@ export default function ServicesSection({
                                     {service.title}
                                 </h3>
 
-                                <p className="mt-1 hidden text-xs leading-4 text-[#667085] md:block lg:text-[13px] lg:leading-[18px]">
+                                <p className="mt-1 hidden text-[13px] leading-[18px] text-[#667085] md:block">
                                     {service.description}
                                 </p>
                             </Link>

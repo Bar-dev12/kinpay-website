@@ -40,18 +40,6 @@ return [
         ],
     ],
 
-    'moyens' => [
-        'titre' => 'Moyens de paiement pris en charge',
-        'texte' => "En RDC, votre portefeuille se recharge depuis un compte Mobile Money. L'application vous propose les opérateurs disponibles au moment de l'opération.",
-        'liste' => 'Opérateurs Mobile Money pris en charge',
-        'operateurs' => [
-            ['nom' => 'M-Pesa', 'logo' => 'm-pesa'],
-            ['nom' => 'Orange Money', 'logo' => 'orange-money'],
-            ['nom' => 'Airtel Money', 'logo' => 'airtel-money'],
-        ],
-        'lien' => 'Voir le service Mobile Money',
-    ],
-
     // Pays couverts : contenu repris de saspay.me, à la demande du client.
     'couverture' => [
         'badge' => 'Couverture',
@@ -65,7 +53,13 @@ return [
         'precedente' => 'Page précédente',
         'suivante' => 'Page suivante',
         'page' => 'Page :numero',
+        'pause' => 'Mettre en pause le défilement des pays',
+        'lecture' => 'Relancer le défilement des pays',
+        'annonce_page' => 'Page :numero sur :total',
+        'annonce_pause' => 'Défilement des pays en pause',
+        'annonce_lecture' => 'Défilement des pays relancé',
         'pays' => [
+            ['code' => 'cd', 'nom' => 'RD Congo', 'frais' => 'Dès 2,5%', 'moyens' => ['Vodacom', 'Airtel Money', 'Orange Money']],
             ['code' => 'ci', 'nom' => "Côte d'Ivoire", 'frais' => 'Dès 1,8%', 'moyens' => ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money']],
             ['code' => 'sn', 'nom' => 'Sénégal', 'frais' => '2,25%', 'moyens' => ['Orange Money', 'Wave', 'YAS']],
             ['code' => 'tg', 'nom' => 'Togo', 'frais' => '2,25%', 'moyens' => ['Moov Money', 'MTN MoMo']],
@@ -80,7 +74,6 @@ return [
             ['code' => 'tz', 'nom' => 'Tanzanie', 'frais' => 'Dès 1%', 'moyens' => ['Vodacom', 'YAS', 'Airtel Money', 'HaloTel']],
             ['code' => 'ug', 'nom' => 'Ouganda', 'frais' => 'Dès 2,5%', 'moyens' => ['MTN MoMo', 'Airtel Money']],
             ['code' => 'rw', 'nom' => 'Rwanda', 'frais' => 'Dès 2,5%', 'moyens' => ['MTN MoMo', 'Airtel Money']],
-            ['code' => 'cd', 'nom' => 'RD Congo', 'frais' => 'Dès 2,5%', 'moyens' => ['Vodacom', 'Airtel Money', 'Orange Money']],
             ['code' => 'cg', 'nom' => 'Congo-Brazzaville', 'frais' => 'Dès 4%', 'moyens' => ['MTN MoMo', 'Airtel Money']],
             ['code' => 'mz', 'nom' => 'Mozambique', 'frais' => 'Dès 4%', 'moyens' => ['M-Pesa', 'Movitel']],
             ['code' => 'mw', 'nom' => 'Malawi', 'frais' => 'Dès 3,33%', 'moyens' => ['Airtel Money', 'TNM']],
