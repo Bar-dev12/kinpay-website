@@ -314,3 +314,11 @@
 [data-motion='actif'] .couverture-page {
     animation: couverture-page 0.35s ease-out;
 }
+/* Mouvement réduit : au survol, les cartes ne se soulèvent pas et les drapeaux ne grossissent pas. */
+@media (prefers-reduced-motion: reduce) {
+    #pays-couverts .group,
+    #pays-couverts .group img {
+        translate: none !important;
+        scale: none !important;
+    }
+}
