@@ -158,8 +158,8 @@ aucun changement. Ce bouton n'a pas été modifié dans cette branche.
 - Le build commité est fait depuis une copie propre du commit. Le dossier `vendor/`
   est fourni par Composer, car Tailwind lit les vues de pagination de Laravel.
 - Un second build depuis la même copie est identique à l'octet près.
-- Un build fait dans le dossier de travail ajoutait deux classes inutilisées
-  (`inline-grid`, `blur`), lues dans des fichiers locaux non suivis. Tailwind ne tient
+- Un build fait dans le dossier de travail ajoutait deux classes inutilisées, lues
+  dans des fichiers locaux non suivis. Tailwind ne tient
   pas compte de `.git/info/exclude`. C'est pourquoi le build commité est celui de la
   copie propre.
 - Avec ce build, `hero-identique`, `couverture`, `couverture-defilement` et
