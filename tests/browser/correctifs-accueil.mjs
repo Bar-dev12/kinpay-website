@@ -195,7 +195,8 @@ const EXCEPTIONS_MOBILE = {
         ['Disponible 24h/24 et 7j/7', 7],
         ['Téléchargez KinPay Cash dès maintenant', 11],
         ['KinPay Cash', 11],
-        ...['Paiement', 'Transfert', 'Carte Visa', 'Alibaba & AliExpress', 'E-SIM', 'Mobile Money', 'Western Union', 'Ria'].map((t) => [t, 11]),
+        // Titres des cartes de Nos services : les douze services (branche services-ajouts), même taille que les huit d'origine.
+        ...['Paiement', 'Transfert', 'Carte Visa', 'Virement bancaire', 'Alibaba & AliExpress', 'E-SIM', 'Mobile Money', 'Puce NFC', 'Crypto', 'Western Union', 'Ria', 'PayPal'].map((t) => [t, 11]),
         ...['Utilisateurs', 'Transactions', 'Disponibilité', 'Assistance'].map((t) => [t, 11]),
     ],
     /** Cibles de moins de 44 px : début du libellé, hauteur en px. */

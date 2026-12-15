@@ -4,6 +4,8 @@ import {
     ShieldCheck,
     Zap,
     Headphones,
+    Landmark,
+    Nfc,
 } from 'lucide-react';
 import ServicesSection from '@/Components/home/ServicesSection';
 import StatsSection from '@/Components/StatsSection';
@@ -42,6 +44,12 @@ export default function Home() {
             color: 'bg-[#0646D8]',
         },
         {
+            title: 'Virement bancaire',
+            description: `Payez par virement bancaire depuis ${COMPANY.name}`,
+            picto: Landmark,
+            color: 'bg-[#0646D8]',
+        },
+        {
             title: 'Alibaba & AliExpress',
             description: 'Payez facilement vos commandes Alibaba et AliExpress.',
             icon: '/images/services/alibaba.svg',
@@ -61,6 +69,18 @@ export default function Home() {
             color: 'bg-[#EAB308]',
         },
         {
+            title: 'Puce NFC',
+            description: `Payez par puce NFC avec ${COMPANY.name}`,
+            picto: Nfc,
+            color: 'bg-[#0646D8]',
+        },
+        {
+            title: 'Crypto',
+            description: `Accédez au service Crypto depuis ${COMPANY.name}`,
+            icon: '/images/paiements/bitcoin.svg',
+            color: 'bg-[#fff]',
+        },
+        {
             title: 'Western Union',
             description: 'Envoyez et recevez de l\'argent avec Western Union',
             icon: '/images/services/western-union.png',
@@ -72,6 +92,12 @@ export default function Home() {
             description: 'Transfert d\'argent rapide et fiable avec Ria',
             icon: '/images/services/ria-logo.png',
             logo: 'ria',
+            color: 'bg-[#fff]',
+        },
+        {
+            title: 'PayPal',
+            description: `Utilisez PayPal depuis ${COMPANY.name}`,
+            logo: 'paypal',
             color: 'bg-[#fff]',
         },
     ];

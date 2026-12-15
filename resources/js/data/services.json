@@ -24,6 +24,16 @@
                 "name": "AliExpress",
                 "description": "Achetez vos produits en ligne et payez avec {appName}.",
                 "image": "/images/services/Aliexpress.png"
+            },
+            {
+                "name": "Puce NFC",
+                "description": "Payez par puce NFC avec {appName}.",
+                "picto": "nfc"
+            },
+            {
+                "name": "PayPal",
+                "description": "Utilisez PayPal depuis votre compte {appName}.",
+                "logo": "paypal"
             }
         ]
     },
@@ -37,6 +47,11 @@
                 "name": "Transfert {appName}",
                 "description": "Envoyez de l'argent instantanément entre utilisateurs {appName}.",
                 "image": "/images/transactions/transfert-kinpay.png"
+            },
+            {
+                "name": "Virement bancaire",
+                "description": "Payez par virement bancaire depuis {appName}.",
+                "picto": "virement"
             },
             {
                 "name": "Western Union",
@@ -103,6 +118,20 @@
                 "name": "Activation Instantanée",
                 "description": "Activation rapide depuis l'application.",
                 "picto": "activation"
+            }
+        ]
+    },
+    {
+        "id": "crypto",
+        "title": "Crypto",
+        "description": "Le service Crypto, dans l'application {appName}.",
+        "picto": "crypto",
+        "lien": "/transactions#crypto",
+        "services": [
+            {
+                "name": "Crypto",
+                "description": "Accédez au service Crypto depuis {appName}.",
+                "image": "/images/paiements/bitcoin.svg"
             }
         ]
     }

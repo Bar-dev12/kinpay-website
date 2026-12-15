@@ -23,6 +23,8 @@ export interface ServiceCategory {
     description: string;
     image?: string;
     picto?: string;
+    /** Lien « En savoir plus » des cartes sans fiche détaillée ; à défaut, la rubrique de l'aide du même nom. */
+    lien?: string;
     services: ServiceItem[];
 }
 

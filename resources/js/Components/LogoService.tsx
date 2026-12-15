@@ -19,8 +19,12 @@ export default function LogoService({ logo, largeur, alt = '', className = '', s
 
 /**
  * Fond de la tuile ou de la pastille qui porte un logo : blanc avec un fin liseré,
- * ou noir quand le fond propre du logo est noir (le logo n'est jamais détouré).
+ * noir quand le fond propre du logo est noir, gris clair (#F5F5F5) quand il est de
+ * ce gris uni (le logo n'est jamais détouré).
  */
 export function fondLogo(logo: CleLogo): string {
-    return LOGOS[logo].fond === 'noir' ? 'bg-black' : 'bg-white ring-1 ring-inset ring-[#DCE3F0]';
+    const fond: string = LOGOS[logo].fond;
+    if (fond === 'noir') return 'bg-black';
+    if (fond === 'gris') return 'bg-[#F5F5F5] ring-1 ring-inset ring-[#DCE3F0]';
+    return 'bg-white ring-1 ring-inset ring-[#DCE3F0]';
 }

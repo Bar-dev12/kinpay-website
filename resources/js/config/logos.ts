@@ -4,7 +4,8 @@
  * Les fichiers d'origine sont dans public/images/logos ; ils ne sont ni
  * retouchés ni recadrés. Les versions affichées, en WebP et à plusieurs
  * largeurs, sont dans public/images/logos/web sous la forme
- * « <clé>-<largeur>.webp ». Chaque logo garde ses proportions et son fond.
+ * « <clé>-<largeur>.webp ». Chaque logo garde ses proportions et son fond :
+ * blanc, noir, ou gris clair uni (#F5F5F5, PayPal).
  */
 export const LOGOS = {
     'm-pesa': { nom: 'M-Pesa', largeur: 435, hauteur: 435, largeurs: [64, 96, 128, 192, 320], fond: 'blanc' },
@@ -16,6 +17,7 @@ export const LOGOS = {
     alibaba: { nom: 'Alibaba', largeur: 224, hauteur: 224, largeurs: [64, 96, 128, 192, 224], fond: 'blanc' },
     'western-union': { nom: 'Western Union', largeur: 2560, hauteur: 1440, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },
     ria: { nom: 'Ria', largeur: 512, hauteur: 512, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },
+    paypal: { nom: 'PayPal', largeur: 1080, hauteur: 608, largeurs: [64, 96, 128, 192, 320], fond: 'gris' },
 } as const;
 
 export type CleLogo = keyof typeof LOGOS;

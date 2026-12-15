@@ -140,4 +140,39 @@ class FinitionContenuTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('Encaissez dans toute l', false);
     }
+
+    /**
+     * Services ajoutés (branche services-ajouts) : Virement bancaire, Puce NFC, Crypto et
+     * PayPal ont leur fiche sur la page Services, avec un texte sans chiffre ni promesse ;
+     * aucune mention « Bientôt » ou « Prochainement » dans les données des pages, les
+     * textes ni les composants, hors l'animation du hero, laissée intouchée.
+     */
+    public function test_les_services_ajoutes_ont_leur_fiche_sans_mention_bientot(): void
+    {
+        $categories = json_decode(file_get_contents(resource_path('js/data/services.json')), true);
+        $fiches = collect($categories)->flatMap(fn ($c) => collect($c['services'])->map(fn ($s) => $s + ['categorie' => $c['id']]));
+        $attendus = ['Puce NFC' => 'paiement', 'PayPal' => 'paiement', 'Virement bancaire' => 'transfert', 'Crypto' => 'crypto'];
+        foreach ($attendus as $nom => $categorie) {
+            $fiche = $fiches->firstWhere('name', $nom);
+            $this->assertNotNull($fiche, "fiche absente : $nom");
+            $this->assertSame($categorie, $fiche['categorie'], "catégorie de $nom");
+            $this->assertDoesNotMatchRegularExpression('/\d|instantan|FCFA|frais|délai|limite|sécuris|partenaire|pays/i', $fiche['description'], "texte de $nom");
+        }
+        $this->assertFileExists(public_path('images/paiements/bitcoin.svg'));
+        foreach ([64, 96, 128, 192, 320] as $largeur) {
+            $this->assertFileExists(public_path("images/logos/web/paypal-$largeur.webp"));
+        }
+
+        $dossiers = [resource_path('js'), lang_path('fr'), app_path(), config_path(), base_path('routes')];
+        $exceptions = [resource_path('js/config/hero-animation.ts')];
+        foreach ($dossiers as $dossier) {
+            $fichiers = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dossier, \FilesystemIterator::SKIP_DOTS));
+            foreach ($fichiers as $fichier) {
+                if (in_array($fichier->getPathname(), $exceptions, true)) {
+                    continue;
+                }
+                $this->assertDoesNotMatchRegularExpression('/bient[oô]t|prochainement|coming soon/iu', file_get_contents($fichier->getPathname()), "mention « Bientôt » : {$fichier->getPathname()}");
+            }
+        }
+    }
 }

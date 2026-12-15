@@ -187,7 +187,8 @@
  * Pictogrammes de Nos services : une micro-interaction qui dit le service,
  * au survol de la carte. Transform et opacité seulement.
  */
-[data-picto] img {
+[data-picto] img,
+[data-picto] svg {
     transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 [data-picto-signal] {
@@ -250,7 +251,8 @@
     [data-motion='actif'] a:hover [data-picto='vibration'] img {
         animation: picto-vibration 420ms ease-in-out 1;
     }
-    [data-motion='actif'] a:hover [data-picto='zoom'] img {
+    [data-motion='actif'] a:hover [data-picto='zoom'] img,
+    [data-motion='actif'] a:hover [data-picto='zoom'] > svg {
         transform: scale(1.1);
     }
     [data-motion='actif'] a:hover [data-picto='signal'] [data-picto-signal] > i {

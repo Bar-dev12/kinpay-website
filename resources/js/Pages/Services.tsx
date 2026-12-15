@@ -2,7 +2,7 @@ import LogoService, { fondLogo } from '@/Components/LogoService';
 import { estLogo } from '@/config/logos';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { Link } from '@inertiajs/react';
-import { ArrowRight, ArrowRightLeft, Globe, Map, MapPin, QrCode, Smartphone, Wifi } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, Bitcoin, Globe, Landmark, Map, MapPin, Nfc, QrCode, Smartphone, Wifi } from 'lucide-react';
 import servicesData from '@/data/services.json';
 import type { ServiceCategory, ServiceItem, TextesServices } from '@/types/service';
 import Entete from '@/Components/Entete';
@@ -22,6 +22,9 @@ const PICTOS = {
     regional: Map,
     mondial: Globe,
     activation: QrCode,
+    virement: Landmark,
+    nfc: Nfc,
+    crypto: Bitcoin,
 };
 const picto = (nom?: string) => PICTOS[nom as keyof typeof PICTOS] ?? Smartphone;
 
@@ -187,7 +190,7 @@ export default function Services() {
                                                     </a>
                                                 ) : (
                                                     <Link
-                                                        href={`/help#${category.id}`}
+                                                        href={category.lien ?? `/help#${category.id}`}
                                                         aria-label={`En savoir plus : ${service.name}`}
                                                         className={EN_SAVOIR_PLUS}
                                                     >

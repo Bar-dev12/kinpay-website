@@ -493,7 +493,8 @@ for (const largeur of [1440, 390]) {
         }),
     );
     const sobres = entrees.every((e) => e.duree >= 500 && e.duree <= 700 && /translate3d\(0px, 24px, 0px\)|translate3d\(0, 24px, 0\)/.test(e.depart) && !/rotate|scale/.test(e.depart));
-    verifier(entrees.length === 8 && sobres, `${largeur} px : cartes de Nos services en attente d'une entrée nette (24 px, 500 à 700 ms, sans rotation)`);
+    // Douze services depuis la branche services-ajouts.
+    verifier(entrees.length === 12 && sobres, `${largeur} px : cartes de Nos services en attente d'une entrée nette (24 px, 500 à 700 ms, sans rotation)`);
     await page.locator('#services .grid').scrollIntoViewIfNeeded();
     await attendre(page, 120);
     const delais = await page.evaluate(() => [...document.querySelectorAll('#services .grid > *')].map((c) => c.getAnimations()[0]?.effect?.getTiming().delay ?? -1));

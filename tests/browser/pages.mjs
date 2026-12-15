@@ -15,6 +15,18 @@
  *   - pied de page sur mobile : contraste AA de chaque texte sur le fond réellement peint.
  * Et : /about redirige vers /a-propos, une adresse inconnue répond 404 en français.
  *
+ * Services (branche services-ajouts) :
+ *   - l'accueil présente exactement douze services, dans l'ordre de SERVICES ;
+ *   - chaque service a sa place sur la page Services (dans la catégorie dont
+ *     l'ancre est donnée) et son entrée sur la page Transactions, avec son lien
+ *     dans la navigation rapide ; les entrées de Transactions et leurs liens
+ *     suivent l'ordre de l'accueil ; chaque ancre amène son bloc à l'écran ;
+ *   - aucune mention « Bientôt », « Prochainement » ou « coming soon » dans le
+ *     rendu (texte, alt, libellés, texte pour lecteurs d'écran) de l'Accueil, de
+ *     Services, de Transactions, de l'Aide et d'À propos, hors EXCEPTIONS_BIENTOT ;
+ *   - textes des quatre services ajoutés sans chiffre ni mot interdit ;
+ *   - aucune image cassée sur Accueil, Services et Transactions aux six largeurs.
+ *
  *   node tests/browser/pages.mjs
  *
  * Variables : BASE_URL (défaut http://127.0.0.1:8190), PLAYWRIGHT_DIR,
@@ -40,6 +52,36 @@ const CONFIG = [
 
 /** Liens du bloc de contact de l'Aide, conservé tel quel (resources/js/config/company.ts). */
 const CONTACT = /^https:\/\/(wa\.me|maps\.google\.com)\//;
+
+/**
+ * Les douze services de l'accueil, dans l'ordre : titre sur l'accueil, ancre de sa catégorie
+ * sur la page Services et nom qu'il y porte, ancre et titre de son entrée sur Transactions.
+ */
+const SERVICES = [
+    ['Paiement', 'paiement', 'Paiement KinPay Cash', 'paiement', 'Paiement'],
+    ['Transfert', 'transfert', 'Transfert KinPay Cash', 'transfert', "Transfert d'argent"],
+    ['Carte Visa', 'paiement', 'Carte Visa Virtuelle', 'visa', 'Carte Visa virtuelle'],
+    ['Virement bancaire', 'transfert', 'Virement bancaire', 'virement-bancaire', 'Virement bancaire'],
+    ['Alibaba & AliExpress', 'paiement', 'Alibaba', 'alibaba', 'Alibaba & AliExpress'],
+    ['E-SIM', 'esim', 'E-SIM Internationale', 'esim', 'E-SIM Internationale'],
+    ['Mobile Money', 'mobile-money', 'Mobile Money', 'mobile-money', 'Mobile Money'],
+    ['Puce NFC', 'paiement', 'Puce NFC', 'puce-nfc', 'Puce NFC'],
+    ['Crypto', 'crypto', 'Crypto', 'crypto', 'Crypto'],
+    ['Western Union', 'transfert', 'Western Union', 'western-union', 'Western Union'],
+    ['Ria', 'transfert', 'Ria Money Transfer', 'ria', 'Ria Money Transfer'],
+    ['PayPal', 'paiement', 'PayPal', 'paypal', 'PayPal'],
+];
+const AJOUTES = ['Virement bancaire', 'Puce NFC', 'Crypto', 'PayPal'];
+/**
+ * Mentions « Bientôt » admises, et elles seules : l'animation du hero de l'accueil
+ * (libellé « Crypto · Bientôt » et sa légende pour lecteurs d'écran « Crypto
+ * (bientôt) »), laissée telle quelle parce que le hero est intouchable. Voir
+ * docs/services-ajouts/RAPPORT.md, « À CONFIRMER PAR PATRICK ».
+ */
+const EXCEPTIONS_BIENTOT = 'figure:has([data-hero-animation])';
+const BIENTOT = /bient[oô]t|prochainement|coming soon/i;
+/** Mots interdits dans les textes des services ajoutés. */
+const INTERDITS = /\d|instantan|FCFA|frais|délai|limite|100 ?%|sécuris|partenaire|pays|plus (rapide|simple|sûr)|meilleur/i;
 
 let echecs = 0;
 function verifier(condition, libelle, detail = '') {
@@ -269,6 +311,121 @@ for (const largeur of [360, 390, 412]) {
     const plusFaible = ratios.reduce((a, b) => (a.ratio <= b.ratio ? a : b));
     verifier(faibles.length === 0, `${largeur} px : contraste AA des ${ratios.length} textes du pied de page (plus faible : ${plusFaible.ratio} pour « ${plusFaible.texte} »)`, faibles.map((r) => `${r.texte} ${r.ratio}`).join(' | '));
     verifier(ratios.every((r) => r.opacite >= 0.85), `${largeur} px : blanc à 85 % au moins sur le bleu`, ratios.filter((r) => r.opacite < 0.85).map((r) => `${r.texte} ${r.opacite}`).join(' | '));
+    await contexte.close();
+}
+
+// 5. Services : douze services, ancres, mentions « Bientôt », textes ajoutés, images.
+console.log('\n5. Services de l’accueil, de Services et de Transactions');
+{
+    const { contexte, page } = await ouvrir(1440);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    const accueil = await page.evaluate((ajoutes) => {
+        const cartes = [...document.querySelectorAll('#services a')];
+        return {
+            titres: cartes.map((a) => a.querySelector('h3')?.textContent.trim()),
+            liens: cartes.map((a) => a.getAttribute('href')),
+            textes: cartes.filter((a) => ajoutes.includes(a.querySelector('h3')?.textContent.trim())).map((a) => a.querySelector('p')?.textContent.trim() ?? ''),
+        };
+    }, AJOUTES);
+    verifier(JSON.stringify(accueil.titres) === JSON.stringify(SERVICES.map((s) => s[0])), `accueil : les ${SERVICES.length} services, dans l'ordre`, accueil.titres.join(', '));
+    verifier(accueil.liens.every((h) => h === '/services'), 'accueil : chaque carte mène à la page Services');
+
+    await page.goto(BASE + '/services', { waitUntil: 'networkidle' });
+    const services = await page.evaluate(
+        ([liste, ajoutes]) => ({
+            absents: liste.filter(([, ancre, nom]) => {
+                const bloc = document.getElementById(ancre);
+                return !bloc || ![...bloc.querySelectorAll('h2, h3')].some((h) => h.textContent.trim() === nom);
+            }).map((s) => s[0]),
+            navigation: [...document.querySelectorAll('section.sticky a')].map((a) => a.getAttribute('href')),
+            textes: [...document.querySelectorAll('h3')].filter((h) => ajoutes.includes(h.textContent.trim())).map((h) => h.parentElement.querySelector('p')?.textContent.trim() ?? ''),
+            sections: [...document.querySelectorAll('section[id]')].map((s) => s.id),
+        }),
+        [SERVICES, AJOUTES],
+    );
+    verifier(services.absents.length === 0, `Services : les ${SERVICES.length} services ont leur carte ou leur catégorie`, services.absents.join(', '));
+    verifier(services.navigation.every((h) => services.sections.includes(h.slice(1))) && services.navigation.includes('#crypto'), `Services : navigation rapide vers ${services.navigation.length} catégories existantes, Crypto comprise`, services.navigation.join(' '));
+
+    await page.goto(BASE + '/transactions', { waitUntil: 'networkidle' });
+    const transactions = await page.evaluate((ajoutes) => {
+        const entrees = [...document.querySelectorAll('[id].scroll-mt-28')].filter((e) => e.querySelector('h2'));
+        return {
+            ids: entrees.map((e) => e.id),
+            titres: entrees.map((e) => e.querySelector('h2').textContent.trim()),
+            navigation: [...document.querySelectorAll('section.sticky a')].map((a) => a.getAttribute('href')),
+            avantages: entrees.map((e) => e.querySelectorAll('.grid .rounded-xl').length),
+            textes: entrees.filter((e) => ajoutes.includes(e.querySelector('h2').textContent.trim())).flatMap((e) => [e.querySelector('h2 + p')?.textContent.trim() ?? '', ...[...e.querySelectorAll('.grid .rounded-xl')].map((x) => x.textContent.trim())]),
+        };
+    }, AJOUTES);
+    verifier(JSON.stringify(transactions.ids) === JSON.stringify(SERVICES.map((s) => s[3])), `Transactions : ${transactions.ids.length} entrées, dans l'ordre de l'accueil`, transactions.ids.join(' '));
+    verifier(JSON.stringify(transactions.titres) === JSON.stringify(SERVICES.map((s) => s[4])), 'Transactions : titres des entrées', transactions.titres.join(', '));
+    verifier(JSON.stringify(transactions.navigation) === JSON.stringify(SERVICES.map((s) => `#${s[3]}`)), 'Transactions : navigation rapide vers chaque entrée, dans le même ordre', transactions.navigation.join(' '));
+    verifier(transactions.avantages.every((n) => n >= 1), 'Transactions : chaque entrée a au moins un avantage');
+
+    // Ancres : l'adresse avec ancre amène le bloc à l'écran, sous la navigation collante.
+    const horsEcran = [];
+    for (const [chemin, ancres] of [['/services', [...new Set(SERVICES.map((s) => s[1]))]], ['/transactions', SERVICES.map((s) => s[3])]]) {
+        for (const ancre of ancres) {
+            await page.goto(`${BASE}${chemin}#${ancre}`, { waitUntil: 'networkidle' });
+            // La page finit de se mettre en place avant que le navigateur ne rejoigne l'ancre : 4 s au plus.
+            await page.waitForFunction((id) => { const t = document.getElementById(id)?.getBoundingClientRect().top; return t !== undefined && t >= -1 && t <= 200; }, ancre, { timeout: 4000 }).catch(() => {});
+            const haut = await page.evaluate((id) => document.getElementById(id)?.getBoundingClientRect().top ?? null, ancre);
+            if (haut === null || haut < -1 || haut > 200) horsEcran.push(`${chemin}#${ancre} (${haut === null ? 'absent' : Math.round(haut) + ' px'})`);
+        }
+    }
+    verifier(horsEcran.length === 0, 'ancres de Services et de Transactions : chaque bloc arrive en haut de l’écran', horsEcran.join(' | '));
+
+    const textes = [...accueil.textes, ...services.textes, ...transactions.textes];
+    const fautifs = textes.filter((t) => !t || INTERDITS.test(t));
+    verifier(textes.length >= 4 * 3 && fautifs.length === 0, `${textes.length} textes des services ajoutés, sans chiffre ni mot interdit`, fautifs.join(' | '));
+    await contexte.close();
+}
+for (const largeur of [390, 1440]) {
+    const { contexte, page } = await ouvrir(largeur);
+    for (const chemin of PAGES) {
+        await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
+        await parcourir(page);
+        const r = await page.evaluate(
+            ([exception, motif]) => {
+                const re = new RegExp(motif, 'i');
+                const trouves = [];
+                let admis = 0;
+                const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
+                    if (!re.test(n.textContent)) continue;
+                    if (n.parentElement.closest(exception)) admis++;
+                    else trouves.push(n.textContent.trim().slice(0, 60));
+                }
+                for (const el of document.querySelectorAll('[alt], [aria-label], [title], [placeholder]')) {
+                    for (const a of ['alt', 'aria-label', 'title', 'placeholder']) {
+                        if (!re.test(el.getAttribute(a) ?? '')) continue;
+                        if (el.closest(exception)) admis++;
+                        else trouves.push(`${a} « ${el.getAttribute(a)} »`);
+                    }
+                }
+                if (re.test(document.title)) trouves.push(`titre « ${document.title} »`);
+                return { trouves, admis };
+            },
+            [EXCEPTIONS_BIENTOT, BIENTOT.source],
+        );
+        verifier(r.trouves.length === 0, `${chemin} @ ${largeur} : aucune mention « Bientôt » ni « Prochainement »${r.admis ? ` (${r.admis} dans l'animation du hero, exception listée)` : ''}`, r.trouves.join(' | '));
+    }
+    await contexte.close();
+}
+for (const largeur of LARGEURS) {
+    const { contexte, page, imagesEnEchec } = await ouvrir(largeur);
+    const cassees = [];
+    for (const chemin of ['/', '/services', '/transactions']) {
+        await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
+        await parcourir(page);
+        const etat = await page.evaluate(() => ({
+            vides: [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute('src')),
+            deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }));
+        cassees.push(...etat.vides.map((v) => `${chemin} ${v}`));
+        if (etat.deborde > 0) cassees.push(`${chemin} : débordement de ${etat.deborde} px`);
+    }
+    verifier(cassees.length === 0 && imagesEnEchec.length === 0, `${largeur} px : Accueil, Services et Transactions sans image cassée ni débordement`, [...cassees, ...imagesEnEchec].slice(0, 4).join(' | '));
     await contexte.close();
 }
 

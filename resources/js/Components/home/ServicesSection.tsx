@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { type LucideIcon } from 'lucide-react';
 import { CARTE_CADRE, CONTENEUR, FONDS, TeteSection } from '@/Components/Blocs';
 import LogoService, { fondLogo } from '@/Components/LogoService';
 import { estLogo, largeurDansCercle } from '@/config/logos';
@@ -6,10 +7,12 @@ import { estLogo, largeurDansCercle } from '@/config/logos';
 type Service = {
     title: string;
     description: string;
-    /** Pictogramme du service, utilisé quand aucun logo n'est fourni. */
-    icon: string;
+    /** Pictogramme du service (image), utilisé quand aucun logo n'est fourni. */
+    icon?: string;
     /** Logo du service (config/logos.ts), quand il existe. */
     logo?: string;
+    /** Pictogramme de la bibliothèque d'icônes, pour un service sans image dans le dépôt. */
+    picto?: LucideIcon;
     color: string;
 };
 
@@ -35,7 +38,10 @@ export default function ServicesSection({
                 {/* Tête compacte sous 768 px : les chiffres clés restent visibles à l'ouverture. */}
                 <TeteSection compacte titre="Nos services" />
 
-                <div className="grid grid-cols-4 gap-x-2 gap-y-1.5 md:gap-4 lg:grid-cols-8">
+                {/* Douze services : trois rangées de quatre sur mobile, deux rangées de six à partir de 1024 px.
+                    Sous 768 px, cartes resserrées (pastille de 28 px) : les trois rangées tiennent dans la hauteur
+                    des deux rangées de huit services, et les chiffres clés restent visibles à l'ouverture. */}
+                <div className="grid grid-cols-4 gap-x-2 gap-y-1 md:gap-4 lg:grid-cols-6">
 
                     {services.map((service) => {
                         const picto = PICTOS[service.title.trim()] ?? 'zoom';
@@ -43,13 +49,13 @@ export default function ServicesSection({
                             <Link
                                 key={service.title}
                                 href="/services"
-                                className={`${CARTE_CADRE} flex flex-col justify-center px-1 py-2 text-center md:block md:p-3`}
+                                className={`${CARTE_CADRE} flex flex-col justify-center px-1 py-1 text-center md:block md:p-3`}
                             >
                                 {/* Une pastille blanche reçoit un filet, pour rester visible sur la carte blanche. */}
                                 {/* Avec un logo : pastille au fond du logo, qui y tient en entier, sans être rogné. */}
                                 <div
                                     data-picto={picto}
-                                    className={`relative mx-auto mb-1.5 flex h-10 w-10 items-center justify-center rounded-full text-white md:mb-3 md:h-14 md:w-14 ${
+                                    className={`relative mx-auto mb-0.5 flex h-7 w-7 items-center justify-center rounded-full text-white md:mb-3 md:h-14 md:w-14 ${
                                         estLogo(service.logo)
                                             ? fondLogo(service.logo)
                                             : `${service.color} ${service.color === 'bg-[#fff]' ? 'ring-1 ring-inset ring-[#DCE3F0]' : ''}`
@@ -57,11 +63,13 @@ export default function ServicesSection({
                                 >
                                     {estLogo(service.logo) ? (
                                         <LogoService logo={service.logo} largeur={48} className="h-auto" style={{ width: `${largeurDansCercle(service.logo)}%` }} />
+                                    ) : service.picto ? (
+                                        <service.picto aria-hidden="true" strokeWidth={2} className="h-4 w-4 md:h-7 md:w-7" />
                                     ) : (
                                         <img
                                             src={service.icon}
                                             alt=""
-                                            className="h-5 w-5 md:h-7 md:w-7"
+                                            className="h-4 w-4 md:h-7 md:w-7"
                                         />
                                     )}
                                     {picto === 'signal' && (
@@ -73,7 +81,7 @@ export default function ServicesSection({
                                     )}
                                 </div>
 
-                                <h3 className="text-[11px] font-semibold text-[#071A4D] md:text-sm md:leading-4">
+                                <h3 className="text-[11px] leading-3 font-semibold text-[#071A4D] md:text-sm md:leading-4">
                                     {service.title}
                                 </h3>
 

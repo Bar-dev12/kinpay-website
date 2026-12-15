@@ -10,7 +10,8 @@
  *    et sans être rogné ; textes alternatifs cohérents (vide quand le nom du service
  *    est écrit juste à côté, sinon le nom du service).
  * 3. Poids de l'accueil : pas plus de 150 Ko au-dessus de celui de la v0.16, pas
- *    plus de 40 Ko au-dessus de celui de la v0.21 (logos de la Couverture), et les
+ *    plus de 40 Ko au-dessus de celui de la v0.21 (logos de la Couverture), pas
+ *    plus de 20 Ko au-dessus de celui de la v0.22 (douze services), et les
  *    logos de l'animation ne sont demandés qu'après le premier affichage.
  *
  * Section Couverture de l'accueil (branche couverture-logos) : les logos Visa et
@@ -50,6 +51,9 @@ const MARGE_POIDS = 150 * 1024;
 /** Poids de l'accueil sur la v0.21 (même mesure) et marge admise pour les logos de la Couverture. */
 const POIDS_V021 = { 1440: 808_101, 390: 822_461 };
 const MARGE_POIDS_V021 = 40 * 1024;
+/** Poids de l'accueil sur la v0.22 (même mesure) et marge admise pour les quatre services ajoutés. */
+const POIDS_V022 = { 1440: 807_767, 390: 822_127 };
+const MARGE_POIDS_V022 = 20 * 1024;
 
 /**
  * Logos utilisés : fichier d'origine, empreinte (début du SHA-256), clé des versions web,
@@ -62,6 +66,7 @@ const UTILISES = [
     ['afrimoney.jpg', '59a90d19638f61b5', 'afrimoney', 'Afrimoney', 416 / 203, [64, 96, 128, 192, 320]],
     ['visa.jpg', '37683d1e80c15818', 'visa', 'Visa', 1024 / 389, [64, 96, 128, 192, 320]],
     ['mastercard.jpg', '0f5a5e54d20141b5', 'mastercard', 'Mastercard', 1280 / 768, [64, 96, 128, 192, 320]],
+    ['paypal.jpg', '72829858de87fef9', 'paypal', 'PayPal', 1080 / 608, [64, 96, 128, 192, 320]],
     ['alibaba.jpg', 'fba46f9bf4df64bd', 'alibaba', 'Alibaba', 224 / 224, [64, 96, 128, 192, 224]],
     ['Western-union.jpg', 'a2b817ce26ba1d61', 'western-union', 'Western Union', 2560 / 1440, [64, 96, 128, 192, 320]],
     ['ria.jpg', 'c01a6b228b452904', 'ria', 'Ria', 512 / 512, [64, 96, 128, 192, 320]],
@@ -76,7 +81,6 @@ const NON_UTILISES = [
     ['tmb.jpg', '83df2cef667b5fe4', SANS_SERVICE],
     ['moneyGram.jpg', '0291fca818501e00', SANS_SERVICE],
     ['mtn.jpg', '0cda30cbbd791397', SANS_SERVICE],
-    ['paypal.jpg', '72829858de87fef9', SANS_SERVICE],
     ['IMG-20261205-WA0027.jpg', 'd89303648a5910c9', SANS_NOM],
     ['IMG-20261205-WA0039.jpg', '4febb078d43d741c', SANS_NOM],
     ['IMG-20261205-WA0040.jpg', '7c087fbd7400133f', SANS_NOM],
@@ -251,6 +255,8 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
     await page.waitForTimeout(3500);
     const limite = POIDS_V016[largeur] + MARGE_POIDS;
     verifier(octets <= limite, `${largeur} px : ${(octets / 1024).toFixed(0)} Ko, pour ${(POIDS_V016[largeur] / 1024).toFixed(0)} Ko sur la v0.16 (limite ${(limite / 1024).toFixed(0)} Ko)`);
+    const limite022 = POIDS_V022[largeur] + MARGE_POIDS_V022;
+    verifier(octets <= limite022, `${largeur} px : ${(octets - POIDS_V022[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V022[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.22 (limite +20 Ko)`, `${octets} octets`);
     const limite021 = POIDS_V021[largeur] + MARGE_POIDS_V021;
     verifier(octets <= limite021, `${largeur} px : ${(octets - POIDS_V021[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V021[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.21 (limite +40 Ko)`, `${octets} octets`);
     verifier(orbite.length === 4 && premierAffichage !== null && orbite.every((t) => t > premierAffichage), `${largeur} px : les 4 logos de l'orbite sont demandés après le premier affichage`, `${orbite.length} demande(s)`);

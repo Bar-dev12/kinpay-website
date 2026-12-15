@@ -7,6 +7,10 @@ import {
     Wallet,
     ShieldCheck,
     Download,
+    Landmark,
+    Nfc,
+    Bitcoin,
+    type LucideIcon,
 } from 'lucide-react';
 import { BoutonsBoutiques, BoutonsCompte, CARTE_CADRE, CONTENEUR, bande, useBoutiquesDisponibles } from '@/Components/Blocs';
 import Entete from '@/Components/Entete';
@@ -22,9 +26,23 @@ const LOGOS_SERVICES: Partial<Record<string, CleLogo>> = {
     alibaba: 'alibaba',
     'western-union': 'western-union',
     ria: 'ria',
+    paypal: 'paypal',
 };
 
-const transactions = [
+type Transaction = {
+    id: string;
+    title: string;
+    icon: LucideIcon;
+    /** Illustration du service ; sans elle, son logo, son image ou son pictogramme est montré à la place. */
+    image?: string;
+    /** Image du service présente dans le dépôt, montrée quand il n'a ni illustration ni logo. */
+    visuel?: string;
+    description: string;
+    benefits: string[];
+};
+
+// Même ordre que « Nos services » sur l'accueil.
+const transactions: Transaction[] = [
     {
         id: 'paiement',
         title: 'Paiement',
@@ -54,20 +72,6 @@ const transactions = [
         ],
     },
     {
-        id: 'mobile-money',
-        title: 'Mobile Money',
-        icon: Smartphone,
-        image: '/images/transactions/services-kinpay.png',
-        description:
-            'Déposez, retirez et rechargez votre compte grâce aux opérateurs partenaires.',
-        benefits: [
-            'Dépôt',
-            'Retrait',
-            'Recharge',
-            'Disponibilité permanente',
-        ],
-    },
-    {
         id: 'visa',
         title: 'Carte Visa virtuelle',
         icon: CreditCard,
@@ -82,6 +86,13 @@ const transactions = [
         ],
     },
     {
+        id: 'virement-bancaire',
+        title: 'Virement bancaire',
+        icon: Landmark,
+        description: `Payez par virement bancaire depuis ${COMPANY.name}.`,
+        benefits: [`Depuis l'application ${COMPANY.name}`, 'Visible dans votre historique'],
+    },
+    {
         id: 'alibaba',
         title: 'Alibaba & AliExpress',
         icon: Globe,
@@ -94,6 +105,49 @@ const transactions = [
             'Suivi simplifié',
             'Transactions rapides',
         ],
+    },
+    {
+        id: 'esim',
+        title: 'E-SIM Internationale',
+        icon: Smartphone,
+        image: '/images/transactions/e-sim.png',
+        description:
+            'Restez connecté partout dans le monde sans carte SIM physique.',
+        benefits: [
+            'Activation rapide',
+            'Voyage',
+            'Internet mobile',
+            'Couverture mondiale',
+        ],
+    },
+    {
+        id: 'mobile-money',
+        title: 'Mobile Money',
+        icon: Smartphone,
+        image: '/images/transactions/services-kinpay.png',
+        description:
+            'Déposez, retirez et rechargez votre compte grâce aux opérateurs partenaires.',
+        benefits: [
+            'Dépôt',
+            'Retrait',
+            'Recharge',
+            'Disponibilité permanente',
+        ],
+    },
+    {
+        id: 'puce-nfc',
+        title: 'Puce NFC',
+        icon: Nfc,
+        description: `Payez par puce NFC avec ${COMPANY.name}.`,
+        benefits: [`Depuis l'application ${COMPANY.name}`, 'Visible dans votre historique'],
+    },
+    {
+        id: 'crypto',
+        title: 'Crypto',
+        icon: Bitcoin,
+        visuel: '/images/paiements/bitcoin.svg',
+        description: `Accédez au service Crypto depuis ${COMPANY.name}.`,
+        benefits: [`Depuis l'application ${COMPANY.name}`],
     },
     {
         id: 'western-union',
@@ -124,18 +178,11 @@ const transactions = [
         ],
     },
     {
-        id: 'esim',
-        title: 'E-SIM Internationale',
-        icon: Smartphone,
-        image: '/images/transactions/e-sim.png',
-        description:
-            'Restez connecté partout dans le monde sans carte SIM physique.',
-        benefits: [
-            'Activation rapide',
-            'Voyage',
-            'Internet mobile',
-            'Couverture mondiale',
-        ],
+        id: 'paypal',
+        title: 'PayPal',
+        icon: Wallet,
+        description: `Utilisez PayPal depuis votre compte ${COMPANY.name}.`,
+        benefits: [`Depuis l'application ${COMPANY.name}`, 'Visible dans votre historique'],
     },
 ];
 
@@ -250,13 +297,30 @@ export default function Transactions() {
                                         </div>
 
                                         <div className={index % 2 ? 'md:order-1' : ''}>
-                                            <div className="overflow-hidden rounded-2xl border border-[#EEF2F6] bg-[#F8FAFC]">
-                                                <img
-                                                    src={item.image}
-                                                    alt={item.title}
-                                                    className="h-[280px] w-full object-cover"
-                                                />
-                                            </div>
+                                            {item.image ? (
+                                                <div className="overflow-hidden rounded-2xl border border-[#EEF2F6] bg-[#F8FAFC]">
+                                                    <img
+                                                        src={item.image}
+                                                        alt={item.title}
+                                                        className="h-[280px] w-full object-cover"
+                                                    />
+                                                </div>
+                                            ) : (
+                                                // Sans illustration : le logo, l'image ou le pictogramme du service, comme sur la page Services.
+                                                <div className="flex h-[280px] items-center justify-center overflow-hidden rounded-2xl border border-[#EEF2F6] bg-[#F8FAFC]">
+                                                    {logo ? (
+                                                        <span className={`flex h-[132px] w-[176px] max-w-[90%] items-center justify-center overflow-hidden rounded-2xl ${fondLogo(logo)}`}>
+                                                            <LogoService logo={logo} largeur={144} className="h-[108px] w-[144px]" />
+                                                        </span>
+                                                    ) : item.visuel ? (
+                                                        <img src={item.visuel} alt="" width={160} height={160} loading="lazy" decoding="async" className="h-40 w-40 object-contain" />
+                                                    ) : (
+                                                        <span aria-hidden="true" className="flex h-24 w-24 items-center justify-center rounded-3xl bg-[#0646D8]/10 text-[#0646D8]">
+                                                            <Icon size={44} strokeWidth={1.5} />
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
 
                                     </div>
