@@ -9,8 +9,15 @@
  *    utilisé est affiché au moins une fois sur le site, à ses proportions d'origine
  *    et sans être rogné ; textes alternatifs cohérents (vide quand le nom du service
  *    est écrit juste à côté, sinon le nom du service).
- * 3. Poids de l'accueil : pas plus de 150 Ko au-dessus de celui de la v0.16, et les
+ * 3. Poids de l'accueil : pas plus de 150 Ko au-dessus de celui de la v0.16, pas
+ *    plus de 40 Ko au-dessus de celui de la v0.21 (logos de la Couverture), et les
  *    logos de l'animation ne sont demandés qu'après le premier affichage.
+ *
+ * Section Couverture de l'accueil (branche couverture-logos) : les logos Visa et
+ * Mastercard de la carte « + international » sont sur une slide masquée au
+ * chargement. Les logos des slides masquées (inertes) ne comptent pas comme
+ * affichés ; la slide qui porte des logos est affichée par sa pagination avant le
+ * relevé.
  * 4. Nom : aucune occurrence de l'ancien nom dans le texte rendu (texte visible,
  *    textes alternatifs, libellés, titre, balises) ni dans le code source, hors la
  *    liste de remplacements du test de contenu et son relevé de référence.
@@ -40,6 +47,9 @@ const NOM = 'KinPay Cash';
 /** Poids de l'accueil sur la v0.16 (octets transférés, page parcourue en entier) et marge admise. */
 const POIDS_V016 = { 1440: 858_390, 390: 870_688 };
 const MARGE_POIDS = 150 * 1024;
+/** Poids de l'accueil sur la v0.21 (même mesure) et marge admise pour les logos de la Couverture. */
+const POIDS_V021 = { 1440: 808_101, 390: 822_461 };
+const MARGE_POIDS_V021 = 40 * 1024;
 
 /**
  * Logos utilisés : fichier d'origine, empreinte (début du SHA-256), clé des versions web,
@@ -51,6 +61,7 @@ const UTILISES = [
     ['airtel-money.jpg', '0cde618e02d2293d', 'airtel-money', 'Airtel Money', 330 / 442, [64, 96, 128, 192, 320]],
     ['afrimoney.jpg', '59a90d19638f61b5', 'afrimoney', 'Afrimoney', 416 / 203, [64, 96, 128, 192, 320]],
     ['visa.jpg', '37683d1e80c15818', 'visa', 'Visa', 1024 / 389, [64, 96, 128, 192, 320]],
+    ['mastercard.jpg', '0f5a5e54d20141b5', 'mastercard', 'Mastercard', 1280 / 768, [64, 96, 128, 192, 320]],
     ['alibaba.jpg', 'fba46f9bf4df64bd', 'alibaba', 'Alibaba', 224 / 224, [64, 96, 128, 192, 224]],
     ['Western-union.jpg', 'a2b817ce26ba1d61', 'western-union', 'Western Union', 2560 / 1440, [64, 96, 128, 192, 320]],
     ['ria.jpg', 'c01a6b228b452904', 'ria', 'Ria', 512 / 512, [64, 96, 128, 192, 320]],
@@ -63,7 +74,6 @@ const NON_UTILISES = [
     ['Equity.jpg', 'b64443212abbaf5c', SANS_SERVICE],
     ['rawbank.jpg', 'd7fcc49048cf9119', SANS_SERVICE],
     ['tmb.jpg', '83df2cef667b5fe4', SANS_SERVICE],
-    ['mastercard.jpg', '0f5a5e54d20141b5', SANS_SERVICE],
     ['moneyGram.jpg', '0291fca818501e00', SANS_SERVICE],
     ['mtn.jpg', '0cda30cbbd791397', SANS_SERVICE],
     ['paypal.jpg', '72829858de87fef9', SANS_SERVICE],
@@ -121,7 +131,15 @@ for (const largeur of LARGEURS) {
         enEchec.length = 0;
         await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
         await parcourir(page);
-        if (chemin === '/') await page.waitForTimeout(3000);
+        if (chemin === '/') {
+            await page.waitForTimeout(3000);
+            // Couverture : la slide qui porte des logos de moyens de paiement est affichée.
+            const slide = await page.$eval('#pays-couverts', (s) => s.querySelector('[data-page-pays] [data-logo-moyen]')?.closest('[data-page-pays]').getAttribute('data-page-pays') ?? null);
+            if (slide) {
+                await page.click(`#pays-couverts nav button[aria-label="Page ${slide}"]`);
+                await page.waitForTimeout(1200);
+            }
+        }
         const etat = await page.evaluate(
             ({ noms, ancien }) => {
                 const logos = [...document.querySelectorAll('img')]
@@ -143,8 +161,9 @@ for (const largeur of LARGEURS) {
                             h: r.height - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) * echelle,
                         };
                         const proportion = i.naturalWidth / i.naturalHeight;
-                        // Les dimensions naturelles sont arrondies au pixel : bornes de la proportion réelle.
-                        const bornes = [(i.naturalWidth - 0.5) / (i.naturalHeight + 0.5), (i.naturalWidth + 0.5) / Math.max(i.naturalHeight - 0.5, 0.5)];
+                        // Les dimensions naturelles sont ramenées au pixel (tronquées quand un srcset en largeurs les rapporte à la
+                        // taille d'affichage, comme pour les logos de la Couverture) : bornes de la proportion réelle, à 1 px près.
+                        const bornes = [(i.naturalWidth - 1) / (i.naturalHeight + 1), (i.naturalWidth + 1) / Math.max(i.naturalHeight - 1, 0.5)];
                         const dessin = dedans.l / dedans.h > proportion ? { l: dedans.h * proportion, h: dedans.h } : { l: dedans.l, h: dedans.l / proportion };
                         // Dans une pastille ronde, les coins du dessin ne dépassent pas le cercle.
                         const cx = r.left + r.width / 2 - (s ? s.left + s.width / 2 : 0);
@@ -155,7 +174,8 @@ for (const largeur of LARGEURS) {
                             cle,
                             alt: i.getAttribute('alt'),
                             charge: i.complete && i.naturalWidth > 0,
-                            visible: r.width > 0 && r.height > 0,
+                            // Un logo d'une slide masquée de la Couverture (inerte) n'est pas affiché.
+                            visible: r.width > 0 && r.height > 0 && !i.closest('[inert]'),
                             proportion,
                             bornes,
                             dessin: dessin.l > 4 && dessin.h > 4,
@@ -220,7 +240,8 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
     await cdp.send('Network.enable');
     cdp.on('Network.requestWillBeSent', (e) => {
         adresses[e.requestId] = e.request.url;
-        if (/\/images\/logos\/web\/[a-z-]+-128\.webp$/.test(e.request.url)) orbite.push(e.timestamp);
+        // Logos de l'orbite du hero (les logos de la Couverture peuvent aussi être demandés en 128 px).
+        if (/\/images\/logos\/web\/(m-pesa|orange-money|airtel-money|afrimoney)-128\.webp$/.test(e.request.url)) orbite.push(e.timestamp);
     });
     cdp.on('Network.loadingFinished', (e) => (octets += e.encodedDataLength));
     await cdp.send('Page.enable');
@@ -230,6 +251,8 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
     await page.waitForTimeout(3500);
     const limite = POIDS_V016[largeur] + MARGE_POIDS;
     verifier(octets <= limite, `${largeur} px : ${(octets / 1024).toFixed(0)} Ko, pour ${(POIDS_V016[largeur] / 1024).toFixed(0)} Ko sur la v0.16 (limite ${(limite / 1024).toFixed(0)} Ko)`);
+    const limite021 = POIDS_V021[largeur] + MARGE_POIDS_V021;
+    verifier(octets <= limite021, `${largeur} px : ${(octets - POIDS_V021[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V021[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.21 (limite +40 Ko)`, `${octets} octets`);
     verifier(orbite.length === 4 && premierAffichage !== null && orbite.every((t) => t > premierAffichage), `${largeur} px : les 4 logos de l'orbite sont demandés après le premier affichage`, `${orbite.length} demande(s)`);
     await contexte.close();
 }

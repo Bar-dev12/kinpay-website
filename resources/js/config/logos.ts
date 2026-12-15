@@ -12,6 +12,7 @@ export const LOGOS = {
     'airtel-money': { nom: 'Airtel Money', largeur: 330, hauteur: 442, largeurs: [64, 96, 128, 192, 320], fond: 'blanc' },
     afrimoney: { nom: 'Afrimoney', largeur: 416, hauteur: 203, largeurs: [64, 96, 128, 192, 320], fond: 'blanc' },
     visa: { nom: 'Visa', largeur: 1024, hauteur: 389, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },
+    mastercard: { nom: 'Mastercard', largeur: 1280, hauteur: 768, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },
     alibaba: { nom: 'Alibaba', largeur: 224, hauteur: 224, largeurs: [64, 96, 128, 192, 224], fond: 'blanc' },
     'western-union': { nom: 'Western Union', largeur: 2560, hauteur: 1440, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },
     ria: { nom: 'Ria', largeur: 512, hauteur: 512, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },

@@ -123,6 +123,16 @@ class FinitionContenuTest extends TestCase
             $this->assertArrayNotHasKey($cle, $couverture, "libellé du bouton Pause / Lecture restant : $cle");
         }
         $this->assertSame('Slide :numero sur :total', $couverture['slide']);
+        // Note sur les frais en CDF (correction de Patrick, branche couverture-logos) : plus aucune mention du FCFA.
+        $this->assertSame(
+            'Frais appliqués sur chaque transaction comprise entre 200 et 9 999 999 CDF. Les frais indiqués correspondent au moyen de paiement le moins cher disponible dans chaque pays.',
+            $couverture['note'],
+        );
+        $this->assertStringNotContainsString('CFA', json_encode($couverture, JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('CFA', file_get_contents(lang_path('fr/accueil.php')));
+        // Groupes de logos, libellés pour les lecteurs d'écran ; les moyens de « + international » ne changent pas.
+        $this->assertSame(['cartes' => 'Cartes bancaires', 'crypto' => 'Crypto-monnaies', 'banques' => 'Banques', 'paypal' => 'PayPal'], $couverture['groupes']);
+        $this->assertSame(['Visa', 'Mastercard', 'Virement SWIFT'], collect($couverture['pays'])->firstWhere('code', 'un')['moyens']);
         foreach ($couverture['pays'] as $pays) {
             $this->assertFileExists(public_path("images/drapeaux/{$pays['code']}.png"), "drapeau manquant : {$pays['nom']}");
             $this->assertNotEmpty($pays['moyens'], "aucun moyen de paiement : {$pays['nom']}");

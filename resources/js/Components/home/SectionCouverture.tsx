@@ -19,13 +19,24 @@
  * (pagination, glissement du doigt), la slide choisie reste affichée un moment
  * avant que le défilement ne reprenne.
  *
+ * Moyens de paiement : les Mobile Money en étiquettes de texte, puis une seconde
+ * ligne où les cartes, crypto-monnaies, banques et PayPal sont regroupés, chacun
+ * par son logo (EN_LOGO), les groupes séparés par un fin trait vertical. Seuls
+ * les moyens présents dans les données sont montrés. Un groupe sans moyen ne
+ * s'affiche pas, sauf celui des cartes, qui porte l'étiquette « Carte bancaire ».
+ * Les logos ont une hauteur fixe et des dimensions déclarées : ils ne déplacent
+ * rien en se chargeant. Ils sont chargés pour la slide affichée et la suivante,
+ * à la demande pour les autres.
+ *
  * Accessibilité : chaque slide est un groupe libellé « Slide n sur N » ; les
  * slides hors de la vue sont masquées aux lecteurs d'écran et inertes. Les
  * changements ne sont annoncés qu'après une action de la personne.
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { BOUTON_ROND, CARTE, PUCE, Section, type Fond } from '@/Components/Blocs';
+import { fondLogo } from '@/Components/LogoService';
+import { LOGOS, sourcesLogo, type CleLogo } from '@/config/logos';
 import { COURBES, MOTION } from '@/config/motion';
 import { mouvementReduit } from '@/lib/mouvement';
 import { useTextes } from '@/lib/vitrine';
@@ -46,8 +57,45 @@ export type TextesCouverture = {
     page: string;
     annonce_page: string;
     slide: string;
+    groupes: Record<Groupe, string>;
     pays: Pays[];
 };
+
+/** Groupes de la seconde ligne de chaque carte, dans l'ordre d'affichage. */
+const GROUPES = ['cartes', 'crypto', 'banques', 'paypal'] as const;
+type Groupe = (typeof GROUPES)[number];
+
+/**
+ * Moyens de paiement des données montrés en logo, avec leur groupe. Un moyen
+ * absent d'ici reste une étiquette de texte, sur la première ligne.
+ */
+const EN_LOGO: Record<string, { groupe: Groupe; logo: CleLogo }> = {
+    Visa: { groupe: 'cartes', logo: 'visa' },
+    Mastercard: { groupe: 'cartes', logo: 'mastercard' },
+};
+
+/** Hauteur des logos : 24 px, 28 px à partir de 1024 px de large. */
+const HAUTEUR_LOGO = { mobile: 24, ordinateur: 28 };
+
+/** Logo d'un moyen de paiement sur sa tuile, à ses proportions, d'une hauteur fixe. */
+function LogoMoyen({ nom, logo, charger }: { nom: string; logo: CleLogo; charger: boolean }) {
+    const { largeur, hauteur } = LOGOS[logo];
+    const affichee = (h: number) => Math.round((h * largeur) / hauteur);
+    const sources = sourcesLogo(logo, affichee(HAUTEUR_LOGO.ordinateur));
+    return (
+        <span data-logo-moyen={nom} className={`inline-flex items-center rounded-md px-1 py-0.5 ${fondLogo(logo)}`}>
+            <img
+                {...sources}
+                sizes={`(min-width: 1024px) ${affichee(HAUTEUR_LOGO.ordinateur)}px, ${affichee(HAUTEUR_LOGO.mobile)}px`}
+                alt={nom}
+                loading={charger ? 'eager' : 'lazy'}
+                decoding="async"
+                draggable={false}
+                className="h-6 w-auto object-contain lg:h-7"
+            />
+        </span>
+    );
+}
 
 const PAR_PAGE = 6;
 
@@ -74,8 +122,25 @@ function useFlotteSiVisible<T extends HTMLElement>(actif: boolean) {
     return ref;
 }
 
-function CartePays({ pays, rang, actif, charger, carteBancaire }: { pays: Pays; rang: number; actif: boolean; charger: boolean; carteBancaire: string }) {
+type ProprietesCarte = {
+    pays: Pays;
+    rang: number;
+    actif: boolean;
+    /** Drapeau : chargé dès que la section a été vue. */
+    charger: boolean;
+    /** Logos : chargés pour la slide affichée et la suivante. */
+    chargerLogos: boolean;
+    carteBancaire: string;
+    groupes: Record<Groupe, string>;
+};
+
+function CartePays({ pays, rang, actif, charger, chargerLogos, carteBancaire, groupes }: ProprietesCarte) {
     const flotte = useFlotteSiVisible<HTMLDivElement>(actif);
+    const textes = pays.moyens.filter((moyen) => !EN_LOGO[moyen]);
+    // Le groupe des cartes porte toujours l'étiquette « Carte bancaire » ; les autres n'apparaissent que s'ils ont un moyen.
+    const lignes = GROUPES.map((groupe) => ({ groupe, moyens: pays.moyens.filter((moyen) => EN_LOGO[moyen]?.groupe === groupe) })).filter(
+        ({ groupe, moyens }) => groupe === 'cartes' || moyens.length > 0,
+    );
     return (
         <li>
             <div ref={flotte} className="couverture-flotte" style={{ animationDelay: `${(rang % 3) * 0.6}s` }}>
@@ -99,16 +164,32 @@ function CartePays({ pays, rang, actif, charger, carteBancaire }: { pays: Pays; 
                             </span>
                         )}
                     </div>
-                    <ul className="mt-4 flex flex-wrap gap-1.5">
-                        {pays.moyens.map((moyen) => (
-                            <li key={moyen} className={`${PUCE} transition-colors group-hover:bg-[#DCE7FF]`}>
-                                {moyen}
-                            </li>
+                    {textes.length > 0 && (
+                        <ul className="mt-4 flex flex-wrap gap-1.5">
+                            {textes.map((moyen) => (
+                                <li key={moyen} className={`${PUCE} transition-colors group-hover:bg-[#DCE7FF]`}>
+                                    {moyen}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <div data-moyens-groupes="" className={`${textes.length > 0 ? 'mt-2.5' : 'mt-4'} flex flex-wrap items-center gap-x-3 gap-y-2`}>
+                        {lignes.map(({ groupe, moyens }, i) => (
+                            <Fragment key={groupe}>
+                                {i > 0 && <span aria-hidden="true" data-separateur="" className="h-6 w-px bg-[#071A4D]/15" />}
+                                <div role="group" aria-label={groupes[groupe]} data-groupe={groupe} className="flex flex-wrap items-center gap-1.5">
+                                    {groupe === 'cartes' && (
+                                        <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[13px] font-medium text-sky-800 transition-colors group-hover:bg-sky-100">
+                                            {carteBancaire}
+                                        </span>
+                                    )}
+                                    {moyens.map((moyen) => (
+                                        <LogoMoyen key={moyen} nom={moyen} logo={EN_LOGO[moyen].logo} charger={chargerLogos} />
+                                    ))}
+                                </div>
+                            </Fragment>
                         ))}
-                        <li className="rounded-full bg-sky-50 px-2.5 py-1 text-[13px] font-medium text-sky-800 transition-colors group-hover:bg-sky-100">
-                            {carteBancaire}
-                        </li>
-                    </ul>
+                    </div>
                 </div>
             </div>
         </li>
@@ -254,6 +335,8 @@ export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
     const slide = (n: number, copie: boolean) => {
         const actif = !copie && n === page;
         const rang = copie ? 0 : n;
+        // Logos chargés pour la slide affichée et la suivante (la copie reprend la slide 1, déjà chargée).
+        const chargerLogos = vue && (copie ? page === pages - 1 || page === 0 : n === page || n === (page + 1) % pages);
         return (
             <div
                 key={copie ? 'copie' : n}
@@ -269,7 +352,16 @@ export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
                 <ul className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {textes.pays.slice(rang * PAR_PAGE, rang * PAR_PAGE + PAR_PAGE).map((pays, i) => (
                         // La copie ne flotte pas : au retour au début, les cartes de la première slide partent de leur place.
-                        <CartePays key={pays.code} pays={pays} rang={i} actif={actif} charger={vue} carteBancaire={textes.carte_bancaire} />
+                        <CartePays
+                            key={pays.code}
+                            pays={pays}
+                            rang={i}
+                            actif={actif}
+                            charger={vue}
+                            chargerLogos={chargerLogos}
+                            carteBancaire={textes.carte_bancaire}
+                            groupes={textes.groupes}
+                        />
                     ))}
                 </ul>
             </div>

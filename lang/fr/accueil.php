@@ -48,13 +48,15 @@ return [
         'titre_fin' => ' et au-delà',
         'texte' => 'Une seule intégration pour accepter les moyens de paiement préférés de vos utilisateurs, pays par pays.',
         'carte_bancaire' => 'Carte bancaire · 5%',
-        'note' => 'Frais appliqués sur chaque transaction comprise entre 200 et 9 999 999 FCFA. Les frais indiqués correspondent au moyen de paiement le moins cher disponible dans chaque pays.',
+        'note' => 'Frais appliqués sur chaque transaction comprise entre 200 et 9 999 999 CDF. Les frais indiqués correspondent au moyen de paiement le moins cher disponible dans chaque pays.',
         'pagination' => 'Pages des pays couverts',
         'precedente' => 'Page précédente',
         'suivante' => 'Page suivante',
         'page' => 'Page :numero',
         'annonce_page' => 'Page :numero sur :total',
         'slide' => 'Slide :numero sur :total',
+        // Libellés, pour les lecteurs d'écran, des groupes de moyens de paiement montrés en logo.
+        'groupes' => ['cartes' => 'Cartes bancaires', 'crypto' => 'Crypto-monnaies', 'banques' => 'Banques', 'paypal' => 'PayPal'],
         'pays' => [
             ['code' => 'cd', 'nom' => 'RD Congo', 'frais' => 'Dès 2,5%', 'moyens' => ['Vodacom', 'Airtel Money', 'Orange Money', 'Afrimoney']],
             ['code' => 'ci', 'nom' => "Côte d'Ivoire", 'frais' => 'Dès 1,8%', 'moyens' => ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money']],
