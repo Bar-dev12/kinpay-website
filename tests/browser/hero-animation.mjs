@@ -22,6 +22,12 @@
  * téléphone). L'angle de chaque logo est mesuré sur l'ellipse (paramètres publiés par
  * l'animation dans data-orbite) et comparé à une rotation unique, à vitesse constante
  * (1/7 de tour par seconde, celle de la v0.23), sur toute la scène téléphone. Contrôles :
+ * Branche hero-mobile-logos : sur mobile compact (360, 390, 412 px), le chapitre Mobile
+ * Money montre ses cinq logos, comme sur ordinateur, et la grille finale onze logos.
+ * Contrôles ajoutés, à toutes les largeurs : deux tuiles voisines devant le téléphone
+ * ne se recouvrent jamais (même en fondu) ; plus petit côté d'une tuile de l'orbite de
+ * 24 px au moins à l'échelle 1 ; aucune tuile sur la boîte entière des titres et
+ * paragraphes du hero ; poids de l'accueil 5 Ko au plus de plus que la v0.25.
  *   1. débordement, cadre réservé, décalages de mise en page ;
  *   2. pour chaque largeur : introduction ; chaque chapitre à son instant, avec son
  *      titre, sa phrase et ses logos (images chargées), et lui seul ; tuiles dans la
@@ -34,7 +40,7 @@
  *   4. fluidité sur une boucle complète (ordinateur, et mobile au processeur ×4) ;
  *   5. mouvement réduit : image fixe du téléphone, aucune tuile ni grille ;
  *   6. poids de l'accueil (60 Ko au plus de plus que la v0.23, 10 Ko au plus de plus
- *      que la v0.24) et chargement des
+ *      que la v0.24, 5 Ko au plus de plus que la v0.25) et chargement des
  *      logos après le premier affichage, aucun en mouvement réduit ;
  *   7. aucune fuite : après avoir quitté l'accueil par la navigation du site, plus
  *      aucun minuteur, rappel d'image (requestAnimationFrame), observateur ni attente
@@ -68,7 +74,6 @@ const CHAPITRES = [
         titre: 'Mobile Money',
         phrase: 'Vos portefeuilles mobiles réunis',
         logos: ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'],
-        compact: ['M-Pesa', 'Airtel Money', 'Orange Money'],
     },
     { cle: 'banques', debut: 6100, titre: 'Banques et paiements en ligne', phrase: 'Reliez votre banque à votre application', logos: ['Equity BCDC', 'Rawbank', 'PayPal'] },
     { cle: 'transferts', debut: 9800, titre: 'Transferts internationaux', phrase: 'Envoyez et recevez au-delà des frontières', logos: ['Ria', 'Western Union', 'MoneyGram'] },
@@ -82,9 +87,9 @@ const GRILLE = {
         ['Bitcoin', 'Ethereum', 'Tether (USDT)'],
     ],
     compact: [
-        ['M-Pesa', 'Airtel Money', 'Orange Money'],
-        ['Rawbank', 'PayPal', 'Western Union'],
-        ['Bitcoin', 'Ethereum', 'Tether (USDT)'],
+        ['Orange Money', 'Afrimoney', 'MTN MoMo'],
+        ['M-Pesa', 'Airtel Money', 'Rawbank', 'Western Union'],
+        ['PayPal', 'Bitcoin', 'Ethereum', 'Tether (USDT)'],
     ],
 };
 const LEGENDE_FINALE = 'Mobile Money · Banques · Transferts · Crypto';
@@ -119,6 +124,11 @@ const MARGE_POIDS = 60 * 1024;
 /** Poids de l'accueil sur la v0.24 (même mesure) et marge admise pour l'orbite (branche hero-orbite). */
 const POIDS_V024 = { 1440: 809_251, 390: 824_348 };
 const MARGE_POIDS_V024 = 10 * 1024;
+/** Poids de l'accueil à la v0.25 (octets transférés), et marge de la branche hero-mobile-logos. */
+const POIDS_V025 = { 1440: 809_746, 390: 824_342 };
+const MARGE_POIDS_V025 = 5 * 1024;
+/** Plus petit côté d'une tuile de l'orbite à l'échelle 1 (px), et écart minimal entre tuiles devant le téléphone. */
+const TUILE_MIN = 24;
 
 const echecs = [];
 const echec = (ctx, message) => echecs.push(`[${ctx}] ${message}`);
@@ -267,6 +277,10 @@ const lire = (page) =>
             for (const b of plage.getClientRects()) noter(b, n.textContent.trim().slice(0, 20));
         }
         section.querySelectorAll('svg, img, a, button').forEach((el) => !figure.contains(el) && noter(el.getBoundingClientRect(), el.tagName));
+        // Boîte entière des titres et paragraphes du hero, même là où la ligne s'arrête avant.
+        const debutBlocs = hero.length;
+        section.querySelectorAll('h1, p').forEach((el) => !figure.contains(el) && noter(el.getBoundingClientRect(), `${el.tagName} ${el.textContent.trim().slice(0, 20)}`));
+        const blocs = hero.splice(debutBlocs);
         return {
             temps: Number(cadre.dataset.temps),
             scene: cadre.dataset.scene,
@@ -282,6 +296,7 @@ const lire = (page) =>
             legende: cadre.querySelector('[data-legende-finale]') ? element(cadre.querySelector('[data-legende-finale]')) : null,
             texteFigure: figure.textContent,
             hero,
+            blocs,
         };
     }, SEL);
 
@@ -517,6 +532,9 @@ for (const width of LARGEURS) {
         const surTexte = new Set();
         const surHero = new Set();
         const memePlan = new Set();
+        const avantRecouvre = new Set();
+        const surBloc = new Set();
+        const cotes = [];
         const fin = (CHAPITRES[i + 1]?.debut ?? FINALE) + 100;
         for (let t = ch.debut + ORBITE.decalage + 100; t <= fin; t += 250) {
             await allerA(page, t);
@@ -540,7 +558,12 @@ for (const width of LARGEURS) {
                 if (!dans(x.r, e.cadre)) horsZone.add(x.nom);
                 if (recouvre(x.r, tit.r) || recouvre(x.r, phr.r)) surTexte.add(`${x.nom} à ${t} ms`);
                 for (const h of e.hero) if (recouvre(x.r, h)) surHero.add(`${x.nom}/${h.t}`);
+                for (const h of e.blocs) if (recouvre(x.r, h)) surBloc.add(`${x.nom}/${h.t}`);
+                // Plus petit côté à l'échelle 1 : taille affichée divisée par l'échelle de la tuile.
+                if (x.o > 0.3) cotes.push({ nom: x.nom, cote: Math.min(x.r.d - x.r.g, x.r.b - x.r.h) / x.echelle });
             }
+            const planAvant = l.filter((x) => x.devant);
+            for (const [a, x] of planAvant.entries()) for (const y of planAvant.slice(a + 1)) if (recouvre(x.r, y.r)) avantRecouvre.add(`${x.nom}/${y.nom} à ${t} ms`);
             for (const [a, x] of l.entries()) for (const y of l.slice(a + 1)) if (recouvre(x.r, y.r) && x.devant === y.devant && x.o > 0.3 && y.o > 0.3) memePlan.add(`${x.nom}/${y.nom} à ${t} ms`);
         }
         const pire = Math.max(...angles);
@@ -560,6 +583,10 @@ for (const width of LARGEURS) {
         controler(ctx, horsZone.size === 0, `chapitre ${i + 1} : tuiles entièrement dans la partie visible du cadre, sur tout le tour`, [...horsZone].join(', '));
         controler(ctx, surTexte.size === 0, `chapitre ${i + 1} : aucune tuile sur le titre ni sur la phrase, sur tout le tour`, [...surTexte].slice(0, 4).join(', '));
         controler(ctx, surHero.size === 0, `chapitre ${i + 1} : aucune tuile sur les textes ou boutons du hero`, [...surHero].slice(0, 4).join(', '));
+        controler(ctx, surBloc.size === 0, `chapitre ${i + 1} : aucune tuile dans la boîte des titres et paragraphes du hero`, [...surBloc].slice(0, 4).join(', '));
+        controler(ctx, avantRecouvre.size === 0, `chapitre ${i + 1} : ${n} logos, deux tuiles voisines devant le téléphone ne se recouvrent jamais`, [...avantRecouvre].slice(0, 4).join(', '));
+        const plusPetit = cotes.reduce((m, x) => (x.cote < m.cote ? x : m), { cote: Infinity });
+        controler(ctx, cotes.length > 0 && plusPetit.cote >= TUILE_MIN - 0.5, `chapitre ${i + 1} : tuiles de ${TUILE_MIN} px de côté au moins à l'échelle 1 (plus petite : ${plusPetit.nom}, ${plusPetit.cote.toFixed(1)} px)`);
         controler(ctx, memePlan.size === 0, `chapitre ${i + 1} : deux tuiles ne se croisent que l'une devant, l'autre derrière`, [...memePlan].slice(0, 4).join(', '));
 
         await allerA(page, ch.debut + 1800);
@@ -590,7 +617,7 @@ for (const width of LARGEURS) {
     controler(
         ctx,
         JSON.stringify(parRangee) === JSON.stringify(rangees) && grille.every((x) => x.image?.chargee) && grille.length === e.grille.length,
-        `finale : grille de ${grille.length} logos en trois rangées (Mobile Money ; banques et transferts ; crypto), images chargées`,
+        `finale : grille de ${grille.length} logos en trois rangées (${rangees.map((x) => x.length).join(' + ')}), images chargées`,
         JSON.stringify(parRangee),
     );
     controler(ctx, e.entete?.o > 0.95 && visibles(e.tuiles, 0.05).length === 0 && visibles(e.titres, 0.05).length === 0, 'finale : tuile du logo et accroche revenues, chapitres effacés');
@@ -860,6 +887,8 @@ for (const [largeur, hauteur, densite, reduit] of [
         controler(ctx, octets <= POIDS_V023[largeur] + MARGE_POIDS, `accueil : ${(octets / 1024).toFixed(0)} Ko, ${ecart >= 0 ? '+' : ''}${(ecart / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
         const ecart024 = octets - POIDS_V024[largeur];
         controler(ctx, octets <= POIDS_V024[largeur] + MARGE_POIDS_V024, `accueil : ${ecart024 >= 0 ? '+' : ''}${(ecart024 / 1024).toFixed(1)} Ko par rapport à la v0.24 (limite +10 Ko)`, `${octets} octets`);
+        const ecart025 = octets - POIDS_V025[largeur];
+        controler(ctx, octets <= POIDS_V025[largeur] + MARGE_POIDS_V025, `accueil : ${ecart025 >= 0 ? '+' : ''}${(ecart025 / 1024).toFixed(1)} Ko par rapport à la v0.25 (limite +5 Ko)`, `${octets} octets`);
         controler(
             ctx,
             animation.length > 0 && premierAffichage !== null && animation.every((a) => a.t > premierAffichage),

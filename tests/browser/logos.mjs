@@ -61,6 +61,9 @@ const MARGE_POIDS_V023 = 60 * 1024;
 /** Poids de l'accueil sur la v0.24 (même mesure) et marge admise pour l'orbite des logos. */
 const POIDS_V024 = { 1440: 809_251, 390: 824_348 };
 const MARGE_POIDS_V024 = 10 * 1024;
+/** Poids à la v0.25 (octets transférés) : la branche hero-mobile-logos ajoute 5 Ko au plus. */
+const POIDS_V025 = { 1440: 809_746, 390: 824_342 };
+const MARGE_POIDS_V025 = 5 * 1024;
 /** Logos que seule l'animation du hero demande (les autres servent aussi dans « Nos services »). */
 const LOGOS_ANIMATION = /\/images\/(logos\/web\/(m-pesa|airtel-money|orange-money|afrimoney|mtn-momo|equity-bcdc|rawbank|western-union-icone|moneygram)-\d+\.webp|paiements\/(ethereum|tether-usdt)\.svg)$/;
 
@@ -277,7 +280,8 @@ for (const largeur of [390, 1280]) {
     });
     verifier(web.length > 0 && fautifs.length === 0, `${largeur} px : ${web.length} logo(s) de l'animation chargés, à leurs proportions, sans être rognés, alt vide`, fautifs.map((l) => `${l.cle} (${l.proportion.toFixed(3)})`).slice(0, 4).join(' | '));
     const presents = new Set(web.map((l) => l.cle));
-    const attendus = largeur < 768 ? ANIMATION.filter((a) => a[2] !== 'mtn-momo') : ANIMATION;
+    // Depuis hero-mobile-logos, MTN MoMo est aussi dans l'animation sur mobile.
+    const attendus = ANIMATION;
     verifier(attendus.every((a) => presents.has(a[2])), `${largeur} px : les logos propres à l'animation y figurent (${attendus.map((a) => a[3]).join(', ')})`, attendus.filter((a) => !presents.has(a[2])).map((a) => a[3]).join(' | '));
     await contexte.close();
 }
@@ -317,6 +321,8 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
     verifier(octets <= limite023, `${largeur} px : ${(octets - POIDS_V023[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V023[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
     const limite024 = POIDS_V024[largeur] + MARGE_POIDS_V024;
     verifier(octets <= limite024, `${largeur} px : ${(octets - POIDS_V024[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V024[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.24 (limite +10 Ko)`, `${octets} octets`);
+    const limite025 = POIDS_V025[largeur] + MARGE_POIDS_V025;
+    verifier(octets <= limite025, `${largeur} px : ${(octets - POIDS_V025[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V025[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.25 (limite +5 Ko)`, `${octets} octets`);
     verifier(animation.length > 0 && premierAffichage !== null && animation.every((t) => t > premierAffichage), `${largeur} px : les logos de l'animation sont demandés après le premier affichage`, `${animation.length} demande(s)`);
     await contexte.close();
 }

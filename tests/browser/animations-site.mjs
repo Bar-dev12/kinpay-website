@@ -365,7 +365,10 @@ console.log("\n8. Hero : chapitres de l'animation du téléphone");
 // Boucle du hero : 33 s depuis la branche hero-logos (téléphone de 0 à 20 s, puis scène POS).
 const DUREE_HERO = 33000;
 /** Chapitres : clé et instant de début (ms), comme dans resources/js/config/hero-animation.ts. */
-const CHAPITRES_HERO = [['mobile_money', 2400], ['banques', 6100], ['transferts', 9800], ['crypto', 13500]];
+/** Chapitres du hero : clé, début (ms), nombre de logos (le même sur mobile depuis hero-mobile-logos). */
+const CHAPITRES_HERO = [['mobile_money', 2400, 5], ['banques', 6100, 3], ['transferts', 9800, 3], ['crypto', 13500, 3]];
+/** Logos de la grille finale : cadre compact (moins de 768 px) et grand cadre. */
+const GRILLE_HERO = { compact: 11, large: 14 };
 const FINALE_HERO = 17200;
 async function allerA(page, t) {
     const courant = Number(await page.locator('[data-hero-animation]').getAttribute('data-temps'));
@@ -430,10 +433,10 @@ for (const largeur of LARGEURS) {
         }),
     );
 
-    for (const [cle, debut] of CHAPITRES_HERO) {
+    for (const [cle, debut, nombre] of CHAPITRES_HERO) {
         await allerA(page, debut + 1800);
         const { tuiles, titres } = await releverChapitre(page);
-        verifier(tuiles.length >= 3 && tuiles.every((t) => t.chapitre === cle), `${largeur} px : chapitre ${cle} (${(debut + 1800) / 1000} s), ${tuiles.length} tuile(s), toutes du chapitre`);
+        verifier(tuiles.length === nombre && tuiles.every((t) => t.chapitre === cle), `${largeur} px : chapitre ${cle} (${(debut + 1800) / 1000} s), ${tuiles.length} tuile(s) sur ${nombre}, toutes du chapitre`);
         verifier(JSON.stringify(titres) === JSON.stringify([cle]), `${largeur} px : titre du chapitre ${cle} seul affiché`);
         verifier(tuiles.every((t) => t.dansCadre && t.dansVue), `${largeur} px : tuiles du chapitre ${cle} dans le cadre et dans l'écran`);
         const touches = tuiles.flatMap((t) => t.surTexte.map((x) => `${t.nom} / ${x}`));
@@ -441,7 +444,8 @@ for (const largeur of LARGEURS) {
     }
     await allerA(page, FINALE_HERO + 2400);
     const finale = await releverChapitre(page);
-    verifier(finale.tuiles.length >= 9 && finale.tuiles.every((t) => t.chapitre === 'grille' && t.dansCadre && t.dansVue && t.surTexte.length === 0), `${largeur} px : grille finale (${finale.tuiles.length} logos), dans le cadre, hors du texte`);
+    const grilleAttendue = largeur < 768 ? GRILLE_HERO.compact : GRILLE_HERO.large;
+    verifier(finale.tuiles.length === grilleAttendue && finale.tuiles.every((t) => t.chapitre === 'grille' && t.dansCadre && t.dansVue && t.surTexte.length === 0), `${largeur} px : grille finale (${finale.tuiles.length} logos sur ${grilleAttendue}), dans le cadre, hors du texte`);
     await allerA(page, DUREE_HERO - 200);
     verifier((await releverChapitre(page)).tuiles.length === 0, `${largeur} px : plus aucune tuile avant la reprise de la boucle`);
     verifier(erreursNouvelles(erreurs, '/').length === 0, `${largeur} px : aucune erreur de console pendant la boucle`);

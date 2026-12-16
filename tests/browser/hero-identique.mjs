@@ -21,6 +21,13 @@
  *      branche hero-logos (animation-<état>-<largeur>.png).
  * Le moindre pixel différent, ou une taille différente, fait échouer le test.
  *
+ * Branche hero-mobile-logos : seul le mobile compact change. Quatrième comparaison,
+ * à 768, 1280 et 1440 px : le plan de l'animation, qui commande chacune de ses images
+ * (orbite publiée, taille, plan et image de chaque tuile, place de la grille et des
+ * textes), comparé exactement à celui de la v0.25 (animation-v025-plan-<largeur>.json).
+ * Une photographie en mouvement ne se refait pas au pixel près : la scène démarre à un
+ * instant qui varie d'une fraction d'image d'un chargement à l'autre.
+ *
  * Zones exclues, et elles seules :
  *   - les textes du hero qui portent le nom de l'application (branche logos-nom),
  *     rendus invisibles à leur place ;
@@ -36,6 +43,7 @@
  *
  *   node tests/browser/hero-identique.mjs --enregistrer-hors-animation   (version de départ)
  *   node tests/browser/hero-identique.mjs --enregistrer-animation        (zone de l'animation)
+ *   node tests/browser/hero-identique.mjs --enregistrer-v025             (plan de l'animation, sur la v0.25)
  *   node tests/browser/hero-identique.mjs                                comparaison
  *
  * Les références dépendent du moteur de rendu : elles se comparent avec le
@@ -57,6 +65,9 @@ const BASE = (process.env.BASE_URL ?? 'http://127.0.0.1:8190').replace(/\/$/, ''
 const DOSSIER = process.env.REFERENCE_HERO ?? join(ici, 'reference', 'hero');
 const ENREGISTRER_HORS = process.argv.includes('--enregistrer-hors-animation');
 const ENREGISTRER_ANIMATION = process.argv.includes('--enregistrer-animation');
+const ENREGISTRER_V025 = process.argv.includes('--enregistrer-v025');
+/** Largeurs où l'animation doit rester celle de la v0.25. */
+const LARGEURS_V025 = [768, 1280, 1440];
 const LARGEURS = [360, 390, 412, 768, 1280, 1440];
 const SCENE = '[data-hero-animation]';
 
@@ -264,7 +275,48 @@ const signaler = (ok, message) => {
     console.log(`${ok ? 'ok   ' : 'ÉCHEC'} ${message}`);
 };
 
-for (const etat of ['reduit', 'instant0']) {
+/**
+ * Plan de l'animation, qui commande chacune de ses images : orbite publiée (centre, demi-axes,
+ * réduction, décalage), et pour chaque tuile de l'orbite et de la grille, chaque texte, la tuile
+ * du logo et la légende : attributs data-*, style hors transformation et opacité (seules à
+ * varier avec le temps), et image (adresse, largeurs, sizes). Relevé exact, sans dépendre de
+ * l'instant de la boucle.
+ */
+async function releverPlan(largeur) {
+    const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 900 }, deviceScaleFactor: 1 });
+    const page = await contexte.newPage();
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(3200);
+    await page.waitForLoadState('networkidle');
+    const plan = await page.evaluate((sel) => {
+        const cadre = document.querySelector(sel);
+        const variables = new Set(['transform', 'opacity', 'will-change']);
+        const style = (el) =>
+            [...el.style]
+                .filter((p) => !variables.has(p))
+                .map((p) => `${p}:${el.style.getPropertyValue(p)}`)
+                .join(';');
+        const donnees = (el) =>
+            Object.entries(el.dataset)
+                .filter(([k]) => !['temps', 'scene', 'etat'].includes(k))
+                .map(([k, v]) => `${k}=${v}`)
+                .join(' ');
+        const image = (el) => {
+            const i = el.tagName === 'IMG' ? el : el.querySelector('img');
+            return i ? [i.getAttribute('src'), i.getAttribute('srcset'), i.getAttribute('sizes'), style(i)].join(' | ') : '';
+        };
+        const elements = [...cadre.querySelectorAll('[data-tuile], [data-grille], [data-titre], [data-phrase], [data-entete], [data-legende-finale], [data-tuile-application]')];
+        return {
+            orbite: cadre.querySelector('[data-calque-logos]')?.dataset.orbite ?? null,
+            // style de l'élément et de ses enfants (flou du plan arrière, marge du logo)
+            elements: elements.map((el) => `${el.tagName} [${donnees(el)}] {${[el, ...el.querySelectorAll('*')].map(style).join(' / ')}} ${image(el)} « ${el.textContent.trim()} »`),
+        };
+    }, SCENE);
+    await contexte.close();
+    return plan;
+}
+
+if (!ENREGISTRER_V025) for (const etat of ['reduit', 'instant0']) {
     for (const largeur of LARGEURS) {
         const ref16 = join(DOSSIER, `hero-${etat}-${largeur}.png`);
         const refHors = join(DOSSIER, `hors-animation-${etat}-${largeur}.png`);
@@ -312,8 +364,33 @@ for (const etat of ['reduit', 'instant0']) {
         }
     }
 }
-await navigateur.close();
+// 4. Animation à 768 px et plus : plan identique à celui de la v0.25.
 if (!ENREGISTRER_HORS && !ENREGISTRER_ANIMATION) {
+    for (const largeur of LARGEURS_V025) {
+        const plan = await releverPlan(largeur);
+        const ref = join(DOSSIER, `animation-v025-plan-${largeur}.json`);
+        if (ENREGISTRER_V025) {
+            writeFileSync(ref, JSON.stringify(plan, null, 1) + '\n');
+            console.log(`enregistré plan de l'animation ${largeur} px (${plan.elements.length} éléments)`);
+            continue;
+        }
+        if (!existsSync(ref)) {
+            signaler(false, `plan ${largeur} px : référence absente : ${ref}`);
+            continue;
+        }
+        const attendu = JSON.parse(readFileSync(ref, 'utf8'));
+        const ecarts = [];
+        if (plan.orbite !== attendu.orbite) ecarts.push(`orbite ${plan.orbite} au lieu de ${attendu.orbite}`);
+        if (plan.elements.length !== attendu.elements.length) ecarts.push(`${plan.elements.length} éléments au lieu de ${attendu.elements.length}`);
+        plan.elements.forEach((e, i) => e !== attendu.elements[i] && ecarts.push(`« ${e.slice(0, 120)} » au lieu de « ${(attendu.elements[i] ?? '').slice(0, 120)} »`));
+        signaler(
+            ecarts.length === 0,
+            `${largeur} px : animation identique à la v0.25 (orbite, ${plan.elements.length} tuiles, textes et images)${ecarts.length ? ` : ${ecarts.slice(0, 3).join(' ; ')}` : ''}`,
+        );
+    }
+}
+await navigateur.close();
+if (!ENREGISTRER_HORS && !ENREGISTRER_ANIMATION && !ENREGISTRER_V025) {
     console.log(echecs ? `${echecs} comparaison(s) en échec.` : 'Hero identique au pixel près hors de l\'animation, aux six largeurs et dans les deux états ; zone de l\'animation conforme à sa référence.');
 }
 process.exit(echecs ? 1 : 0);

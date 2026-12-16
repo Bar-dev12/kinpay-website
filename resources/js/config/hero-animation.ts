@@ -20,7 +20,7 @@
  * gauche à droite, y de haut en bas ; l'orbite, elle, est en pixels de la photo
  * d'origine (1254 × 1254), comme en v0.23. Dispositions : « large » (cadre de
  * 320 px et plus) et « compact » (cadre de 240 px des petits écrans, en partie coupé
- * par le bord droit de l'écran), avec moins de tuiles, plus grandes.
+ * par le bord droit de l'écran), avec les mêmes logos sur une orbite resserrée.
  *
  * Les textes (accroche, titres, phrases, légende) viennent de lang/fr/vitrine.php
  * (clé animation_hero) ; ce fichier ne porte que les noms des logos.
@@ -178,8 +178,16 @@ export const HERO_ANIMATION = {
         inclinaison: -10,
         /** Taille des tuiles : côté des tuiles carrées et rondes (diamètre des pastilles de la v0.23), largeur des rectangles. */
         tuile: { carre: 190, rect: 270 },
-        /** Version compacte de la v0.23 : orbite resserrée, tuiles agrandies. */
-        compact: { rayonX: 520, rayonY: 140, tuile: { carre: 230, rect: 320 } },
+        /**
+         * Version compacte de la v0.23 (orbite resserrée, tuiles agrandies), un peu plus haute
+         * (demi-axe vertical de 140 à 200) : les cinq logos Mobile Money y tiennent sans
+         * que deux tuiles voisines se recouvrent devant le téléphone.
+         */
+        compact: { rayonX: 520, rayonY: 200, tuile: { carre: 230, rect: 320 } },
+        /** Plus petit côté d'une tuile de l'orbite, à l'échelle 1 (px du cadre) : jamais en dessous. */
+        tuileMin: 24,
+        /** Écart minimal entre deux tuiles voisines devant le téléphone (px du cadre). */
+        ecartTuiles: 2,
         /** Vitesse, en tours par seconde. */
         vitesse: 1 / 7,
         /**
@@ -211,7 +219,7 @@ export const HERO_ANIMATION = {
             debut: 2_400,
             logos: {
                 large: ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'],
-                compact: ['M-Pesa', 'Airtel Money', 'Orange Money'],
+                compact: ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'],
             },
         },
         {
@@ -244,7 +252,7 @@ export const HERO_ANIMATION = {
      * Finale : le téléphone réduit remonte, la tuile du logo et l'accroche reviennent,
      * puis la grille des logos apparaît rangée par rangée, et la légende dessous.
      * Rangée 1 : Mobile Money ; rangée 2 : banques et transferts ; rangée 3 : crypto.
-     * En disposition compacte, la grille ne montre que les logos principaux, sans légende.
+     * En disposition compacte, la grille montre onze logos, rangés autrement, sans légende.
      */
     finale: {
         debut: 17_200,
@@ -283,10 +291,16 @@ export const HERO_ANIMATION = {
                 ecart: 18,
                 /** Bord gauche de la grille (px du cadre) : sous 768 px, la ligne de téléchargement est à côté. */
                 gauche: 40,
+                /**
+                 * Onze logos en trois rangées, à la même taille de tuile : les cinq Mobile Money
+                 * d'abord (trois rectangles, puis M-Pesa et Airtel Money), puis Rawbank, Western
+                 * Union, PayPal et la crypto. Une rangée de quatre tient dans la partie visible
+                 * à 360 px ; les rangées de cinq ou une quatrième rangée ne tiendraient pas.
+                 */
                 rangees: [
-                    ['M-Pesa', 'Airtel Money', 'Orange Money'],
-                    ['Rawbank', 'PayPal', 'Western Union'],
-                    ['Bitcoin', 'Ethereum', 'Tether (USDT)'],
+                    ['Orange Money', 'Afrimoney', 'MTN MoMo'],
+                    ['M-Pesa', 'Airtel Money', 'Rawbank', 'Western Union'],
+                    ['PayPal', 'Bitcoin', 'Ethereum', 'Tether (USDT)'],
                 ],
             },
         },

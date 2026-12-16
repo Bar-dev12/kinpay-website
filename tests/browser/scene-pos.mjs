@@ -42,12 +42,12 @@ const POS = { recuSucces: 3_450, fonctions: 4_000, pas: 960, caracteristiques: 9
 const CIBLES = ['nfc', 'mobile_money', 'carte', 'historique', 'retrait'];
 /** Chapitres de la scène téléphone : titre, phrase, logos (grand écran), logos (cadre compact). */
 const CHAPITRES = [
-    ['Mobile Money', 'Vos portefeuilles mobiles réunis', ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'], ['M-Pesa', 'Airtel Money', 'Orange Money']],
+    ['Mobile Money', 'Vos portefeuilles mobiles réunis', ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo']],
     ['Banques et paiements en ligne', 'Reliez votre banque à votre application', ['Equity BCDC', 'Rawbank', 'PayPal']],
     ['Transferts internationaux', 'Envoyez et recevez au-delà des frontières', ['Ria', 'Western Union', 'MoneyGram']],
     ['Crypto-monnaies', 'Monnaie classique et crypto au même endroit', ['Tether (USDT)', 'Ethereum', 'Bitcoin']],
 ];
-/** Légende attendue de la scène téléphone (le cadre compact, sous 768 px, montre moins de logos). */
+/** Légende attendue de la scène téléphone (depuis hero-mobile-logos, mêmes logos à toutes les largeurs). */
 const legendeTelephone = (largeur) =>
     'KinPay Cash, deux scènes animées. Application sur téléphone : Votre argent vous accompagne partout. ' +
     CHAPITRES.map(([titre, phrase, logos, compacts]) => `${titre}. ${phrase} : ${(largeur < 768 && compacts ? compacts : logos).join(', ')}.`).join(' ');

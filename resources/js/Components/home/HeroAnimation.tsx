@@ -217,7 +217,8 @@ function surOrbite(o: { cx: number; cy: number; rx: number; ry: number; inclinai
  * Orbite de la v0.23, réduite et décalée seulement si nécessaire : sur tout le tour, à
  * leur taille selon la profondeur et avec la parallaxe au survol, les tuiles restent dans
  * la partie visible du cadre, à l'écart des textes de l'animation et des éléments du hero
- * (`interdits`, en px du cadre). On garde la plus faible réduction, puis le plus petit décalage.
+ * (`interdits`, en px du cadre), et deux tuiles voisines devant le téléphone ne se
+ * recouvrent pas. On garde la plus faible réduction, puis le plus petit décalage.
  */
 function ajusterOrbite(d: Disposition, largeur: number, hauteur: number, visible: number, interdits: Obstacle[], chapitres: ChapitrePlace[]): OrbitePlan {
     const O = CFG.orbite;
@@ -253,13 +254,41 @@ function ajusterOrbite(d: Disposition, largeur: number, hauteur: number, visible
         }
         return true;
     };
+    // Deux tuiles voisines devant le téléphone (dessinées surtout dans le plan avant) ne se
+    // recouvrent jamais : relevé degré par degré sur tout le tour, chapitre par chapitre.
+    const fin = (2 * Math.PI) / 360;
+    const G = O.ecartTuiles;
+    const voisinesLibres = (cx: number, cy: number, rx: number, ry: number) => {
+        for (const ch of chapitres) {
+            const n = ch.tuiles.length;
+            for (let rotation = 0; rotation < 2 * Math.PI; rotation += fin) {
+                const avant = ch.tuiles.flatMap((t, i) => {
+                    const pt = surOrbite({ cx, cy, rx, ry, inclinaison }, rotation + (2 * Math.PI * i) / n);
+                    if (pt.profondeur < 0) return [];
+                    const e = O.profondeur.echelle.min + O.profondeur.echelle.ecart * ((pt.profondeur + 1) / 2);
+                    const c = versCadre(pt.x, pt.y, d, k);
+                    return [{ x: c.x, y: c.y, dl: (t.l / 2) * e * f, dh: (t.h / 2) * e * f }];
+                });
+                for (let i = 0; i < avant.length; i++) {
+                    for (let j = i + 1; j < avant.length; j++) {
+                        const a = avant[i];
+                        const b = avant[j];
+                        if (Math.abs(a.x - b.x) < a.dl + b.dl + G && Math.abs(a.y - b.y) < a.dh + b.dh + G) return false;
+                    }
+                }
+            }
+        }
+        return true;
+    };
     const decalages = [0];
     for (let v = 10; v <= O.decalageMax; v += 10) decalages.push(-v, v);
     let choix = { reduction: O.reductionMin, x: 0, y: 0 };
     recherche: for (let reduction = 1; reduction >= O.reductionMin - 1e-9; reduction -= 0.02) {
         for (const dy of decalages) {
             for (const dx of decalages) {
-                if (valide(O.centre.x + dx, O.centre.y + dy, rx0 * reduction, ry0 * reduction)) {
+                const cx = O.centre.x + dx;
+                const cy = O.centre.y + dy;
+                if (valide(cx, cy, rx0 * reduction, ry0 * reduction) && voisinesLibres(cx, cy, rx0 * reduction, ry0 * reduction)) {
                     choix = { reduction: Math.round(reduction * 100) / 100, x: dx, y: dy };
                     break recherche;
                 }
@@ -311,13 +340,20 @@ function planifier(largeur: number, hauteur: number, visible: number, obstacles:
     // Chapitres : logos de l'orbite, aux tailles de la v0.23 (pixels de la photo).
     const O = CFG.orbite;
     const tuileOrbite = d === 'compact' ? O.compact.tuile : O.tuile;
+    // Taille d'une tuile de l'orbite (pixels de la photo), jamais sous `tuileMin` px de côté à l'échelle 1.
+    const fOrbite = versCadre(0, 0, d, k).f;
+    const tuileDe = (forme: Forme) => {
+        let l = forme === 'rect' ? tuileOrbite.rect : tuileOrbite.carre;
+        while (Math.min(tailleTuile(forme, l).l, tailleTuile(forme, l).h) * fOrbite < O.tuileMin) l += 1;
+        return tailleTuile(forme, l);
+    };
     const chapitres: ChapitrePlace[] = CFG.chapitres.map((ch, i) => ({
         cle: ch.cle,
         debut: ch.debut,
         fin: CFG.chapitres[i + 1]?.debut ?? CFG.finale.debut,
         tuiles: ch.logos[d === 'compact' ? 'compact' : 'large'].map((nom) => {
             const forme = LOGOS_ANIMATION[nom].forme;
-            return { nom, forme, ...tailleTuile(forme, forme === 'rect' ? tuileOrbite.rect : tuileOrbite.carre) };
+            return { nom, forme, ...tuileDe(forme) };
         }),
     }));
     const orbite = ajusterOrbite(d, largeur, hauteur, visible, [...obstacles, ...blocs, ...textes], chapitres);

@@ -90,8 +90,9 @@ const LEGENDE_TELEPHONE =
     'Solde disponible : 1 430 000 CDF, reçu. Mobile Money : M-Pesa, Airtel Money, Orange Money, Afrimoney. Crypto (bientôt) : Bitcoin, USDT, Ethereum, USDC.';
 /**
  * Légende de l'animation refaite (branche hero-logos) : accroche, quatre chapitres
- * et leurs logos, puis la scène POS, inchangée. Sous 768 px, le chapitre Mobile Money
- * montre trois logos : la légende n'en nomme que trois. Même texte en mouvement réduit.
+ * et leurs logos, puis la scène POS, inchangée. Depuis hero-mobile-logos, le chapitre
+ * Mobile Money montre ses cinq logos à toutes les largeurs : une seule légende. Même
+ * texte en mouvement réduit.
  */
 const legendeAnimation = (mobileMoney) =>
     'KinPay Cash, deux scènes animées. Application sur téléphone : Votre argent vous accompagne partout. ' +
@@ -102,7 +103,6 @@ const legendeAnimation = (mobileMoney) =>
     "Application Marchand sur terminal de paiement (POS) : le terminal imprime un reçu de paiement, transaction réussie. Fonctions : paiement par puce NFC, paiement Mobile Money, paiement Carte bancaire, historique des transactions, retrait des fonds. Vitesse d'impression 80 mm/s, rouleau papier 40 mm, découpe papier bidirectionnelle.";
 const LEGENDES_ANIMATION = [
     legendeAnimation('M-Pesa, Airtel Money, Orange Money, Afrimoney, MTN MoMo'),
-    legendeAnimation('M-Pesa, Airtel Money, Orange Money'),
 ];
 
 /**
