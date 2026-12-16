@@ -5,7 +5,7 @@
  * retouchés ni recadrés. Les versions affichées, en WebP et à plusieurs
  * largeurs, sont dans public/images/logos/web sous la forme
  * « <clé>-<largeur>.webp ». Chaque logo garde ses proportions et son fond :
- * blanc, noir, ou gris clair uni (#F5F5F5, PayPal).
+ * blanc, noir, gris clair uni (#F5F5F5, PayPal) ou jaune (MTN MoMo).
  */
 export const LOGOS = {
     'm-pesa': { nom: 'M-Pesa', largeur: 435, hauteur: 435, largeurs: [64, 96, 128, 192, 320], fond: 'blanc' },
@@ -18,6 +18,13 @@ export const LOGOS = {
     'western-union': { nom: 'Western Union', largeur: 2560, hauteur: 1440, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },
     ria: { nom: 'Ria', largeur: 512, hauteur: 512, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },
     paypal: { nom: 'PayPal', largeur: 1080, hauteur: 608, largeurs: [64, 96, 128, 192, 320], fond: 'gris' },
+    // Logos de l'animation du hero (Equity.jpg, rawbank.jpg, moneyGram.jpg, mtn.jpg, et
+    // IMG-20261205-WA0040.jpg pour l'icône Western Union, carrée, sur fond blanc).
+    'equity-bcdc': { nom: 'Equity BCDC', largeur: 512, hauteur: 512, largeurs: [64, 96, 128, 192, 320], fond: 'noir' },
+    rawbank: { nom: 'Rawbank', largeur: 1024, hauteur: 512, largeurs: [64, 96, 128, 192, 320], fond: 'blanc' },
+    moneygram: { nom: 'MoneyGram', largeur: 512, hauteur: 512, largeurs: [64, 96, 128, 192, 320], fond: 'blanc' },
+    'mtn-momo': { nom: 'MTN MoMo', largeur: 1024, hauteur: 620, largeurs: [64, 96, 128, 192, 320], fond: 'jaune' },
+    'western-union-icone': { nom: 'Western Union', largeur: 447, hauteur: 447, largeurs: [64, 96, 128, 192, 320], fond: 'blanc' },
 } as const;
 
 export type CleLogo = keyof typeof LOGOS;

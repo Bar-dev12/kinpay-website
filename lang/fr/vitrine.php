@@ -8,9 +8,29 @@
  * de la présentation transmise par Patrick ; ils restent à confirmer côté
  * produit, en particulier les trois caractéristiques techniques et les
  * valeurs d'exemple du reçu et de l'écran.
+ *
+ * animation_hero : première scène animée du hero, le téléphone entouré des
+ * logos des services, en quatre chapitres puis une grille finale. Les noms
+ * des logos sont dans resources/js/config/hero-animation.ts.
  */
 
 return [
+
+    'animation_hero' => [
+        // Accroche, sous la tuile du logo, au début et à la fin de la scène.
+        'accroche' => 'Votre argent vous accompagne partout.',
+
+        // Chapitres, dans l'ordre : titre en haut à gauche, phrase en bas.
+        'chapitres' => [
+            'mobile_money' => ['titre' => 'Mobile Money', 'phrase' => 'Vos portefeuilles mobiles réunis'],
+            'banques' => ['titre' => 'Banques et paiements en ligne', 'phrase' => 'Reliez votre banque à votre application'],
+            'transferts' => ['titre' => 'Transferts internationaux', 'phrase' => 'Envoyez et recevez au-delà des frontières'],
+            'crypto' => ['titre' => 'Crypto-monnaies', 'phrase' => 'Monnaie classique et crypto au même endroit'],
+        ],
+
+        // Légende sous la grille finale des logos.
+        'legende' => 'Mobile Money · Banques · Transferts · Crypto',
+    ],
 
     'scene_pos' => [
         'bandeau' => 'Application Marchand sur POS',

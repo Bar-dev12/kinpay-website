@@ -20,7 +20,8 @@ Route::get('/', function () {
     ));
 
     return Inertia::render('Home', [
-        // Libellés de la scène POS du hero, en français quelle que soit la langue de l'application.
+        // Libellés des deux scènes du hero, en français quelle que soit la langue de l'application.
+        'animationHero' => trans('vitrine.animation_hero', [], 'fr'),
         'scenePos' => trans('vitrine.scene_pos', [], 'fr'),
         'meta' => Vitrine::meta('accueil'),
         'textes' => $accueil,

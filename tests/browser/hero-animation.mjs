@@ -1,27 +1,39 @@
 /**
  * Test navigateur de l'animation du hero de l'accueil
- * (resources/js/Components/home/HeroAnimation.tsx).
+ * (resources/js/Components/home/HeroAnimation.tsx, config/hero-animation.ts).
  *
  * Utilisation (site servi localement) :
  *   BASE_URL=http://127.0.0.1:8190/ node tests/browser/hero-animation.mjs
  * Variables facultatives :
  *   PLAYWRIGHT_DIR  dossier où Playwright est installé ;
  *   CHROMIUM_PATH   exécutable Chromium à utiliser ;
- *   SCREENSHOT_DIR  dossier où enregistrer les captures ;
+ *   SCREENSHOT_DIR  dossier où enregistrer les captures de la boucle (1280 et 390 px) ;
  *   HTTP_USER / HTTP_PASSWORD  identifiants si le site est protégé.
  *
  * Les instants précis de la boucle sont atteints avec l'horloge simulée de
  * Playwright (page.clock) : l'animation suit requestAnimationFrame, que cette
  * horloge pilote. La fluidité est mesurée à part, en temps réel.
  *
- * Branche scene-pos : la boucle passe de 16 à 29 s (téléphone 0 à 16 s, puis
- * transition, scène POS et retour ; voir tests/browser/scene-pos.mjs). Les
- * instants du téléphone sont inchangés. Exceptions consignées :
- *   - DUREE vaut 29 000 ms ; le relevé de la boucle (partie 2) dure 32 s au lieu
- *     de 18 s, pour voir la boucle recommencer ;
- *   - la fluidité (partie 4) est mesurée sur une boucle complète (29,5 s) et non
- *     plus sur 5 s, après contrôle de la fréquence de base du navigateur ;
- *   - la légende (partie 3) décrit désormais les deux scènes.
+ * Branche hero-logos : la scène téléphone est refaite. Boucle de 33 s : téléphone
+ * de 0 à 20 s (introduction, quatre chapitres de logos, grille finale), puis la
+ * transition, la scène POS et le retour, inchangés (voir scene-pos.mjs). Contrôles :
+ *   1. débordement, cadre réservé, décalages de mise en page ;
+ *   2. pour chaque largeur : introduction ; chaque chapitre à son instant, avec son
+ *      titre, sa phrase et ses logos (images chargées), et lui seul ; tuiles dans la
+ *      partie visible du cadre, jamais sur le titre, la phrase ni les textes du hero ;
+ *      grille finale avec tous les logos prévus ; retour à l'instant 0 sans tuile ni
+ *      texte ; textes à 13 px au moins et contraste AA ; aucune mention « Bientôt » ;
+ *   3. pause hors écran, onglet masqué, commande de pause au clavier, légende ;
+ *   4. fluidité sur une boucle complète (ordinateur, et mobile au processeur ×4) ;
+ *   5. mouvement réduit : image fixe du téléphone, aucune tuile ni grille ;
+ *   6. poids de l'accueil (60 Ko au plus de plus que la v0.23) et chargement des
+ *      logos après le premier affichage, aucun en mouvement réduit ;
+ *   7. aucune fuite : après avoir quitté l'accueil par la navigation du site, plus
+ *      aucun minuteur, rappel d'image (requestAnimationFrame), observateur ni attente
+ *      de temps libre lancé par l'accueil n'est actif.
+ * Les anciens contrôles des billets, du compteur du solde, de l'orbite (logos
+ * devant et derrière le téléphone) et des libellés « Mobile Money » / « Crypto ·
+ * Bientôt » sont retirés avec ces éléments.
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -34,16 +46,51 @@ const { chromium } = require('playwright');
 
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8190/';
 const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR;
-const LARGEURS = [360, 768, 1280, 1440];
-const DUREE = 29000;
-const SOLDE_INITIAL = 1250000;
-const SOLDE_FINAL = 1430000;
+const LARGEURS = [360, 390, 412, 768, 1280, 1440];
+const DUREE = 33000;
+const TELEPHONE = 20000;
 const SEL = '[data-hero-animation]';
+
+/** Déroulé attendu, repris de config/hero-animation.ts et de lang/fr/vitrine.php. */
+const ACCROCHE = 'Votre argent vous accompagne partout.';
+const CHAPITRES = [
+    {
+        cle: 'mobile_money',
+        debut: 2400,
+        titre: 'Mobile Money',
+        phrase: 'Vos portefeuilles mobiles réunis',
+        logos: ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'],
+        compact: ['M-Pesa', 'Airtel Money', 'Orange Money'],
+    },
+    { cle: 'banques', debut: 6100, titre: 'Banques et paiements en ligne', phrase: 'Reliez votre banque à votre application', logos: ['Equity BCDC', 'Rawbank', 'PayPal'] },
+    { cle: 'transferts', debut: 9800, titre: 'Transferts internationaux', phrase: 'Envoyez et recevez au-delà des frontières', logos: ['Ria', 'Western Union', 'MoneyGram'] },
+    { cle: 'crypto', debut: 13500, titre: 'Crypto-monnaies', phrase: 'Monnaie classique et crypto au même endroit', logos: ['Tether (USDT)', 'Ethereum', 'Bitcoin'] },
+];
+const FINALE = 17200;
+const GRILLE = {
+    large: [
+        ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'],
+        ['Equity BCDC', 'Rawbank', 'PayPal', 'Ria', 'Western Union', 'MoneyGram'],
+        ['Bitcoin', 'Ethereum', 'Tether (USDT)'],
+    ],
+    compact: [
+        ['M-Pesa', 'Airtel Money', 'Orange Money'],
+        ['Rawbank', 'PayPal', 'Western Union'],
+        ['Bitcoin', 'Ethereum', 'Tether (USDT)'],
+    ],
+};
+const LEGENDE_FINALE = 'Mobile Money · Banques · Transferts · Crypto';
+/** Logos de la vidéo de référence absents des fichiers du site : jamais affichés. */
+const MANQUANTS = ['USDC', 'BNB', 'Solana'];
+/** Poids de l'accueil sur la v0.23 (octets transférés, page parcourue en entier) et marge admise. */
+const POIDS_V023 = { 1440: 809_783, 390: 824_385 };
+const MARGE_POIDS = 60 * 1024;
 
 const echecs = [];
 const echec = (ctx, message) => echecs.push(`[${ctx}] ${message}`);
 const ok = (ctx, message) => console.log(`✓ [${ctx}] ${message}`);
 const info = (ctx, message) => console.log(`• [${ctx}] ${message}`);
+const controler = (ctx, condition, message, detail = '') => (condition ? ok(ctx, message) : echec(ctx, `${message}${detail ? ` : ${detail}` : ''}`));
 
 if (SCREENSHOT_DIR) mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
@@ -87,6 +134,12 @@ async function nouvellePage({ width = 1440, height = 900, reducedMotion = 'no-pr
         const maintenant = await page.evaluate(() => Date.now());
         await page.clock.pauseAt(maintenant + 50);
         await page.clock.runFor(100);
+        // entrées ponctuelles du hero terminées : seule l'animation bouge
+        await page.evaluate(() =>
+            document.getAnimations().forEach((a) => {
+                if (a.effect?.getTiming().iterations !== Infinity) a.finish();
+            }),
+        );
     } else {
         await page.waitForLoadState('networkidle');
     }
@@ -99,78 +152,130 @@ const attribut = (page, nom) => page.locator(SEL).getAttribute(nom);
 async function allerA(page, t) {
     const courant = Number(await attribut(page, 'data-temps'));
     await page.clock.runFor((t - courant + DUREE) % DUREE || DUREE);
-    await page.waitForTimeout(80);
+    await page.waitForTimeout(60);
 }
 
 async function capture(page, nom) {
     if (!SCREENSHOT_DIR) return;
     const b = await page.locator(SEL).boundingBox();
+    const vue = page.viewportSize();
+    const x = Math.max(b.x - 16, 0);
     await page.screenshot({
         path: path.join(SCREENSHOT_DIR, nom),
-        clip: { x: Math.max(b.x - 16, 0), y: Math.max(b.y - 16, 0), width: b.width + 32, height: b.height + 32 },
+        clip: { x, y: Math.max(b.y - 16, 0), width: Math.min(b.width + 32, vue.width - x), height: b.height + 32 },
     });
 }
 
-/** Nombre de pixels magenta (couleur témoin) dans une capture PNG. */
-async function pixelsTemoins(page, png) {
-    return page.evaluate(async (donnees) => {
+/**
+ * État de la scène téléphone : tuiles, grille, textes (opacité effective, rectangle),
+ * images chargées, zone visible du cadre, et rectangles des textes et éléments du hero
+ * qui avancent dans le cadre (glyphes des textes, icônes, images, liens).
+ */
+const lire = (page) =>
+    page.evaluate((sel) => {
+        const cadre = document.querySelector(sel);
+        const c = cadre.getBoundingClientRect();
+        const opacite = (el) => {
+            let o = 1;
+            for (let e = el; e && e !== document.body; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+            return o;
+        };
+        const boite = (el) => {
+            const r = el.getBoundingClientRect();
+            return { g: r.left, d: r.right, h: r.top, b: r.bottom };
+        };
+        const element = (el) => ({
+            nom: el.dataset.tuile ?? el.dataset.grille ?? el.dataset.titre ?? el.dataset.phrase ?? '',
+            chapitre: el.dataset.chapitre,
+            rangee: el.dataset.rangee ? Number(el.dataset.rangee) : null,
+            o: opacite(el),
+            r: boite(el),
+            image: (() => {
+                const i = el.querySelector('img');
+                return i ? { chargee: i.complete && i.naturalWidth > 0, src: i.currentSrc || i.src } : null;
+            })(),
+            texte: el.textContent.replace(/\s+/g, ' ').trim(),
+            taille: parseFloat(getComputedStyle(el).fontSize),
+        });
+        const tous = (s) => [...cadre.querySelectorAll(s)].map(element);
+        const figure = cadre.closest('figure');
+        const hero = [];
+        const noter = (b, t) => {
+            if (b.width > 0 && b.right > c.left && b.left < c.right && b.bottom > c.top && b.top < c.bottom) hero.push({ t, g: b.left, d: b.right, h: b.top, b: b.bottom });
+        };
+        const section = cadre.closest('section');
+        const textes = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+        while (textes.nextNode()) {
+            const n = textes.currentNode;
+            if (figure.contains(n) || !n.textContent.trim()) continue;
+            const plage = document.createRange();
+            plage.selectNodeContents(n);
+            for (const b of plage.getClientRects()) noter(b, n.textContent.trim().slice(0, 20));
+        }
+        section.querySelectorAll('svg, img, a, button').forEach((el) => !figure.contains(el) && noter(el.getBoundingClientRect(), el.tagName));
+        return {
+            temps: Number(cadre.dataset.temps),
+            scene: cadre.dataset.scene,
+            cadre: { g: c.left, d: Math.min(c.right, document.documentElement.clientWidth), h: c.top, b: c.bottom },
+            tuiles: tous('[data-tuile]'),
+            grille: tous('[data-grille]'),
+            titres: tous('[data-titre]'),
+            phrases: tous('[data-phrase]'),
+            entete: cadre.querySelector('[data-entete]') ? element(cadre.querySelector('[data-entete]')) : null,
+            application: cadre.querySelector('[data-tuile-application] img') ? element(cadre.querySelector('[data-tuile-application]')) : null,
+            legende: cadre.querySelector('[data-legende-finale]') ? element(cadre.querySelector('[data-legende-finale]')) : null,
+            texteFigure: figure.textContent,
+            hero,
+        };
+    }, SEL);
+
+const dans = (r, z) => r.g >= z.g - 0.5 && r.d <= z.d + 0.5 && r.h >= z.h - 0.5 && r.b <= z.b + 0.5;
+const recouvre = (a, b, marge = 0) => Math.min(a.d, b.d) - Math.max(a.g, b.g) > -marge && Math.min(a.b, b.b) - Math.max(a.h, b.h) > -marge;
+const visibles = (liste, seuil = 0.95) => liste.filter((x) => x.o > seuil);
+
+/** Luminance relative et contraste (WCAG 2.1). */
+const luminance = ([r, g, b]) => {
+    const f = (v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const contraste = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+};
+
+/**
+ * Contraste le plus faible d'un texte de la scène sur son fond : le texte est masqué,
+ * le fond photographié sous sa boîte, et chaque pixel comparé à la couleur du texte.
+ */
+async function contrasteMinimal(page, selecteur) {
+    const info = await page.evaluate((s) => {
+        const el = document.querySelector(s);
+        const r = el.getBoundingClientRect();
+        const couleur = getComputedStyle(el).color.match(/\d+/g).slice(0, 3).map(Number);
+        el.style.visibility = 'hidden';
+        return { x: r.left, y: r.top, l: r.width, h: r.height, couleur };
+    }, selecteur);
+    const vue = page.viewportSize();
+    const largeur = Math.min(info.l, vue.width - info.x);
+    const png = await page.screenshot({ clip: { x: info.x, y: info.y, width: largeur, height: info.h } });
+    await page.evaluate((s) => (document.querySelector(s).style.visibility = ''), selecteur);
+    const pixels = await page.evaluate(async (donnees) => {
         const image = new Image();
         image.src = `data:image/png;base64,${donnees}`;
         await image.decode();
-        const toile = document.createElement('canvas');
-        toile.width = image.width;
-        toile.height = image.height;
-        const c = toile.getContext('2d');
-        c.drawImage(image, 0, 0);
-        const { data } = c.getImageData(0, 0, image.width, image.height);
-        let n = 0;
-        for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] < 80 && data[i + 2] > 200) n++;
-        return n;
+        const toile = new OffscreenCanvas(image.width, image.height);
+        const ctx = toile.getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        const { data } = ctx.getImageData(0, 0, image.width, image.height);
+        const vus = new Map();
+        for (let i = 0; i < data.length; i += 4) vus.set(`${data[i]},${data[i + 1]},${data[i + 2]}`, [data[i], data[i + 1], data[i + 2]]);
+        return [...vus.values()];
     }, png.toString('base64'));
+    return Math.min(...pixels.map((p) => contraste(p, info.couleur)));
 }
-
-/** Recouvre d'une couleur témoin les éléments visés, mesure, puis retire le témoin. */
-async function mesurerTemoins(page, selecteur, zone) {
-    await page.evaluate((s) => {
-        document.querySelectorAll(s).forEach((el) => {
-            const t = document.createElement('div');
-            t.dataset.temoin = '';
-            t.style.cssText = 'position:absolute;inset:0;background:#ff00ff;border-radius:50%';
-            el.appendChild(t);
-        });
-    }, selecteur);
-    const n = await pixelsTemoins(page, await page.screenshot({ clip: zone }));
-    await page.evaluate(() => document.querySelectorAll('[data-temoin]').forEach((el) => el.remove()));
-    return n;
-}
-
-/** Zone nettement à l'intérieur de l'écran du téléphone (coordonnées de la page). */
-async function zoneEcran(page) {
-    const r = await page.locator('[data-ecran]').boundingBox();
-    return { x: r.x + r.width * 0.2, y: r.y + r.height * 0.15, width: r.width * 0.5, height: r.height * 0.7 };
-}
-
-/**
- * Un élément visible (opacité au-dessus du seuil) recouvre-t-il la zone ? Avec `rond`,
- * l'élément est traité comme le disque qu'il dessine (pastilles des logos) : seul le
- * coin de son cadre peut sinon toucher la zone, sans un pixel du disque, ce qui
- * arrive sur le petit cadre de 240 px quand un logo frôle le bord de l'écran.
- */
-const chevauche = (page, selecteur, zone, seuil, rond = false) =>
-    page.evaluate(
-        ({ s, z, seuil, rond }) =>
-            [...document.querySelectorAll(s)].some((el) => {
-                const r = el.getBoundingClientRect();
-                if (Number(getComputedStyle(el).opacity) <= seuil) return false;
-                if (!rond) return r.right > z.x && r.left < z.x + z.width && r.bottom > z.y && r.top < z.y + z.height;
-                const cx = r.left + r.width / 2;
-                const cy = r.top + r.height / 2;
-                const px = Math.min(Math.max(cx, z.x), z.x + z.width);
-                const py = Math.min(Math.max(cy, z.y), z.y + z.height);
-                return Math.hypot(cx - px, cy - py) < r.width / 2 - 1;
-            }),
-        { s: selecteur, z: zone, seuil, rond },
-    );
 
 // 1. Débordement horizontal, cadre réservé, décalages de mise en page.
 for (const width of LARGEURS) {
@@ -181,14 +286,10 @@ for (const width of LARGEURS) {
         defilement: document.documentElement.scrollWidth,
         fenetre: document.documentElement.clientWidth,
     }));
-    if (mesure.defilement > mesure.fenetre) echec(ctx, `débordement horizontal (${mesure.defilement} > ${mesure.fenetre})`);
-    else ok(ctx, 'aucun débordement horizontal');
+    controler(ctx, mesure.defilement <= mesure.fenetre, 'aucun débordement horizontal', `${mesure.defilement} > ${mesure.fenetre}`);
     if (!(await page.locator(SEL).isVisible())) echec(ctx, "l'animation n'est pas affichée");
     else {
-        // Le cadre est carré sur ordinateur ; de 768 à 1279 px, plus haut que large,
-        // pour couvrir l'espace sous le téléphone où s'alignent les logos. Sous 768 px
-        // (branche mobile-retour), il redevient le carré de 240 px de v0.7 : les logos
-        // restent sur l'orbite, sans espace sous le téléphone.
+        // Cadre carré sur ordinateur ; de 768 à 1279 px, plus haut que large ; sous 768 px, carré de 240 px.
         const b = await page.locator(SEL).boundingBox();
         const section = await page.locator('main section').first().boundingBox();
         const forme =
@@ -204,102 +305,155 @@ for (const width of LARGEURS) {
     const decalages = await page.evaluate(() => window.__decalages);
     const hero = decalages.filter((d) => d.touche).reduce((t, d) => t + d.valeur, 0);
     const total = decalages.reduce((t, d) => t + d.valeur, 0);
-    if (hero > 0) echec(ctx, `décalage de mise en page dû au hero : ${hero.toFixed(4)}`);
-    else ok(ctx, `aucun décalage de mise en page dû au hero (CLS total de la page : ${total.toFixed(4)})`);
+    controler(ctx, hero === 0, `aucun décalage de mise en page dû au hero (CLS total de la page : ${total.toFixed(4)})`, `${hero.toFixed(4)}`);
     if (erreurs.length) echec(ctx, erreurs.join(' | '));
     await context.close();
 }
 
-// 2. Boucle complète, compteur, libellés, FCFA, profondeur (horloge simulée).
-for (const width of [1440, 360]) {
+// 2. Déroulé de la boucle (horloge simulée), à chaque largeur.
+const CAPTURES = [
+    [0, 'instant-0'],
+    [1300, 'introduction'],
+    [4300, 'chapitre-1-mobile-money'],
+    [8000, 'chapitre-2-banques'],
+    [11700, 'chapitre-3-transferts'],
+    [15400, 'chapitre-4-crypto'],
+    [17700, 'finale-entree'],
+    [19600, 'finale-grille'],
+    [21000, 'transition-pos'],
+    [26000, 'scene-pos'],
+    [32500, 'retour'],
+];
+for (const width of LARGEURS) {
     const ctx = `boucle ${width}px`;
+    const compact = width < 768;
     const { context, page, erreurs } = await nouvellePage({ width, horloge: true, echelle: 2 });
-    if ((await attribut(page, 'data-etat')) !== 'lecture') echec(ctx, "l'animation n'a pas démarré");
-    else ok(ctx, "l'animation démarre");
+    controler(ctx, (await attribut(page, 'data-etat')) === 'lecture', "l'animation démarre");
 
-    const releves = [];
-    for (let i = 0; i < 160; i++) {
+    // La boucle recommence.
+    const temps = [];
+    for (let i = 0; i < 180; i++) {
         await page.clock.runFor(200);
-        releves.push({ temps: Number(await attribut(page, 'data-temps')), solde: Number(await attribut(page, 'data-solde')) });
+        temps.push(Number(await attribut(page, 'data-temps')));
     }
-    const tours = releves.filter((r, i) => i > 0 && r.temps < releves[i - 1].temps - DUREE / 2).length;
-    const soldes = releves.map((r) => r.solde);
-    if (tours < 1) echec(ctx, "la boucle n'a pas recommencé");
-    else ok(ctx, `la boucle recommence (${tours} tour(s) en ${(160 * 200) / 1000} s)`);
-    if (!soldes.includes(SOLDE_FINAL) || !soldes.includes(SOLDE_INITIAL)) echec(ctx, 'le solde ne passe pas du montant initial au montant final');
-    else if (!soldes.some((s) => s > SOLDE_INITIAL && s < SOLDE_FINAL)) echec(ctx, 'aucune valeur intermédiaire du compteur');
-    else ok(ctx, 'le compteur monte de 1 250 000 à 1 430 000 CDF puis revient au départ');
+    const tours = temps.filter((t, i) => i > 0 && t < temps[i - 1] - DUREE / 2).length;
+    controler(ctx, tours >= 1, `la boucle de ${DUREE / 1000} s recommence (${tours} tour(s) en 36 s)`);
 
-    const texte = await page.locator('[data-montant]').textContent();
-    if (!/^\d{1,3}( \d{3})* CDF$/.test(texte)) echec(ctx, `format du montant inattendu : ${JSON.stringify(texte)}`);
-    else ok(ctx, `format français du montant (${texte})`);
-    const contenu = await page.locator(`figure:has(${SEL})`).textContent();
-    if (/FCFA/i.test(contenu)) echec(ctx, 'mention FCFA dans le hero');
-    else ok(ctx, 'aucune mention FCFA dans le hero');
+    const texte = (await page.locator('[data-montant]').textContent()).replace(/[\u00a0\u202f]/g, ' ');
+    controler(ctx, /^\d{1,3}( \d{3})* CDF$/.test(texte), `écran du téléphone : montant au format français (${texte})`);
 
-    const libelles = async () =>
-        page.evaluate(() => ({
-            mobile: Number(getComputedStyle(document.querySelector('[data-libelle="mobile-money"]')).opacity),
-            crypto: Number(getComputedStyle(document.querySelector('[data-libelle="crypto"]')).opacity),
-        }));
-    await allerA(page, 2500);
-    const t1 = await libelles();
-    await allerA(page, 7500);
-    const t2 = await libelles();
-    await allerA(page, 13500);
-    const t3 = await libelles();
-    if (t1.mobile > 0.05 || t1.crypto > 0.05) echec(ctx, 'un libellé est visible pendant le temps 1');
-    else if (t2.mobile < 0.95 || t2.crypto > 0.05) echec(ctx, '« Mobile Money » absent pendant le temps 2');
-    else if (t3.crypto < 0.95 || t3.mobile > 0.05) echec(ctx, '« Crypto » absent pendant le temps 3');
-    else ok(ctx, 'libellés au bon moment : aucun (temps 1), « Mobile Money » (temps 2), « Crypto · Bientôt » (temps 3)');
+    // Début de la boucle : le téléphone seul, aucune tuile ni texte. L'instant visé est 100 ms
+    // (data-temps est arrondi à 100 ms : viser 0 peut tomber dans la fin du retour) ; l'instant
+    // 0 exact est photographié par hero-identique.mjs.
+    await allerA(page, 100);
+    let e = await lire(page);
+    const rien = (x) => visibles([...x.tuiles, ...x.grille, ...x.titres, ...x.phrases, ...(x.entete ? [x.entete] : []), ...(x.legende ? [x.legende] : [])], 0.01);
+    controler(ctx, rien(e).length === 0 && e.scene === 'telephone', 'début de la boucle : le téléphone seul, aucune tuile ni texte', rien(e).map((x) => x.nom).join(', '));
 
-    // Profondeur : billets puis logos derrière le téléphone, logos devant visibles.
-    let derriere = 0;
-    let devant = 0;
-    for (const t of [2350, 2700, 3150, 3600, 5800, 6200, 6600, 7000, 7400, 7800, 8200, 8600, 9000, 11600, 12000, 12400, 12800, 13200, 13600, 14000]) {
-        await allerA(page, t);
-        const zone = await zoneEcran(page);
-        const arriere = t < 5000 ? '[data-billet]' : '[data-plan="arriere"]';
-        const passeDerriere = await chevauche(page, arriere, zone, 0.3);
-        const nDerriere = await mesurerTemoins(page, arriere, zone);
-        if (nDerriere > 0) echec(ctx, `t=${t} : ${nDerriere} pixel(s) d'un élément arrière visibles sur l'écran`);
-        else if (passeDerriere) derriere++;
-        if (t >= 5000) {
-            const passeDevant = await chevauche(page, '[data-plan="avant"]', zone, 0.6, true);
-            if (passeDevant) {
-                const nDevant = await mesurerTemoins(page, '[data-plan="avant"]', zone);
-                if (nDevant === 0) echec(ctx, `t=${t} : un logo de premier plan est masqué par le téléphone`);
-                else devant++;
-            }
-        }
+    // Introduction : tuile du logo et accroche, aucun titre de chapitre.
+    await allerA(page, 1300);
+    e = await lire(page);
+    controler(
+        ctx,
+        e.entete?.o > 0.95 && e.entete.texte.includes(ACCROCHE) && e.application?.image?.chargee && visibles(e.titres, 0.05).length === 0 && visibles(e.tuiles, 0.05).length === 0,
+        `introduction : tuile du logo ${'KinPay Cash'} et « ${ACCROCHE} »`,
+        JSON.stringify({ entete: e.entete?.o, logo: e.application?.image }),
+    );
+
+    // Chapitres : chacun à son instant, avec son titre, sa phrase et ses logos.
+    for (const [i, ch] of CHAPITRES.entries()) {
+        const attendus = compact && ch.compact ? ch.compact : ch.logos;
+        await allerA(page, ch.debut - 300);
+        const avant = await lire(page);
+        const titreAvant = avant.titres.find((x) => x.nom === ch.cle);
+        await allerA(page, ch.debut + 1800);
+        e = await lire(page);
+        const titre = e.titres.find((x) => x.nom === ch.cle);
+        const phrase = e.phrases.find((x) => x.nom === ch.cle);
+        const tuiles = visibles(e.tuiles);
+        const noms = tuiles.map((x) => x.nom);
+        const autres = visibles(e.tuiles, 0.05).filter((x) => x.chapitre !== ch.cle);
+        controler(ctx, titreAvant.o < 0.05, `chapitre ${i + 1} : titre encore absent 300 ms avant son début`, titreAvant.o.toFixed(2));
+        controler(
+            ctx,
+            titre.o > 0.95 && titre.texte === ch.titre && phrase.o > 0.95 && phrase.texte === ch.phrase && visibles(e.titres, 0.05).length === 1 && visibles(e.phrases, 0.05).length === 1,
+            `chapitre ${i + 1} à ${ch.debut} ms : « ${ch.titre} » / « ${ch.phrase} »`,
+            JSON.stringify({ titre: titre.o, phrase: phrase.o }),
+        );
+        controler(
+            ctx,
+            JSON.stringify(noms) === JSON.stringify(attendus) && tuiles.every((x) => x.image?.chargee) && autres.length === 0,
+            `chapitre ${i + 1} : logos ${attendus.join(', ')}, images chargées, et eux seuls`,
+            JSON.stringify(tuiles.map((x) => [x.nom, x.image?.chargee])) + (autres.length ? ` autres : ${autres.map((x) => x.nom)}` : ''),
+        );
+        // Placement : dans la zone visible, ni sur le titre ni sur la phrase, ni sur le hero, ni entre elles.
+        const horsZone = tuiles.filter((x) => !dans(x.r, e.cadre)).map((x) => x.nom);
+        const surTexte = tuiles.filter((x) => recouvre(x.r, titre.r) || recouvre(x.r, phrase.r)).map((x) => x.nom);
+        const surHero = tuiles.flatMap((x) => e.hero.filter((h) => recouvre(x.r, h)).map((h) => `${x.nom}/${h.t}`));
+        const entreElles = tuiles.flatMap((x, a) => tuiles.slice(a + 1).filter((y) => recouvre(x.r, y.r)).map((y) => `${x.nom}/${y.nom}`));
+        controler(ctx, horsZone.length === 0, `chapitre ${i + 1} : tuiles entièrement dans la partie visible du cadre`, horsZone.join(', '));
+        controler(ctx, surTexte.length === 0, `chapitre ${i + 1} : aucune tuile sur le titre ni sur la phrase`, surTexte.join(', '));
+        controler(ctx, surHero.length === 0, `chapitre ${i + 1} : aucune tuile sur les textes ou boutons du hero`, surHero.slice(0, 4).join(', '));
+        controler(ctx, entreElles.length === 0, `chapitre ${i + 1} : tuiles sans recouvrement entre elles`, entreElles.join(', '));
+        const textesHorsZone = [titre, phrase].filter((x) => !dans(x.r, e.cadre)).map((x) => x.texte);
+        const textesSurHero = [titre, phrase].flatMap((x) => e.hero.filter((h) => recouvre(x.r, h, 2)).map((h) => `${x.texte.slice(0, 12)}/${h.t}`));
+        controler(ctx, textesHorsZone.length === 0 && textesSurHero.length === 0, `chapitre ${i + 1} : titre et phrase dans le cadre, à distance des textes du hero`, [...textesHorsZone, ...textesSurHero].join(', '));
+        controler(ctx, titre.taille >= 13 && phrase.taille >= 13, `chapitre ${i + 1} : textes de 13 px au moins (${titre.taille} et ${phrase.taille} px)`);
+        const cTitre = await contrasteMinimal(page, `${SEL} [data-titre="${ch.cle}"]`);
+        const cPhrase = await contrasteMinimal(page, `${SEL} [data-phrase="${ch.cle}"]`);
+        controler(ctx, cTitre >= 4.5 && cPhrase >= 4.5, `chapitre ${i + 1} : contraste AA du titre (${cTitre.toFixed(2)}) et de la phrase (${cPhrase.toFixed(2)})`);
     }
-    if (derriere === 0) echec(ctx, "aucun instant mesuré où un élément passe derrière l'écran");
-    else ok(ctx, `${derriere} instant(s) où un élément passe derrière le téléphone : entièrement masqué`);
-    if (devant === 0) echec(ctx, "aucun instant mesuré où un logo passe devant l'écran");
-    else ok(ctx, `${devant} instant(s) où un logo passe devant le téléphone : visible`);
 
-    if (width === 1440) {
-        for (const [t, nom] of [
-            [600, 'temps1-depart'],
-            [2600, 'temps1-billets'],
-            [3500, 'temps1-entree-ecran'],
-            [4800, 'temps1-recu'],
-            [6400, 'temps2-mobile-money'],
-            [9000, 'temps2-orbite'],
-            [10900, 'temps3-transition'],
-            [12800, 'temps3-crypto'],
-        ]) {
+    // Finale : téléphone réduit, tuile du logo et accroche, grille des logos, légende.
+    await allerA(page, 19600);
+    e = await lire(page);
+    const rangees = compact ? GRILLE.compact : GRILLE.large;
+    const grille = visibles(e.grille);
+    const parRangee = [1, 2, 3].map((r) => grille.filter((x) => x.rangee === r).map((x) => x.nom));
+    controler(
+        ctx,
+        JSON.stringify(parRangee) === JSON.stringify(rangees) && grille.every((x) => x.image?.chargee) && grille.length === e.grille.length,
+        `finale : grille de ${grille.length} logos en trois rangées (Mobile Money ; banques et transferts ; crypto), images chargées`,
+        JSON.stringify(parRangee),
+    );
+    controler(ctx, e.entete?.o > 0.95 && visibles(e.tuiles, 0.05).length === 0 && visibles(e.titres, 0.05).length === 0, 'finale : tuile du logo et accroche revenues, chapitres effacés');
+    if (!compact) controler(ctx, e.legende?.o > 0.95 && e.legende.texte === LEGENDE_FINALE, `finale : légende « ${LEGENDE_FINALE} »`);
+    else controler(ctx, !e.legende, 'finale : pas de légende en cadre compact (place insuffisante)');
+    const grilleHors = grille.filter((x) => !dans(x.r, e.cadre)).map((x) => x.nom);
+    const grilleSurHero = grille.flatMap((x) => e.hero.filter((h) => recouvre(x.r, h)).map((h) => `${x.nom}/${h.t}`));
+    const grilleSurTexte = grille.filter((x) => recouvre(x.r, e.entete.r) || (e.legende && recouvre(x.r, e.legende.r))).map((x) => x.nom);
+    controler(ctx, grilleHors.length === 0 && grilleSurHero.length === 0 && grilleSurTexte.length === 0, 'finale : grille dans la partie visible, ni sur les textes du hero ni sur ceux de la scène', [...grilleHors, ...grilleSurHero, ...grilleSurTexte].join(', '));
+    const cEntete = await contrasteMinimal(page, `${SEL} [data-entete] p`);
+    const cLegende = e.legende ? await contrasteMinimal(page, `${SEL} [data-legende-finale]`) : 21;
+    controler(ctx, cEntete >= 4.5 && cLegende >= 4.5, `finale : contraste AA de l'accroche (${cEntete.toFixed(2)})${e.legende ? ` et de la légende (${cLegende.toFixed(2)})` : ''}`);
+    const enteteTexte = await page.evaluate((s) => parseFloat(getComputedStyle(document.querySelector(`${s} [data-entete] p`)).fontSize), SEL);
+    controler(ctx, enteteTexte >= 13 && (!e.legende || e.legende.taille >= 13), `finale : textes de 13 px au moins (${enteteTexte} px)`);
+
+    // Aucun logo inventé ni manquant affiché, aucune mention « Bientôt ».
+    const nomsAffiches = [...e.tuiles, ...e.grille].map((x) => x.nom);
+    controler(ctx, !MANQUANTS.some((m) => nomsAffiches.some((n) => n.includes(m))), `aucun des logos manquants (${MANQUANTS.join(', ')}) n'est affiché ni remplacé`);
+    controler(ctx, !/bient[oô]t/i.test(e.texteFigure) && !/FCFA/i.test(e.texteFigure), 'aucune mention « Bientôt » ni FCFA dans l\'animation ou sa légende');
+
+    // Transition vers la scène POS au nouvel instant (voir scene-pos.mjs pour son contenu).
+    await allerA(page, TELEPHONE - 200);
+    const avantPos = await attribut(page, 'data-scene');
+    await allerA(page, TELEPHONE + 600);
+    const pendant = await attribut(page, 'data-scene');
+    await allerA(page, TELEPHONE + 3000);
+    const pos = await attribut(page, 'data-scene');
+    controler(ctx, avantPos === 'telephone' && pendant === 'transition' && pos === 'pos', `scène POS à ${TELEPHONE / 1000} s, après la transition de 1,2 s`, `${avantPos} → ${pendant} → ${pos}`);
+
+    // Retour propre à l'instant 0 : plus aucune tuile ni texte, téléphone au repos.
+    await allerA(page, DUREE - 100);
+    const finBoucle = await lire(page);
+    await allerA(page, 100);
+    const debut = await lire(page);
+    controler(ctx, rien(finBoucle).length === 0 && rien(debut).length === 0 && debut.scene === 'telephone', 'retour à l\'instant 0 : téléphone seul, sans tuile, grille ni texte');
+
+    if (SCREENSHOT_DIR && (width === 1280 || width === 390)) {
+        for (const [t, nom] of CAPTURES) {
             await allerA(page, t);
-            await capture(page, `${nom}.png`);
-        }
-    } else {
-        for (const [t, nom] of [
-            [3500, 'mobile-temps1'],
-            [7000, 'mobile-temps2'],
-            [12800, 'mobile-temps3'],
-        ]) {
-            await allerA(page, t);
-            await capture(page, `${nom}.png`);
+            await capture(page, `boucle-${width}-${String(t).padStart(5, '0')}-${nom}.png`);
         }
     }
     if (erreurs.length) echec(ctx, erreurs.join(' | '));
@@ -319,28 +473,28 @@ for (const width of [1440, 360]) {
     await page.waitForTimeout(400);
     const avant = await temps();
     await page.waitForTimeout(600);
-    if ((await etat()) !== 'pause' || (await temps()) !== avant) echec(ctx, "pas de pause quand le hero sort de l'écran");
-    else ok(ctx, "pause quand le hero sort de l'écran (horloge arrêtée)");
+    controler(ctx, (await etat()) === 'pause' && (await temps()) === avant, "pause quand le hero sort de l'écran (horloge arrêtée)");
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForTimeout(400);
     const repris = Number(await temps());
-    if ((await etat()) !== 'lecture' || (repris - Number(avant) + DUREE) % DUREE > 700) echec(ctx, 'reprise incorrecte au retour à l’écran');
-    else ok(ctx, `reprise au retour à l'écran, à l'instant où l'animation s'était arrêtée (${avant} → ${repris} ms)`);
+    controler(
+        ctx,
+        (await etat()) === 'lecture' && (repris - Number(avant) + DUREE) % DUREE <= 700,
+        `reprise au retour à l'écran, à l'instant où l'animation s'était arrêtée (${avant} → ${repris} ms)`,
+    );
 
     await page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
         document.dispatchEvent(new Event('visibilitychange'));
     });
     await page.waitForTimeout(200);
-    if ((await etat()) !== 'pause') echec(ctx, 'pas de pause quand l’onglet est masqué');
-    else ok(ctx, 'pause quand l’onglet est masqué');
+    controler(ctx, (await etat()) === 'pause', 'pause quand l’onglet est masqué');
     await page.evaluate(() => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
         document.dispatchEvent(new Event('visibilitychange'));
     });
     await page.waitForTimeout(200);
-    if ((await etat()) !== 'lecture') echec(ctx, 'pas de reprise quand l’onglet redevient visible');
-    else ok(ctx, 'reprise quand l’onglet redevient visible');
+    controler(ctx, (await etat()) === 'lecture', 'reprise quand l’onglet redevient visible');
 
     // Commande de pause : invisible à la souris, visible seulement au focus clavier.
     const bouton = page.locator('figure button');
@@ -349,8 +503,7 @@ for (const width of [1440, 360]) {
         const s = getComputedStyle(b);
         return { opacite: s.opacity, touche: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b };
     });
-    if (repos.opacite !== '0' || repos.touche) echec(ctx, `commande de pause visible ou cliquable au repos (${JSON.stringify(repos)})`);
-    else ok(ctx, 'commande de pause invisible au repos : aucun bouton ni icône à l’écran');
+    controler(ctx, repos.opacite === '0' && !repos.touche, 'commande de pause invisible au repos : aucun bouton ni icône à l’écran', JSON.stringify(repos));
     let atteint = false;
     for (let i = 0; i < 40 && !atteint; i++) {
         await page.keyboard.press('Tab');
@@ -362,21 +515,22 @@ for (const width of [1440, 360]) {
         const s = getComputedStyle(b);
         return { opacite: s.opacity, l: r.width, h: r.height, contour: s.outlineStyle, epaisseur: parseFloat(s.outlineWidth) };
     });
-    if (!atteint || focus.opacite !== '1' || focus.l < 44 || focus.h < 44 || focus.contour !== 'solid' || focus.epaisseur < 2) {
-        echec(ctx, `commande de pause mal affichée au focus clavier (${JSON.stringify(focus)})`);
-    } else ok(ctx, `commande de pause atteinte au clavier : visible, ${focus.l} × ${focus.h} px, contour de focus`);
+    controler(
+        ctx,
+        atteint && focus.opacite === '1' && focus.l >= 44 && focus.h >= 44 && focus.contour === 'solid' && focus.epaisseur >= 2,
+        `commande de pause atteinte au clavier : visible, ${focus.l} × ${focus.h} px, contour de focus`,
+        JSON.stringify(focus),
+    );
     await page.keyboard.press('Enter');
-    if ((await etat()) !== 'pause') echec(ctx, 'la commande ne met pas en pause');
+    const enPause = await etat();
     const libelle = await bouton.getAttribute('aria-label');
     await page.keyboard.press('Enter');
-    if ((await etat()) !== 'lecture' || libelle !== "Reprendre l'animation") echec(ctx, 'la commande ne relance pas');
-    else ok(ctx, 'commande pause / lecture fonctionnelle au clavier (Entrée)');
+    controler(ctx, enPause === 'pause' && (await etat()) === 'lecture' && libelle === "Reprendre l'animation", 'commande pause / lecture fonctionnelle au clavier (Entrée)');
 
     const legende = await page.locator(`figure:has(${SEL}) figcaption`).textContent();
     const masque = await page.locator(`${SEL} > div`).first().getAttribute('aria-hidden');
-    if (!legende.includes('1 430 000 CDF') || !legende.includes('Application Marchand') || masque !== 'true') {
-        echec(ctx, 'accessibilité : légende ou masquage des éléments décoratifs incorrect');
-    } else ok(ctx, 'légende fixe lue une seule fois (téléphone et application marchande), scène décorative en aria-hidden');
+    const decrit = [ACCROCHE, ...CHAPITRES.flatMap((c) => [c.titre, c.phrase, ...c.logos]), 'Application Marchand'].filter((x) => !legende.includes(x));
+    controler(ctx, decrit.length === 0 && masque === 'true', 'légende pour lecteurs d’écran : accroche, quatre chapitres et leurs logos, scène POS ; décor en aria-hidden', decrit.join(', '));
     if (erreurs.length) echec(ctx, erreurs.join(' | '));
     await context.close();
 }
@@ -453,47 +607,183 @@ for (const [width, ralenti, nom] of [
         info(ctx, `${partie} : ${m.ips.toFixed(1)} images/s, 95e centile ${m.p95.toFixed(1)} ms, pire ${m.pire.toFixed(1)} ms, ${m.longues} image(s) au-delà de 34 ms`);
     }
     if (base < 55) info(ctx, `fréquence de base ${base.toFixed(1)} images/s : mesure non concluante, aucun échec prononcé`);
-    else if (ralenti === 1 && r.boucle.ips < 50) echec(ctx, `fluidité insuffisante (${r.boucle.ips.toFixed(1)} images/s)`);
+    else if (r.boucle.ips < 50) echec(ctx, `fluidité insuffisante (${r.boucle.ips.toFixed(1)} images/s)`);
     else ok(ctx, `boucle complète de ${(DUREE + 500) / 1000} s : ${r.boucle.ips.toFixed(1)} images/s`);
     await context.close();
 }
 
-// 5. Mouvement réduit : image fixe, solde final, logos Mobile Money alignés.
-{
-    const ctx = 'mouvement réduit';
-    const { context, page, erreurs } = await nouvellePage({ reducedMotion: 'reduce' });
+// 5. Mouvement réduit : image fixe du téléphone, aucune tuile, grille ni texte de chapitre.
+for (const width of [360, 768, 1440]) {
+    const ctx = `mouvement réduit ${width}px`;
+    const { context, page, erreurs } = await nouvellePage({ width, reducedMotion: 'reduce' });
     await page.waitForTimeout(600);
-    const lire = () =>
+    const etatFixe = () =>
         page.evaluate((sel) => {
             const el = document.querySelector(sel);
-            const op = (s) => [...el.querySelectorAll(s)].map((x) => Number(getComputedStyle(x).opacity));
-            const avant = [...el.querySelectorAll('[data-plan="avant"]')].map((x) => Number(getComputedStyle(x).opacity));
             return {
                 etat: el.dataset.etat,
                 transform: getComputedStyle(el.querySelector('[data-calque="telephone"]').parentElement).transform,
-                montant: el.querySelector('[data-montant]').textContent,
+                montant: el.querySelector('[data-montant]').textContent.replace(/[\u00a0\u202f]/g, ' '),
                 confirmation: Number(getComputedStyle(el.querySelector('[data-confirmation]')).opacity),
-                billets: op('[data-billet]'),
-                mobile: avant.slice(0, 4),
-                crypto: avant.slice(4),
-                libelle: Number(getComputedStyle(el.querySelector('[data-libelle="mobile-money"]')).opacity),
+                elements: el.querySelectorAll('[data-tuile], [data-grille], [data-titre], [data-phrase], [data-entete], [data-legende-finale]').length,
                 bouton: !!el.closest('figure').querySelector('button'),
+                legende: el.closest('figure').querySelector('figcaption').textContent,
             };
         }, SEL);
-    const a = await lire();
+    const a = await etatFixe();
     await page.waitForTimeout(800);
-    const b = await lire();
-    if (a.etat !== 'fixe') echec(ctx, `état ${a.etat} au lieu de fixe`);
-    else if (a.transform !== b.transform) echec(ctx, 'le téléphone bouge encore');
-    else if (a.montant !== '1 430 000 CDF') echec(ctx, `montant affiché : ${a.montant}`);
-    else if (a.confirmation !== 1) echec(ctx, 'la coche « Reçu » doit être visible');
-    else if (a.billets.some((o) => o !== 0)) echec(ctx, 'des billets restent visibles');
-    else if (a.mobile.some((o) => o !== 1) || a.crypto.some((o) => o !== 0) || a.libelle !== 1) echec(ctx, 'les logos Mobile Money doivent être alignés et visibles');
-    else if (a.bouton) echec(ctx, 'le bouton de pause est inutile en mouvement réduit');
-    else ok(ctx, 'image fixe : solde final, coche « Reçu », logos Mobile Money alignés, aucun mouvement');
-    await capture(page, 'mouvement-reduit.png');
+    const b = await etatFixe();
+    controler(
+        ctx,
+        a.etat === 'fixe' && a.transform === b.transform && a.montant === '1 430 000 CDF' && a.confirmation === 1 && a.elements === 0 && !a.bouton,
+        'image fixe du téléphone : aucune boucle, aucune tuile, grille ni texte de chapitre, pas de bouton de pause',
+        JSON.stringify({ ...a, legende: undefined }),
+    );
+    controler(ctx, a.legende.includes(ACCROCHE) && CHAPITRES.every((c) => a.legende.includes(c.titre)) && a.legende.includes('Application Marchand') && !/bient[oô]t/i.test(a.legende), 'légende pour lecteurs d’écran : l’animation décrite en français');
+    if (width === 1440) await capture(page, 'mouvement-reduit.png');
     if (erreurs.length) echec(ctx, erreurs.join(' | '));
     await context.close();
+}
+
+// 6. Poids de l'accueil et chargement différé des logos de l'animation.
+async function parcourir(page) {
+    const hauteur = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y <= hauteur; y += 500) {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+        await page.waitForTimeout(80);
+    }
+    await page.waitForTimeout(600);
+}
+// Logos propres à l'animation (PayPal, Ria et Bitcoin sont aussi affichés dans « Nos services »).
+const LOGOS_ANIMATION = /\/images\/(logos\/web\/(m-pesa|airtel-money|orange-money|afrimoney|mtn-momo|equity-bcdc|rawbank|western-union-icone|moneygram)-\d+\.webp|paiements\/(ethereum|tether-usdt)\.svg)$/;
+for (const [largeur, hauteur, densite, reduit] of [
+    [1440, 900, 1, false],
+    [390, 844, 2, false],
+    [1440, 900, 1, true],
+]) {
+    const ctx = `poids ${largeur}px${reduit ? ', mouvement réduit' : ''}`;
+    const contexte = await browser.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: densite, reducedMotion: reduit ? 'reduce' : 'no-preference' });
+    const page = await contexte.newPage();
+    let octets = 0;
+    const animation = [];
+    let premierAffichage = null;
+    const cdp = await contexte.newCDPSession(page);
+    await cdp.send('Network.enable');
+    cdp.on('Network.requestWillBeSent', (e) => LOGOS_ANIMATION.test(new URL(e.request.url).pathname) && animation.push({ t: e.timestamp, url: e.request.url }));
+    cdp.on('Network.loadingFinished', (e) => (octets += e.encodedDataLength));
+    await cdp.send('Page.enable');
+    cdp.on('Page.loadEventFired', (e) => (premierAffichage ??= e.timestamp));
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    await parcourir(page);
+    await page.waitForTimeout(3500);
+    if (reduit) {
+        controler(ctx, animation.length === 0, 'aucun logo de l’animation demandé en mouvement réduit', animation.map((a) => a.url).join(', '));
+    } else {
+        const ecart = octets - POIDS_V023[largeur];
+        controler(ctx, octets <= POIDS_V023[largeur] + MARGE_POIDS, `accueil : ${(octets / 1024).toFixed(0)} Ko, ${ecart >= 0 ? '+' : ''}${(ecart / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
+        controler(
+            ctx,
+            animation.length > 0 && premierAffichage !== null && animation.every((a) => a.t > premierAffichage),
+            `les ${animation.length} logos de l'animation sont demandés après le premier affichage`,
+            animation.filter((a) => a.t <= premierAffichage).map((a) => a.url).join(', '),
+        );
+    }
+    await contexte.close();
+}
+
+// 7. Aucune fuite de minuteur ni d'observateur après le démontage de l'accueil.
+console.log('\n7. Fuites après avoir quitté l’accueil');
+{
+    const ctx = 'fuites';
+    const contexte = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...(process.env.HTTP_USER ? { httpCredentials: { username: process.env.HTTP_USER, password: process.env.HTTP_PASSWORD || '' } } : {}) });
+    // Suivi des minuteurs, rappels d'image, attentes de temps libre et observateurs lancés
+    // par le code de l'accueil (fichier Home-*.js du build, qui contient l'animation).
+    await contexte.addInitScript(() => {
+        const deAccueil = () => /\/assets\/Home-[^/]+\.js/.test(new Error().stack ?? '');
+        const suivi = { observateurs: [], attentes: new Map(), images: 0 };
+        window.__suivi = suivi;
+        for (const nom of ['ResizeObserver', 'IntersectionObserver', 'MutationObserver']) {
+            const Origine = window[nom];
+            if (!Origine) continue;
+            window[nom] = class extends Origine {
+                constructor(...args) {
+                    super(...args);
+                    this.actif = false;
+                    if (deAccueil()) suivi.observateurs.push({ nom, o: this });
+                }
+                observe(...args) {
+                    this.actif = true;
+                    return super.observe(...args);
+                }
+                disconnect() {
+                    this.actif = false;
+                    return super.disconnect();
+                }
+            };
+        }
+        const suivre = (pose, retire, type) => {
+            const p = window[pose];
+            const r = window[retire];
+            if (!p) return;
+            window[pose] = function (rappel, ...args) {
+                const accueil = deAccueil();
+                const id = p.call(window, (...a) => {
+                    suivi.attentes.delete(`${type}:${id}`);
+                    return typeof rappel === 'function' ? rappel(...a) : undefined;
+                }, ...args);
+                if (accueil) suivi.attentes.set(`${type}:${id}`, type);
+                return id;
+            };
+            window[retire] = function (id) {
+                suivi.attentes.delete(`${type}:${id}`);
+                return r.call(window, id);
+            };
+        };
+        suivre('setTimeout', 'clearTimeout', 'minuteur');
+        suivre('requestIdleCallback', 'cancelIdleCallback', 'temps libre');
+        const intervalle = window.setInterval;
+        const finIntervalle = window.clearInterval;
+        window.setInterval = function (...args) {
+            const id = intervalle.apply(window, args);
+            if (deAccueil()) suivi.attentes.set(`intervalle:${id}`, 'intervalle');
+            return id;
+        };
+        window.clearInterval = function (id) {
+            suivi.attentes.delete(`intervalle:${id}`);
+            return finIntervalle.call(window, id);
+        };
+        const image = window.requestAnimationFrame;
+        window.requestAnimationFrame = function (rappel) {
+            if (deAccueil()) suivi.images++;
+            return image.call(window, rappel);
+        };
+    });
+    const page = await contexte.newPage();
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    // Les logos se chargent, les mesures de reprise (1,4 et 2,6 s) passent, la boucle tourne.
+    await page.waitForTimeout(3500);
+    const avant = await page.evaluate(() => ({ images: window.__suivi.images, observateurs: window.__suivi.observateurs.length }));
+    controler(ctx, avant.images > 30 && avant.observateurs > 0, `accueil : l'animation tourne et observe son cadre (${avant.images} images, ${avant.observateurs} observateur(s))`);
+    // Navigation du site (Inertia) vers la page Services : l'accueil est démonté.
+    await page.locator('header a[href$="/services"]').first().click();
+    await page.waitForURL(/\/services$/);
+    await page.waitForTimeout(1500);
+    const apres = await page.evaluate(async () => {
+        const s = window.__suivi;
+        const images = s.images;
+        await new Promise((r) => setTimeout(r, 1000));
+        return {
+            animation: document.querySelectorAll('[data-hero-animation]').length,
+            images: s.images - images,
+            observateurs: s.observateurs.filter((x) => x.o.actif).map((x) => x.nom),
+            attentes: [...s.attentes.values()],
+        };
+    });
+    controler(ctx, apres.animation === 0, 'accueil quitté : animation démontée');
+    controler(ctx, apres.images === 0, `plus aucun rappel d'image demandé par l'accueil (${apres.images} en 1 s)`);
+    controler(ctx, apres.observateurs.length === 0, 'aucun observateur de l’accueil encore actif', apres.observateurs.join(', '));
+    controler(ctx, apres.attentes.length === 0, 'aucun minuteur, intervalle ni attente de temps libre de l’accueil en attente', apres.attentes.join(', '));
+    await contexte.close();
 }
 
 await browser.close();

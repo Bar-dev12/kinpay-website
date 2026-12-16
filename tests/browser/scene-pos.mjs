@@ -1,8 +1,16 @@
 /**
  * Scène POS du hero de l'accueil (resources/js/Components/home/ScenePos.tsx).
  *
- * Boucle de 29 s sur une seule horloge : téléphone (0 à 16 s), transition
- * (16 à 17,2 s), terminal de paiement (17,2 à 27,8 s), transition (27,8 à 29 s).
+ * Boucle de 33 s sur une seule horloge : téléphone (0 à 20 s), transition
+ * (20 à 21,2 s), terminal de paiement (21,2 à 31,8 s), transition (31,8 à 33 s).
+ * Branche hero-logos : la scène téléphone passe de 16 à 20 s (chapitres de logos) ;
+ * la transition, la scène POS et le retour gardent leur contenu et leur durée, leurs
+ * instants de départ se décalent de 4 s. Contrôles adaptés :
+ *   - « solde revenu au montant initial » devient « contenu du téléphone revenu à
+ *     l'état du début de la boucle » : l'écran est désormais fixe, et ce sont les
+ *     tuiles, les textes et la grille finale qui doivent être effacés au retour ;
+ *   - la légende pour lecteurs d'écran attendue est la nouvelle (accroche, quatre
+ *     chapitres et leurs logos, puis la scène POS), en mouvement réduit aussi.
  * Les instants sont atteints avec l'horloge simulée de Playwright (page.clock),
  * que suit requestAnimationFrame. À 360, 390, 412, 768, 1280 et 1440 px :
  *   - transition de sortie du téléphone : aucun élément visible coupé par le cadre ;
@@ -15,7 +23,7 @@
  *   - textes de la scène à 10 px au moins et jamais sur les textes du hero ;
  *   - aucun débordement horizontal, aucun décalage de mise en page ;
  *   - aucune requête vers une vidéo ou un GIF, aucune erreur sur une boucle complète.
- * Puis, en mouvement réduit : scène POS absente, image fixe et légende inchangées.
+ * Puis, en mouvement réduit : scène POS absente, image fixe, légende de l'animation.
  *
  * Variables : BASE_URL (défaut http://127.0.0.1:8190), PLAYWRIGHT_DIR, CHROMIUM_PATH.
  */
@@ -27,13 +35,23 @@ const { chromium } = require('playwright');
 const BASE = (process.env.BASE_URL ?? 'http://127.0.0.1:8190').replace(/\/$/, '');
 
 const SEL = '[data-hero-animation]';
-const BOUCLE = 29_000;
-const TELEPHONE = 16_000;
+const BOUCLE = 33_000;
+const TELEPHONE = 20_000;
 /** Instants de la scène POS (ms depuis la fin du téléphone), repris de config/hero-animation.ts. */
 const POS = { recuSucces: 3_450, fonctions: 4_000, pas: 960, caracteristiques: 9_000, pasMobile: 930, sortie: 11_800 };
 const CIBLES = ['nfc', 'mobile_money', 'carte', 'historique', 'retrait'];
-const LEGENDE_TELEPHONE =
-    'Solde disponible : 1 430 000 CDF, reçu. Mobile Money : M-Pesa, Airtel Money, Orange Money, Afrimoney. Crypto (bientôt) : Bitcoin, USDT, Ethereum, USDC.';
+/** Chapitres de la scène téléphone : titre, phrase, logos (grand écran), logos (cadre compact). */
+const CHAPITRES = [
+    ['Mobile Money', 'Vos portefeuilles mobiles réunis', ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'], ['M-Pesa', 'Airtel Money', 'Orange Money']],
+    ['Banques et paiements en ligne', 'Reliez votre banque à votre application', ['Equity BCDC', 'Rawbank', 'PayPal']],
+    ['Transferts internationaux', 'Envoyez et recevez au-delà des frontières', ['Ria', 'Western Union', 'MoneyGram']],
+    ['Crypto-monnaies', 'Monnaie classique et crypto au même endroit', ['Tether (USDT)', 'Ethereum', 'Bitcoin']],
+];
+/** Légende attendue de la scène téléphone (le cadre compact, sous 768 px, montre moins de logos). */
+const legendeTelephone = (largeur) =>
+    'KinPay Cash, deux scènes animées. Application sur téléphone : Votre argent vous accompagne partout. ' +
+    CHAPITRES.map(([titre, phrase, logos, compacts]) => `${titre}. ${phrase} : ${(largeur < 768 && compacts ? compacts : logos).join(', ')}.`).join(' ');
+const LEGENDE_POS = 'Application Marchand sur terminal de paiement (POS)';
 
 let echecs = 0;
 const verifier = (condition, message, detail = '') => {
@@ -110,7 +128,8 @@ const etat = (page) =>
         const papier = cadre.querySelector('[data-recu]');
         return {
             scene: cadre.dataset.scene,
-            solde: cadre.dataset.solde,
+            // tuiles, grille, textes de la scène téléphone encore visibles (opacité effective)
+            visibles: [...cadre.querySelectorAll('[data-tuile], [data-grille], [data-titre], [data-phrase], [data-entete], [data-legende-finale]')].filter((el) => opacite(el) > 0.01).length,
             cadre: { g: c.left, d: c.right, h: c.top, b: c.bottom },
             vue: document.documentElement.clientWidth,
             debord: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -151,7 +170,7 @@ for (const [largeur, hauteur] of TAILLES) {
     // 1. Fin de la boucle téléphone et transition d'entrée : rien de visible n'est coupé.
     const coupes = [];
     let debord = 0;
-    for (let t = 15_800; t <= 17_400; t += 100) {
+    for (let t = TELEPHONE - 200; t <= TELEPHONE + 1_400; t += 100) {
         await allerA(page, t);
         const e = await etat(page);
         debord = Math.max(debord, e.debord);
@@ -289,19 +308,19 @@ for (const [largeur, hauteur] of TAILLES) {
 
     // 5. Retour au téléphone, sans saut : état et position d'avant le retour = celles du début de la boucle.
     const suivi = [];
-    await allerA(page, 28_600);
+    await allerA(page, BOUCLE - 400);
     for (let n = 0; n < 36; n++) {
         await page.clock.runFor(50);
         const e = await etat(page);
-        suivi.push({ t: await tempsCourant(page), x: e.telephone.g, y: e.telephone.h, o: e.telephone.o, pos: e.pos?.o ?? 0, solde: e.solde, scene: e.scene });
+        suivi.push({ t: await tempsCourant(page), x: e.telephone.g, y: e.telephone.h, o: e.telephone.o, pos: e.pos?.o ?? 0, visibles: e.visibles, scene: e.scene });
     }
-    const autourZero = suivi.filter((s) => s.t >= 28_800 || s.t <= 300);
+    const autourZero = suivi.filter((s) => s.t >= BOUCLE - 200 || s.t <= 300);
     let saut = 0;
     for (let i = 1; i < autourZero.length; i++) saut = Math.max(saut, Math.hypot(autourZero[i].x - autourZero[i - 1].x, autourZero[i].y - autourZero[i - 1].y));
     const apres = suivi.filter((s) => s.t <= 300);
-    const finRetour = suivi.filter((s) => s.t >= 28_900);
+    const finRetour = suivi.filter((s) => s.t >= BOUCLE - 100);
     // le fondu d'entrée du téléphone se termine à la reprise : il monte sans à-coup jusqu'à 1
-    const retour = suivi.filter((s) => s.t >= 28_000).map((s) => s.o);
+    const retour = suivi.filter((s) => s.t >= BOUCLE - 1_000).map((s) => s.o);
     const monte = retour.every((o, i) => i === 0 || o >= retour[i - 1] - 0.001);
     const marche = finRetour.length && apres.length ? apres[0].o - finRetour.at(-1).o : 1;
     verifier(
@@ -310,7 +329,11 @@ for (const [largeur, hauteur] of TAILLES) {
         [...finRetour, ...apres].map((s) => `${s.t}:${s.o.toFixed(2)}/${s.pos.toFixed(2)}/${s.scene}`).join(' '),
     );
     verifier(saut < 2, `${cle} : reprise de la boucle sans saut du téléphone`, `écart maximal ${saut.toFixed(2)} px en 50 ms`);
-    verifier([...finRetour, ...apres].every((s) => s.solde === '1250000'), `${cle} : solde revenu au montant initial avant la reprise`);
+    verifier(
+        [...finRetour, ...apres].every((s) => s.visibles === 0),
+        `${cle} : contenu du téléphone revenu à l'état du début de la boucle avant la reprise (aucune tuile, grille ni texte)`,
+        [...finRetour, ...apres].map((s) => `${s.t}:${s.visibles}`).join(' '),
+    );
 
     // 6. Boucle complète : débordement, décalages, médias, erreurs.
     await page.clock.runFor(BOUCLE);
@@ -322,7 +345,7 @@ for (const [largeur, hauteur] of TAILLES) {
     await contexte.close();
 }
 
-// 7. Mouvement réduit : la scène POS n'est pas jouée, image fixe et légende inchangées.
+// 7. Mouvement réduit : la scène POS n'est pas jouée, image fixe, légende de l'animation.
 for (const largeur of [360, 1440]) {
     const { contexte, page, erreurs, medias } = await ouvrir(largeur, 900, { reducedMotion: 'reduce' });
     await page.goto(BASE + '/', { waitUntil: 'networkidle' });
@@ -344,7 +367,11 @@ for (const largeur of [360, 1440]) {
         `mouvement réduit ${largeur} px : image fixe du téléphone (solde final), scène POS absente`,
         JSON.stringify({ ...r, legende: undefined, ensuite }),
     );
-    verifier(r.legende === LEGENDE_TELEPHONE, `mouvement réduit ${largeur} px : légende inchangée`, r.legende.slice(0, 60));
+    verifier(
+        r.legende.startsWith(legendeTelephone(largeur)) && r.legende.includes(LEGENDE_POS),
+        `mouvement réduit ${largeur} px : légende de l'animation (accroche, quatre chapitres et leurs logos, scène POS)`,
+        r.legende.slice(0, 80),
+    );
     verifier(medias.length === 0 && erreurs.length === 0, `mouvement réduit ${largeur} px : aucune vidéo, aucun GIF, aucune erreur`);
     await contexte.close();
 }
@@ -364,7 +391,7 @@ for (const largeur of [360, 1440]) {
         };
     }, SEL);
     verifier(
-        r.legendes === 1 && r.texte.includes(LEGENDE_TELEPHONE) && r.texte.includes('Application Marchand sur terminal de paiement (POS)') && r.masque === 'true' && !r.etiquette,
+        r.legendes === 1 && r.texte.startsWith(legendeTelephone(1440)) && r.texte.includes(LEGENDE_POS) && r.masque === 'true' && !r.etiquette,
         'légende unique décrivant les deux scènes, tout le décor en aria-hidden',
     );
     await contexte.close();

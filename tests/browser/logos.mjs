@@ -4,15 +4,21 @@
  * 1. Inventaire : chaque fichier de public/images/logos est soit utilisé (UTILISES),
  *    soit volontairement non utilisé, avec la raison (NON_UTILISES). Les fichiers
  *    d'origine sont intacts (empreinte), et chaque logo utilisé a toutes ses
- *    versions web (public/images/logos/web).
+ *    versions web (public/images/logos/web). Les logos montrés seulement par
+ *    l'animation du téléphone du hero (ANIMATION) ont leur propre liste : ils ne
+ *    sont pas affichés en mouvement réduit, et sont relevés à part (section 2 bis).
  * 2. Sur les cinq pages, à 360, 390 et 1280 px : aucune image cassée ; chaque logo
  *    utilisé est affiché au moins une fois sur le site, à ses proportions d'origine
  *    et sans être rogné ; textes alternatifs cohérents (vide quand le nom du service
  *    est écrit juste à côté, sinon le nom du service).
+ * 2 bis. Animation du hero, mouvement normal, à 390 et 1280 px : chaque logo de
+ *    l'animation est chargé, à ses proportions d'origine, sans être rogné, alt vide
+ *    (le nom du service est dans la légende de l'animation).
  * 3. Poids de l'accueil : pas plus de 150 Ko au-dessus de celui de la v0.16, pas
- *    plus de 40 Ko au-dessus de celui de la v0.21 (logos de la Couverture), pas
- *    plus de 20 Ko au-dessus de celui de la v0.22 (douze services), et les
- *    logos de l'animation ne sont demandés qu'après le premier affichage.
+ *    plus de 60 Ko au-dessus de celui de la v0.23 (animation du téléphone avec les
+ *    logos), et les logos de l'animation ne sont demandés qu'après le premier
+ *    affichage. Les marges propres à la v0.21 et à la v0.22 sont remplacées par
+ *    celle de la v0.23, mesurée après elles.
  *
  * Section Couverture de l'accueil (branche couverture-logos) : les logos Visa et
  * Mastercard de la carte « + international » sont sur une slide masquée au
@@ -48,12 +54,11 @@ const NOM = 'KinPay Cash';
 /** Poids de l'accueil sur la v0.16 (octets transférés, page parcourue en entier) et marge admise. */
 const POIDS_V016 = { 1440: 858_390, 390: 870_688 };
 const MARGE_POIDS = 150 * 1024;
-/** Poids de l'accueil sur la v0.21 (même mesure) et marge admise pour les logos de la Couverture. */
-const POIDS_V021 = { 1440: 808_101, 390: 822_461 };
-const MARGE_POIDS_V021 = 40 * 1024;
-/** Poids de l'accueil sur la v0.22 (même mesure) et marge admise pour les quatre services ajoutés. */
-const POIDS_V022 = { 1440: 807_767, 390: 822_127 };
-const MARGE_POIDS_V022 = 20 * 1024;
+/** Poids de l'accueil sur la v0.23 (même mesure) et marge admise pour l'animation du téléphone. */
+const POIDS_V023 = { 1440: 809_783, 390: 824_385 };
+const MARGE_POIDS_V023 = 60 * 1024;
+/** Logos que seule l'animation du hero demande (les autres servent aussi dans « Nos services »). */
+const LOGOS_ANIMATION = /\/images\/(logos\/web\/(m-pesa|airtel-money|orange-money|afrimoney|mtn-momo|equity-bcdc|rawbank|western-union-icone|moneygram)-\d+\.webp|paiements\/(ethereum|tether-usdt)\.svg)$/;
 
 /**
  * Logos utilisés : fichier d'origine, empreinte (début du SHA-256), clé des versions web,
@@ -72,18 +77,25 @@ const UTILISES = [
     ['ria.jpg', 'c01a6b228b452904', 'ria', 'Ria', 512 / 512, [64, 96, 128, 192, 320]],
 ];
 
+/**
+ * Logos utilisés seulement par l'animation du téléphone du hero : même structure.
+ * IMG-20261205-WA0040.jpg est l'icône de l'application Western Union.
+ */
+const ANIMATION = [
+    ['Equity.jpg', 'b64443212abbaf5c', 'equity-bcdc', 'Equity BCDC', 512 / 512, [64, 96, 128, 192, 320]],
+    ['rawbank.jpg', 'd7fcc49048cf9119', 'rawbank', 'Rawbank', 1024 / 512, [64, 96, 128, 192, 320]],
+    ['moneyGram.jpg', '0291fca818501e00', 'moneygram', 'MoneyGram', 512 / 512, [64, 96, 128, 192, 320]],
+    ['mtn.jpg', '0cda30cbbd791397', 'mtn-momo', 'MTN MoMo', 1024 / 620, [64, 96, 128, 192, 320]],
+    ['IMG-20261205-WA0040.jpg', '7c087fbd7400133f', 'western-union-icone', 'Western Union', 447 / 447, [64, 96, 128, 192, 320]],
+];
+
 /** Logos volontairement non utilisés : fichier, empreinte, raison. */
 const SANS_SERVICE = 'aucun service du site ne lui correspond : rien n’est ajouté sans confirmation';
 const SANS_NOM = 'nom de fichier sans nom de service : à confirmer avant usage';
 const NON_UTILISES = [
-    ['Equity.jpg', 'b64443212abbaf5c', SANS_SERVICE],
-    ['rawbank.jpg', 'd7fcc49048cf9119', SANS_SERVICE],
     ['tmb.jpg', '83df2cef667b5fe4', SANS_SERVICE],
-    ['moneyGram.jpg', '0291fca818501e00', SANS_SERVICE],
-    ['mtn.jpg', '0cda30cbbd791397', SANS_SERVICE],
     ['IMG-20261205-WA0027.jpg', 'd89303648a5910c9', SANS_NOM],
     ['IMG-20261205-WA0039.jpg', '4febb078d43d741c', SANS_NOM],
-    ['IMG-20261205-WA0040.jpg', '7c087fbd7400133f', SANS_NOM],
     ['IMG-20261205-WA0048.jpg', '8dd5c4d3afb0ac5d', SANS_NOM],
     ['pple-mobile.jpg', '88498ca9987bb128', 'nom de fichier ambigu : à confirmer avant usage'],
     ['wifisafe.jpg', '8b357d176ff5a2c8', 'le nom du fichier ne correspond pas au nom écrit sur le logo : à confirmer avant usage'],
@@ -100,11 +112,11 @@ console.log('1. Inventaire des logos');
 {
     const dossier = join(racine, 'public', 'images', 'logos');
     const fichiers = readdirSync(dossier).filter((f) => statSync(join(dossier, f)).isFile() && !f.startsWith('.')).sort();
-    const listes = [...UTILISES.map((l) => l[0]), ...NON_UTILISES.map((l) => l[0])].sort();
-    verifier(JSON.stringify(fichiers) === JSON.stringify(listes), `${fichiers.length} fichiers du dossier, tous listés (${UTILISES.length} utilisés, ${NON_UTILISES.length} non utilisés)`, fichiers.filter((f) => !listes.includes(f)).concat(listes.filter((f) => !fichiers.includes(f))).join(' | '));
-    const modifies = [...UTILISES, ...NON_UTILISES].filter(([f, empreinte]) => !existsSync(join(dossier, f)) || createHash('sha256').update(readFileSync(join(dossier, f))).digest('hex').slice(0, 16) !== empreinte);
+    const listes = [...UTILISES.map((l) => l[0]), ...ANIMATION.map((l) => l[0]), ...NON_UTILISES.map((l) => l[0])].sort();
+    verifier(JSON.stringify(fichiers) === JSON.stringify(listes), `${fichiers.length} fichiers du dossier, tous listés (${UTILISES.length} utilisés, ${ANIMATION.length} dans l'animation du hero, ${NON_UTILISES.length} non utilisés)`, fichiers.filter((f) => !listes.includes(f)).concat(listes.filter((f) => !fichiers.includes(f))).join(' | '));
+    const modifies = [...UTILISES, ...ANIMATION, ...NON_UTILISES].filter(([f, empreinte]) => !existsSync(join(dossier, f)) || createHash('sha256').update(readFileSync(join(dossier, f))).digest('hex').slice(0, 16) !== empreinte);
     verifier(modifies.length === 0, 'fichiers d’origine intacts', modifies.map((l) => l[0]).join(' | '));
-    const attendues = UTILISES.flatMap(([, , cle, , , largeurs]) => largeurs.map((l) => `${cle}-${l}.webp`)).sort();
+    const attendues = [...UTILISES, ...ANIMATION].flatMap(([, , cle, , , largeurs]) => largeurs.map((l) => `${cle}-${l}.webp`)).sort();
     const web = readdirSync(join(dossier, 'web')).sort();
     verifier(JSON.stringify(web) === JSON.stringify(attendues), `${web.length} versions web, aux largeurs prévues, noms sans espace ni accent`, web.filter((f) => !attendues.includes(f)).concat(attendues.filter((f) => !web.includes(f))).join(' | '));
     const lourdes = web.filter((f) => statSync(join(dossier, 'web', f)).size > 10 * 1024);
@@ -126,7 +138,7 @@ async function parcourir(page) {
 console.log('\n2. Images, textes alternatifs et nom, sur chaque page');
 const affiches = new Set();
 for (const largeur of LARGEURS) {
-    // Mouvement réduit : les logos de l'orbite sont alors affichés en rangée, à l'arrêt.
+    // Mouvement réduit : l'animation du hero est alors une image fixe, sans logos (voir 2 bis).
     const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 900 }, reducedMotion: 'reduce' });
     const page = await contexte.newPage();
     const enEchec = [];
@@ -158,7 +170,7 @@ for (const largeur of LARGEURS) {
                         const rond = support && parseFloat(getComputedStyle(support).borderTopLeftRadius) >= s.width / 2 - 0.5;
                         // Boîte réellement occupée par le dessin (object-contain), marges intérieures déduites.
                         const cs = getComputedStyle(i);
-                        // Les pastilles de l'orbite sont mises à l'échelle : les marges suivent la même échelle.
+                        // Un logo mis à l'échelle : les marges suivent la même échelle.
                         const echelle = i.offsetWidth ? r.width / i.offsetWidth : 1;
                         const dedans = {
                             l: r.width - (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * echelle,
@@ -222,7 +234,48 @@ for (const largeur of LARGEURS) {
     }
     await contexte.close();
 }
-verifier(affiches.size === UTILISES.length, `les ${UTILISES.length} logos utilisés sont tous affichés sur le site`, UTILISES.map((u) => u[2]).filter((c) => !affiches.has(c)).join(' | '));
+verifier(UTILISES.every((u) => affiches.has(u[2])), `les ${UTILISES.length} logos utilisés sont tous affichés sur le site`, UTILISES.map((u) => u[2]).filter((c) => !affiches.has(c)).join(' | '));
+
+// 2 bis. Logos de l'animation du hero, mouvement normal.
+console.log('\n2 bis. Logos de l’animation du hero');
+for (const largeur of [390, 1280]) {
+    const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 900 } });
+    const page = await contexte.newPage();
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    // Les logos sont posés quand le navigateur est libre : on attend qu'ils soient tous chargés.
+    await page.waitForFunction(() => {
+        const imgs = [...document.querySelectorAll('[data-calque-logos] img')];
+        return imgs.length > 0 && imgs.every((i) => i.complete);
+    }, null, { timeout: 15000 });
+    const logos = await page.$$eval('[data-calque-logos] [data-tuile] img, [data-calque-logos] [data-grille] img', (imgs) =>
+        imgs.map((i) => {
+            const src = i.getAttribute('src');
+            const tuile = i.parentElement.getBoundingClientRect();
+            const r = i.getBoundingClientRect();
+            const cs = getComputedStyle(i);
+            return {
+                cle: src.startsWith('/images/logos/web/') ? src.replace('/images/logos/web/', '').replace(/-\d+\.webp$/, '') : src,
+                alt: i.getAttribute('alt'),
+                charge: i.naturalWidth > 0,
+                proportion: i.naturalWidth / i.naturalHeight,
+                bornes: [(i.naturalWidth - 1) / (i.naturalHeight + 1), (i.naturalWidth + 1) / Math.max(i.naturalHeight - 1, 0.5)],
+                contenu: cs.objectFit === 'contain',
+                deborde: r.left < tuile.left - 0.5 || r.right > tuile.right + 0.5 || r.top < tuile.top - 0.5 || r.bottom > tuile.bottom + 0.5,
+            };
+        }),
+    );
+    const tous = [...UTILISES, ...ANIMATION];
+    const web = logos.filter((l) => !l.cle.startsWith('/'));
+    const fautifs = web.filter((l) => {
+        const attendue = tous.find((u) => u[2] === l.cle)?.[4];
+        return !l.charge || !l.contenu || l.deborde || l.alt !== '' || !attendue || attendue < l.bornes[0] * 0.99 || attendue > l.bornes[1] * 1.01;
+    });
+    verifier(web.length > 0 && fautifs.length === 0, `${largeur} px : ${web.length} logo(s) de l'animation chargés, à leurs proportions, sans être rognés, alt vide`, fautifs.map((l) => `${l.cle} (${l.proportion.toFixed(3)})`).slice(0, 4).join(' | '));
+    const presents = new Set(web.map((l) => l.cle));
+    const attendus = largeur < 768 ? ANIMATION.filter((a) => a[2] !== 'mtn-momo') : ANIMATION;
+    verifier(attendus.every((a) => presents.has(a[2])), `${largeur} px : les logos propres à l'animation y figurent (${attendus.map((a) => a[3]).join(', ')})`, attendus.filter((a) => !presents.has(a[2])).map((a) => a[3]).join(' | '));
+    await contexte.close();
+}
 {
     const page = await navigateur.newPage();
     const reponse = await page.goto(BASE + '/page-qui-n-existe-pas', { waitUntil: 'networkidle' });
@@ -238,14 +291,14 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
     const page = await contexte.newPage();
     let octets = 0;
     const adresses = {};
-    const orbite = [];
+    const animation = [];
     let premierAffichage = null;
     const cdp = await contexte.newCDPSession(page);
     await cdp.send('Network.enable');
     cdp.on('Network.requestWillBeSent', (e) => {
         adresses[e.requestId] = e.request.url;
-        // Logos de l'orbite du hero (les logos de la Couverture peuvent aussi être demandés en 128 px).
-        if (/\/images\/logos\/web\/(m-pesa|orange-money|airtel-money|afrimoney)-128\.webp$/.test(e.request.url)) orbite.push(e.timestamp);
+        // Logos de l'animation du hero.
+        if (LOGOS_ANIMATION.test(new URL(e.request.url).pathname)) animation.push(e.timestamp);
     });
     cdp.on('Network.loadingFinished', (e) => (octets += e.encodedDataLength));
     await cdp.send('Page.enable');
@@ -255,11 +308,9 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
     await page.waitForTimeout(3500);
     const limite = POIDS_V016[largeur] + MARGE_POIDS;
     verifier(octets <= limite, `${largeur} px : ${(octets / 1024).toFixed(0)} Ko, pour ${(POIDS_V016[largeur] / 1024).toFixed(0)} Ko sur la v0.16 (limite ${(limite / 1024).toFixed(0)} Ko)`);
-    const limite022 = POIDS_V022[largeur] + MARGE_POIDS_V022;
-    verifier(octets <= limite022, `${largeur} px : ${(octets - POIDS_V022[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V022[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.22 (limite +20 Ko)`, `${octets} octets`);
-    const limite021 = POIDS_V021[largeur] + MARGE_POIDS_V021;
-    verifier(octets <= limite021, `${largeur} px : ${(octets - POIDS_V021[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V021[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.21 (limite +40 Ko)`, `${octets} octets`);
-    verifier(orbite.length === 4 && premierAffichage !== null && orbite.every((t) => t > premierAffichage), `${largeur} px : les 4 logos de l'orbite sont demandés après le premier affichage`, `${orbite.length} demande(s)`);
+    const limite023 = POIDS_V023[largeur] + MARGE_POIDS_V023;
+    verifier(octets <= limite023, `${largeur} px : ${(octets - POIDS_V023[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V023[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
+    verifier(animation.length > 0 && premierAffichage !== null && animation.every((t) => t > premierAffichage), `${largeur} px : les logos de l'animation sont demandés après le premier affichage`, `${animation.length} demande(s)`);
     await contexte.close();
 }
 

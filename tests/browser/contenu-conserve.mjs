@@ -12,7 +12,9 @@
  *     image de badge, images absentes du dépôt) ;
  *   - NOM : « L-KinPay » devient « KinPay Cash » dans chaque valeur attendue ;
  *   - RETRAITS_MOBILE : lignes du pied de page qui ne s'affichent plus sous
- *     768 px, retirées une seule fois chacune.
+ *     768 px, retirées une seule fois chacune ;
+ *   - RETRAITS_MOUVEMENT_REDUIT : en mouvement réduit seulement (relevé
+ *     d'animations-site.mjs), les logos de l'ancienne orbite du hero.
  * Une valeur de la référence qui n'est ni présente, ni remplacée, ni retirée
  * fait échouer le test.
  *
@@ -86,9 +88,22 @@ export async function releverContenu(page) {
 
 const LEGENDE_TELEPHONE =
     'Solde disponible : 1 430 000 CDF, reçu. Mobile Money : M-Pesa, Airtel Money, Orange Money, Afrimoney. Crypto (bientôt) : Bitcoin, USDT, Ethereum, USDC.';
-const LEGENDE_DEUX_SCENES =
-    `KinPay Cash, deux scènes animées. Application sur téléphone : ${LEGENDE_TELEPHONE} ` +
+/**
+ * Légende de l'animation refaite (branche hero-logos) : accroche, quatre chapitres
+ * et leurs logos, puis la scène POS, inchangée. Sous 768 px, le chapitre Mobile Money
+ * montre trois logos : la légende n'en nomme que trois. Même texte en mouvement réduit.
+ */
+const legendeAnimation = (mobileMoney) =>
+    'KinPay Cash, deux scènes animées. Application sur téléphone : Votre argent vous accompagne partout. ' +
+    `Mobile Money. Vos portefeuilles mobiles réunis : ${mobileMoney}. ` +
+    'Banques et paiements en ligne. Reliez votre banque à votre application : Equity BCDC, Rawbank, PayPal. ' +
+    'Transferts internationaux. Envoyez et recevez au-delà des frontières : Ria, Western Union, MoneyGram. ' +
+    'Crypto-monnaies. Monnaie classique et crypto au même endroit : Tether (USDT), Ethereum, Bitcoin. ' +
     "Application Marchand sur terminal de paiement (POS) : le terminal imprime un reçu de paiement, transaction réussie. Fonctions : paiement par puce NFC, paiement Mobile Money, paiement Carte bancaire, historique des transactions, retrait des fonds. Vitesse d'impression 80 mm/s, rouleau papier 40 mm, découpe papier bidirectionnelle.";
+const LEGENDES_ANIMATION = [
+    legendeAnimation('M-Pesa, Airtel Money, Orange Money, Afrimoney, MTN MoMo'),
+    legendeAnimation('M-Pesa, Airtel Money, Orange Money'),
+];
 
 /**
  * Valeurs de la référence attendues sous une autre forme. Chaque entrée donne
@@ -96,9 +111,9 @@ const LEGENDE_DEUX_SCENES =
  */
 export const REMPLACEMENTS = {
     lignes: {
-        // Écart déjà consigné (scène POS) : la légende décrit les deux scènes ;
-        // en mouvement réduit, elle reste l'ancienne.
-        [LEGENDE_TELEPHONE]: [LEGENDE_DEUX_SCENES, LEGENDE_TELEPHONE],
+        // Animation du téléphone refaite (branche hero-logos) : la légende décrit
+        // l'accroche, les quatre chapitres et la scène POS, en mouvement normal ou réduit.
+        [LEGENDE_TELEPHONE]: LEGENDES_ANIMATION,
         // Coquilles corrigées (accueil, cartes de Nos services).
         'Payez vos factures, sachats et services en toute sécurité': ['Payez vos factures, achats et services en toute sécurité'],
         'Payer en ligne en toute sécurité avec votre carte virtuelle': ['Payez en ligne en toute sécurité avec votre carte virtuelle'],
@@ -228,15 +243,42 @@ const LARGEUR_MOBILE = 768;
  * Valeurs de la référence absentes du relevé. Une valeur présente n fois dans la
  * référence doit l'être au moins n fois aujourd'hui (formes admises comprises).
  */
-export function contenuManquant(attendu, releve, largeur = 1440) {
+/**
+ * Retraits propres au mouvement réduit, chacun autant de fois qu'il est listé
+ * (branche hero-logos) : l'animation du téléphone y est une image fixe, sans tuile
+ * de logo. Les logos de l'ancienne orbite du hero (deux plans, devant et derrière le
+ * téléphone) n'y figurent donc plus. Le second Bitcoin de la référence reste
+ * attendu : c'est celui de « Nos services ». En mouvement normal, rien n'est retiré.
+ */
+export const RETRAITS_MOUVEMENT_REDUIT = {
+    images: [
+        '/images/paiements/m-pesa.png',
+        '/images/paiements/m-pesa.png',
+        '/images/paiements/orange-money.svg',
+        '/images/paiements/orange-money.svg',
+        '/images/paiements/tether-usdt.svg',
+        '/images/paiements/tether-usdt.svg',
+        '/images/paiements/ethereum.svg',
+        '/images/paiements/ethereum.svg',
+        '/images/paiements/bitcoin.svg',
+    ],
+};
+
+export function contenuManquant(attendu, releve, largeur = 1440, { reduit = false } = {}) {
     const manquants = [];
     for (const champ of ['lignes', 'liens', 'images', 'fonds']) {
         const reste = new Map();
         for (const valeur of releve[champ]) reste.set(valeur, (reste.get(valeur) ?? 0) + 1);
         const retiresUneFois = new Set(champ === 'lignes' && largeur < LARGEUR_MOBILE ? RETRAITS_MOBILE : []);
+        const retiresReduit = reduit ? [...(RETRAITS_MOUVEMENT_REDUIT[champ] ?? [])] : [];
         for (const valeur of attendu[champ]) {
             if (valeur in RETRAITS[champ]) continue;
             if (retiresUneFois.delete(nommer(valeur))) continue;
+            const i = retiresReduit.indexOf(valeur);
+            if (i >= 0) {
+                retiresReduit.splice(i, 1);
+                continue;
+            }
             const formes = (REMPLACEMENTS[champ][valeur] ?? [valeur]).map(nommer);
             const trouvee = formes.find((forme) => (reste.get(forme) ?? 0) > 0);
             if (trouvee === undefined) manquants.push(`${champ} : « ${valeur} »`);

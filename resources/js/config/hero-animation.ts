@@ -1,175 +1,304 @@
 /**
  * Animation du hero de l'accueil.
  *
- * Une boucle de 29 secondes, sur une seule horloge :
- *   - scène téléphone (0 à 16 s), en trois temps :
- *     1. flux d'argent : des billets sortent du portefeuille et créditent le solde ;
- *     2. Mobile Money : les logos des opérateurs tournent autour du téléphone,
- *        puis, sur grand écran, descendent s'aligner dans l'espace libre sous le téléphone ;
- *     3. Crypto : les logos crypto font de même et prennent leur place ;
- *   - transition de 1,2 s : le téléphone et le portefeuille sortent, le terminal entre ;
- *   - scène POS (17,2 à 27,8 s) : l'application marchande sur terminal de paiement ;
+ * Une boucle de 33 secondes, sur une seule horloge :
+ *   - scène téléphone (0 à 20 s) :
+ *     1. introduction (0 à 2,4 s) : le téléphone se place, la tuile du logo et
+ *        l'accroche apparaissent au-dessus ;
+ *     2. quatre chapitres de 3,7 s (2,4 à 17,2 s) : un titre en haut à gauche, une
+ *        phrase en bas, et des tuiles de logos qui flottent autour du téléphone ;
+ *     3. finale (17,2 à 20 s) : le téléphone réduit remonte, la tuile du logo et
+ *        l'accroche reviennent, la grille de tous les logos apparaît dessous ;
+ *   - transition de 1,2 s : le téléphone et la grille sortent en fondu, le terminal entre ;
+ *   - scène POS (21,2 à 31,8 s) : l'application marchande sur terminal de paiement ;
  *   - transition de 1,2 s : retour au téléphone, dans l'état du début de la boucle.
  *
- * Les durées sont en millisecondes. Les positions de la scène sont exprimées
- * en pixels de la photo d'origine (public/images/hero/phone-mockup.png,
- * 1254 × 1254), dont sont tirés les calques de public/images/hero/scene/.
+ * Les durées sont en millisecondes. Les positions sont exprimées en unités de la
+ * scène, un carré de 1000 × 1000 mis à l'échelle du cadre de l'animation : x de
+ * gauche à droite, y de haut en bas. Deux dispositions : « large » (cadre de 320 px
+ * et plus) et « compact » (cadre de 240 px des petits écrans, en partie coupé par le
+ * bord droit de l'écran), avec moins de tuiles, plus grandes.
+ *
+ * Les textes (accroche, titres, phrases, légende) viennent de lang/fr/vitrine.php
+ * (clé animation_hero) ; ce fichier ne porte que les noms des logos.
  */
 
-import { adresseLogo } from '@/config/logos';
+import { adresseLogo, LOGOS, type CleLogo } from '@/config/logos';
 
-export type Billet = {
-    /** Sortie du portefeuille (ms depuis le début de la boucle). */
-    depart: number;
-    /** Montant crédité à l'entrée dans l'écran, en CDF. */
-    montant: number;
-    type: 'billet' | 'piece';
-    couleur: 'bleu' | 'marine' | 'or';
-    /** Décalage du trajet (pixels de la photo), pour varier les billets. */
-    decalage: number;
+export type Forme = 'rect' | 'carre' | 'rond';
+
+export type LogoAnimation = {
+    /** Logo préparé en WebP (public/images/logos/web), à plusieurs largeurs. */
+    cle?: CleLogo;
+    /** Ou fichier unique (SVG de public/images/paiements). */
+    image?: string;
+    /** Forme de la tuile : rectangle (logos larges), carré, ou pastille ronde (crypto). */
+    forme: Forme;
+    /**
+     * Logo sur fond noir opaque : la tuile prend ce fond, comme ailleurs sur le site
+     * (Services, Couverture). Dans une tuile blanche, il formerait un cadre noir.
+     */
+    fond?: 'noir';
 };
 
-export type Moyen = {
-    nom: string;
-    /** Fichier du logo (public/images/logos/web pour les opérateurs), ou null si aucun logo n'est disponible. */
-    logo: string | null;
-    /** Marge intérieure du logo dans sa pastille (fraction du diamètre). */
-    marge?: number;
-    /** Découpage du nom sur deux lignes, pour les emplacements sans logo. */
-    lignes?: string[];
+/** Tuile d'un chapitre : centre et largeur, en unités de la scène. Les tuiles entrent dans l'ordre de la liste. */
+export type Tuile = { logo: string; x: number; y: number; l: number };
+
+export type CleChapitre = 'mobile_money' | 'banques' | 'transferts' | 'crypto';
+
+export type Chapitre = {
+    cle: CleChapitre;
+    /** Début du chapitre (ms depuis le début de la boucle). */
+    debut: number;
+    tuiles: { large: Tuile[]; compact: Tuile[] };
 };
 
-export type Operation = {
-    titre: string;
-    detail: string;
-    montant: number;
-    /** Instant d'apparition dans la liste (ms), ou null pour une opération déjà présente. */
-    apparition: number | null;
+export type Posture = { echelle: number; x: number; y: number };
+/**
+ * large : cadre carré de 320 px et plus (ordinateur) ; haut : cadre plus haut que large
+ * (768 à 1279 px), dont le bas gauche est occupé par les avantages du hero ; compact :
+ * cadre de 240 px des petits écrans.
+ */
+export type Disposition = 'large' | 'haut' | 'compact';
+
+/**
+ * Logos de l'animation, tous tirés de fichiers réels du site. Les logos USDC, BNB et
+ * Solana ne sont pas dans public/images : ils ne sont ni dessinés ni remplacés, le
+ * chapitre Crypto s'affiche avec les trois logos disponibles (voir LOGOS_MANQUANTS).
+ */
+export const LOGOS_ANIMATION: Record<string, LogoAnimation> = {
+    'M-Pesa': { cle: 'm-pesa', forme: 'carre' },
+    'Airtel Money': { cle: 'airtel-money', forme: 'carre' },
+    'Orange Money': { cle: 'orange-money', forme: 'rect' },
+    Afrimoney: { cle: 'afrimoney', forme: 'rect' },
+    'MTN MoMo': { cle: 'mtn-momo', forme: 'rect' },
+    'Equity BCDC': { cle: 'equity-bcdc', forme: 'carre', fond: 'noir' },
+    Rawbank: { cle: 'rawbank', forme: 'rect' },
+    PayPal: { cle: 'paypal', forme: 'rect' },
+    Ria: { cle: 'ria', forme: 'carre', fond: 'noir' },
+    'Western Union': { cle: 'western-union-icone', forme: 'carre' },
+    MoneyGram: { cle: 'moneygram', forme: 'carre' },
+    'Tether (USDT)': { image: '/images/paiements/tether-usdt.svg', forme: 'rond' },
+    Ethereum: { image: '/images/paiements/ethereum.svg', forme: 'rond' },
+    Bitcoin: { image: '/images/paiements/bitcoin.svg', forme: 'rond' },
 };
+
+/** Logos prévus par la vidéo de référence, absents des fichiers du site : à fournir. */
+export const LOGOS_MANQUANTS = ['USDC', 'BNB', 'Solana'];
+
+/** Adresses d'un logo : une seule image (SVG), ou toutes les largeurs WebP préparées. */
+export function sourcesLogoAnimation(nom: string): { src: string; srcSet?: string } {
+    const logo = LOGOS_ANIMATION[nom];
+    if (logo.image) return { src: logo.image };
+    const cle = logo.cle as CleLogo;
+    const largeurs: readonly number[] = LOGOS[cle].largeurs;
+    return {
+        src: adresseLogo(cle, 128),
+        srcSet: largeurs.map((l) => `${adresseLogo(cle, l)} ${l}w`).join(', '),
+    };
+}
+
+/** Largeur et hauteur d'une tuile, d'après sa forme (unités de la scène). */
+export function tailleTuile(forme: Forme, l: number): { l: number; h: number } {
+    return forme === 'rect' ? { l, h: Math.round(l * 0.6) } : { l, h: l };
+}
 
 export const HERO_ANIMATION = {
     /** Durée de la scène téléphone ; ses instants ci-dessous vont de 0 à cette durée. */
-    dureeTelephone: 16_000,
+    dureeTelephone: 20_000,
     /** Durée d'une boucle complète : téléphone, transition, POS, transition. */
-    dureeBoucle: 29_000,
+    dureeBoucle: 33_000,
 
+    /** Écran de l'application, fixe : solde, coche de réception et dernières opérations. */
     devise: 'CDF',
     libelleSolde: 'Solde disponible',
     confirmation: 'Reçu',
-    soldeInitial: 1_250_000,
-
-    /** Temps 1 : flux d'argent (0 à 5 s). */
-    billets: [
-        { depart: 300, montant: 50_000, type: 'billet', couleur: 'bleu', decalage: 0 },
-        { depart: 800, montant: 5_000, type: 'piece', couleur: 'or', decalage: 30 },
-        { depart: 1_100, montant: 50_000, type: 'billet', couleur: 'marine', decalage: 40 },
-        { depart: 1_600, montant: 50_000, type: 'billet', couleur: 'bleu', decalage: 75 },
-    ] satisfies Billet[] as Billet[],
-    trajet: {
-        /** Montée hors du portefeuille. */
-        montee: 1_300,
-        /** Trajet jusqu'au bord du téléphone, derrière lequel le billet passe. */
-        traversee: 900,
-        /** Entrée dans l'écran. */
-        entree: 700,
-    },
-    /** Apparition de la coche « Reçu ». */
-    confirmationA: 4_500,
-
-    /** Réception Mobile Money pendant le temps 2. */
-    receptionMobile: { instant: 8_300, montant: 25_000 },
-
-    /** Opérations affichées à l'écran, de la plus récente à la plus ancienne. */
+    solde: 1_430_000,
     operations: [
-        { titre: 'Réception M-Pesa', detail: "À l'instant", montant: 25_000, apparition: 8_400 },
-        { titre: 'Dépôt en espèces', detail: "À l'instant", montant: 155_000, apparition: 4_400 },
-        { titre: 'Réception Airtel Money', detail: 'Hier, 18:42', montant: 40_000, apparition: null },
-        { titre: 'Facture SNEL', detail: 'Hier, 09:15', montant: -32_500, apparition: null },
-        { titre: 'Recharge mobile', detail: 'Lundi, 08:15', montant: -5_000, apparition: null },
-        { titre: 'Transfert envoyé', detail: 'Dimanche, 17:03', montant: -20_000, apparition: null },
-    ] satisfies Operation[] as Operation[],
-
-    /** Remise à l'état initial de l'écran, en fondu, avant la boucle suivante. */
-    retour: { debut: 15_300, bascule: 15_600, fin: 15_950 },
-
-    /** Temps 2 et 3 : orbite des logos autour du téléphone. */
-    orbite: {
-        /** Centre de l'orbite et demi-axes (pixels de la photo), inclinaison en degrés. */
-        centre: { x: 400, y: 640 },
-        rayonX: 560,
-        rayonY: 150,
-        inclinaison: -10,
-        /** Diamètre des pastilles. */
-        diametre: 190,
-        /**
-         * Version compacte (petits écrans) : orbite resserrée, pastilles agrandies. Les logos
-         * restent sur l'orbite, sans descendre sous le téléphone ; les logos Mobile Money
-         * la quittent plus tôt, à l'arrivée des logos crypto.
-         */
-        compact: { rayonX: 520, rayonY: 140, diametre: 230, sortieMobileMoney: { debut: 10_500, fin: 11_300 } },
-        /** Vitesse de croisière, en tours par seconde. */
-        vitesse: 1 / 7,
-        /** Durée des phases d'accélération et de décélération. */
-        rampe: 1_200,
-    },
+        { titre: 'Réception M-Pesa', detail: "À l'instant", montant: 25_000 },
+        { titre: 'Dépôt en espèces', detail: "À l'instant", montant: 155_000 },
+        { titre: 'Réception Airtel Money', detail: 'Hier, 18:42', montant: 40_000 },
+        { titre: 'Facture SNEL', detail: 'Hier, 09:15', montant: -32_500 },
+        { titre: 'Recharge mobile', detail: 'Lundi, 08:15', montant: -5_000 },
+        { titre: 'Transfert envoyé', detail: 'Dimanche, 17:03', montant: -20_000 },
+    ],
 
     /**
-     * Espace libre sous le téléphone : les logos y descendent depuis l'orbite
-     * et s'y alignent en arc léger, sous le libellé du groupe.
+     * Place du téléphone (avec le portefeuille et l'ombre) : échelle et décalage, autour
+     * du centre du téléphone. Au repos à l'instant 0 et en mouvement réduit ; un peu plus
+     * petit et plus bas pendant les chapitres, pour laisser la place au titre et à la
+     * phrase ; réduit et remonté pendant la finale, au-dessus de la grille.
      */
-    zone: {
-        /** Diamètre des pastilles alignées (px) : 46 au moins (44 exigés, avec une marge), 56 au plus. */
-        pastille: { min: 46, max: 56, part: 0.125 },
-        /** Bas du téléphone (pixels de la photo) et marge au-dessus des pastilles (px). */
-        basTelephone: 1_225,
-        marge: 6,
-        /** Écart entre les pastilles, en fraction du diamètre. */
-        ecart: 0.22,
-        /** Hauteur réservée au libellé (px), petit écran et grand écran. */
-        libelle: { compact: 26, large: 30 },
-        /** Courbure de la rangée quand elle tient en largeur (fraction du diamètre). */
-        arc: 0.08,
-        /** Flottement individuel (fraction du diamètre) et sa période. */
-        flottement: 0.05,
-        periode: 1_900,
-        /** Décalage entre deux logos qui descendent. */
-        cascade: 90,
-        /** Reflet qui traverse les pastilles alignées. */
-        reflet: { duree: 750, cascade: 120 },
+    posture: {
+        /** Centre du téléphone, en unités de la scène. */
+        centre: { x: 418, y: 421 },
+        repos: { echelle: 1, x: 0, y: 0 },
+        chapitres: { large: { echelle: 0.85, x: 0, y: 70 }, compact: { echelle: 0.85, x: 0, y: 216 } },
+        finale: {
+            large: { echelle: 0.5, x: 15, y: -61 },
+            haut: { echelle: 0.36, x: 33, y: -108 },
+            compact: { echelle: 0.39, x: -38, y: 48 },
+        },
+        /**
+         * Passage du repos à la place des chapitres : il part après un court
+         * temps immobile, pour que la reprise de la boucle se fasse sans saut.
+         */
+        depart: 450,
+        entree: 1_000,
     },
 
-    mobileMoney: {
-        libelle: 'Mobile Money',
-        debut: 5_000,
-        entree: 900,
-        /** Descente de l'orbite vers l'espace sous le téléphone. */
-        descente: { debut: 8_700, fin: 9_700 },
-        reflet: 10_100,
-        /** Départ de l'espace, remplacés par les logos crypto. */
-        sortie: { debut: 12_300, fin: 12_800 },
-        moyens: [
-            { nom: 'M-Pesa', logo: adresseLogo('m-pesa', 128), marge: 0.2 },
-            { nom: 'Airtel Money', logo: adresseLogo('airtel-money', 128), marge: 0.16 },
-            { nom: 'Orange Money', logo: adresseLogo('orange-money', 128), marge: 0.12 },
-            { nom: 'Afrimoney', logo: adresseLogo('afrimoney', 128), marge: 0.1 },
-        ] satisfies Moyen[] as Moyen[],
+    /** Introduction : tuile du logo et accroche, puis départ avant le premier chapitre. */
+    intro: { entree: { debut: 450, duree: 600 }, sortie: { debut: 2_000, duree: 400 } },
+
+    /** Durée d'un chapitre ; le suivant commence à la fin du précédent. */
+    dureeChapitre: 3_700,
+    /** Titre et phrase : entrée en fondu (léger glissement), sortie en fondu avant le chapitre suivant. */
+    textes: { entree: 450, decalagePhrase: 150, sortie: { avance: 350, duree: 400 } },
+    /** Tuiles : entrée en fondu avec un léger zoom, en cascade ; dérive lente ; sortie en fondu. */
+    tuiles: {
+        decalage: 150,
+        cascade: 200,
+        entree: 550,
+        echelleEntree: 0.86,
+        sortie: { debut: 3_050, cascade: 60, duree: 450 },
+        derive: { amplitude: 8, periode: 5_200 },
     },
 
-    crypto: {
-        libelle: 'Crypto',
-        mention: 'Bientôt',
-        debut: 10_600,
-        entree: 900,
-        descente: { debut: 12_450, fin: 13_450 },
-        reflet: 13_900,
-        /** Dissolution avant la boucle suivante. */
-        sortie: { debut: 15_000, fin: 15_800 },
-        moyens: [
-            { nom: 'Bitcoin', logo: '/images/paiements/bitcoin.svg', marge: 0.16 },
-            { nom: 'USDT', logo: '/images/paiements/tether-usdt.svg', marge: 0.16 },
-            { nom: 'Ethereum', logo: '/images/paiements/ethereum.svg', marge: 0.18 },
-            { nom: 'USDC', logo: null },
-        ] satisfies Moyen[] as Moyen[],
+    chapitres: [
+        {
+            cle: 'mobile_money',
+            debut: 2_400,
+            tuiles: {
+                large: [
+                    { logo: 'M-Pesa', x: 640, y: 760, l: 175 },
+                    { logo: 'Airtel Money', x: 195, y: 640, l: 140 },
+                    { logo: 'Orange Money', x: 225, y: 330, l: 190 },
+                    { logo: 'Afrimoney', x: 850, y: 560, l: 175 },
+                    { logo: 'MTN MoMo', x: 835, y: 300, l: 185 },
+                ],
+                compact: [
+                    { logo: 'M-Pesa', x: 330, y: 830, l: 240 },
+                    { logo: 'Airtel Money', x: 600, y: 590, l: 210 },
+                    { logo: 'Orange Money', x: 190, y: 450, l: 290 },
+                ],
+            },
+        },
+        {
+            cle: 'banques',
+            debut: 6_100,
+            tuiles: {
+                large: [
+                    { logo: 'Equity BCDC', x: 205, y: 390, l: 150 },
+                    { logo: 'Rawbank', x: 820, y: 330, l: 220 },
+                    { logo: 'PayPal', x: 650, y: 730, l: 235 },
+                ],
+                compact: [
+                    { logo: 'Equity BCDC', x: 190, y: 470, l: 210 },
+                    { logo: 'Rawbank', x: 580, y: 570, l: 290 },
+                    { logo: 'PayPal', x: 340, y: 840, l: 320 },
+                ],
+            },
+        },
+        {
+            cle: 'transferts',
+            debut: 9_800,
+            tuiles: {
+                large: [
+                    { logo: 'Ria', x: 200, y: 560, l: 140 },
+                    { logo: 'Western Union', x: 820, y: 380, l: 155 },
+                    { logo: 'MoneyGram', x: 650, y: 740, l: 190 },
+                ],
+                compact: [
+                    { logo: 'Ria', x: 190, y: 470, l: 200 },
+                    { logo: 'Western Union', x: 600, y: 600, l: 210 },
+                    { logo: 'MoneyGram', x: 330, y: 830, l: 240 },
+                ],
+            },
+        },
+        {
+            cle: 'crypto',
+            debut: 13_500,
+            tuiles: {
+                large: [
+                    { logo: 'Tether (USDT)', x: 200, y: 380, l: 135 },
+                    { logo: 'Ethereum', x: 830, y: 330, l: 120 },
+                    { logo: 'Bitcoin', x: 660, y: 730, l: 165 },
+                ],
+                compact: [
+                    { logo: 'Tether (USDT)', x: 190, y: 470, l: 200 },
+                    { logo: 'Ethereum', x: 600, y: 590, l: 190 },
+                    { logo: 'Bitcoin', x: 340, y: 830, l: 230 },
+                ],
+            },
+        },
+    ] satisfies Chapitre[] as Chapitre[],
+
+    /**
+     * Finale : le téléphone réduit remonte, la tuile du logo et l'accroche reviennent,
+     * puis la grille des logos apparaît rangée par rangée, et la légende dessous.
+     * Rangée 1 : Mobile Money ; rangée 2 : banques et transferts ; rangée 3 : crypto.
+     * En disposition compacte, la grille ne montre que les logos principaux, sans légende.
+     */
+    finale: {
+        debut: 17_200,
+        posture: 900,
+        entete: { debut: 400, duree: 550 },
+        grille: {
+            debut: 700,
+            rangee: 220,
+            cascade: 45,
+            entree: 450,
+            large: {
+                /** Haut de la grille, taille des tuiles et écart (unités de la scène). */
+                y: 600,
+                tuile: { rect: 120, carre: 74 },
+                ecart: 20,
+                rangees: [
+                    ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'],
+                    ['Equity BCDC', 'Rawbank', 'PayPal', 'Ria', 'Western Union', 'MoneyGram'],
+                    ['Bitcoin', 'Ethereum', 'Tether (USDT)'],
+                ],
+            },
+            haut: {
+                /** Grille au-dessus des avantages du hero, qui occupent le bas gauche du cadre. */
+                y: 480,
+                tuile: { rect: 110, carre: 68 },
+                ecart: 16,
+                rangees: [
+                    ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'],
+                    ['Equity BCDC', 'Rawbank', 'PayPal', 'Ria', 'Western Union', 'MoneyGram'],
+                    ['Bitcoin', 'Ethereum', 'Tether (USDT)'],
+                ],
+            },
+            compact: {
+                y: 625,
+                tuile: { rect: 165, carre: 104 },
+                ecart: 18,
+                /** Bord gauche de la grille (px du cadre) : sous 768 px, la ligne de téléchargement est à côté. */
+                gauche: 40,
+                rangees: [
+                    ['M-Pesa', 'Airtel Money', 'Orange Money'],
+                    ['Rawbank', 'PayPal', 'Western Union'],
+                    ['Bitcoin', 'Ethereum', 'Tether (USDT)'],
+                ],
+            },
+        },
+        legende: { debut: 1_500, duree: 500 },
+    },
+
+    /** Marges des textes et taille des caractères (px) : compact, moyen (cadre de moins de 400 px), grand. */
+    mise: {
+        marge: { compact: 6, moyen: 9, grand: 10 },
+        titre: { compact: 13, moyen: 15, grand: 18 },
+        phrase: { compact: 13, moyen: 13, grand: 14 },
+        /** Hauteur de la tuile du logo (unités de la scène). */
+        tuileLogo: { compact: 130, large: 90 },
+        /** Marge entre les tuiles et le bord visible du cadre (px). */
+        bord: 4,
+        /** Écart minimal entre les tuiles ou les textes et les éléments du hero voisins (px). */
+        ecartVoisins: 8,
+        /** Bord gauche minimal des textes en disposition compacte (px). */
+        gaucheCompact: 12,
     },
 
     /** Mouvements permanents du téléphone et du portefeuille (pixels de la photo, degrés). */
@@ -179,14 +308,14 @@ export const HERO_ANIMATION = {
         rotationY: 4,
         portefeuille: { flottement: 7, glissement: 5, balancement: 1.1 },
         /** Balayage de lumière sur la vitre (instants de départ, durée). */
-        reflet: { departs: [900, 8_900], duree: 1_800 },
+        reflet: { departs: [900, 10_200], duree: 1_800 },
         /** Amplitude de la parallaxe au survol (pixels de la photo). */
         parallaxe: 14,
     },
 };
 
 /**
- * Scène POS. Les instants sont comptés depuis la fin de la scène téléphone (16 s) :
+ * Scène POS. Les instants sont comptés depuis la fin de la scène téléphone (20 s) :
  * la transition d'entrée occupe 0 à 1,2 s, la transition de retour 11,8 à 13 s.
  */
 export const SCENE_POS = {
@@ -215,17 +344,9 @@ export const SCENE_POS = {
     sortie: { debut: 11_800, duree: 1_200, fonduPos: 600, fonduTelephone: 800 },
 };
 
-export function soldeFinal(): number {
-    return (
-        HERO_ANIMATION.soldeInitial +
-        HERO_ANIMATION.billets.reduce((total, b) => total + b.montant, 0) +
-        HERO_ANIMATION.receptionMobile.montant
-    );
-}
-
 /** Format français : espace fine insécable entre les milliers, espace insécable avant la devise. */
 export function formaterMontant(montant: number, signe = false): string {
     const texte = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.abs(montant));
-    const prefixe = signe ? (montant < 0 ? '− ' : '+ ') : montant < 0 ? '−' : '';
-    return `${prefixe}${texte} ${HERO_ANIMATION.devise}`;
+    const prefixe = signe ? (montant < 0 ? '− ' : '+ ') : montant < 0 ? '−' : '';
+    return `${prefixe}${texte} ${HERO_ANIMATION.devise}`;
 }

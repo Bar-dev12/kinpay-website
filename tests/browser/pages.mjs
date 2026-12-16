@@ -23,7 +23,8 @@
  *     suivent l'ordre de l'accueil ; chaque ancre amène son bloc à l'écran ;
  *   - aucune mention « Bientôt », « Prochainement » ou « coming soon » dans le
  *     rendu (texte, alt, libellés, texte pour lecteurs d'écran) de l'Accueil, de
- *     Services, de Transactions, de l'Aide et d'À propos, hors EXCEPTIONS_BIENTOT ;
+ *     Services, de Transactions, de l'Aide et d'À propos, sans exception : l'animation
+ *     du hero n'en porte plus depuis la branche hero-logos ;
  *   - textes des quatre services ajoutés sans chiffre ni mot interdit ;
  *   - aucune image cassée sur Accueil, Services et Transactions aux six largeurs.
  *
@@ -72,13 +73,6 @@ const SERVICES = [
     ['PayPal', 'paiement', 'PayPal', 'paypal', 'PayPal'],
 ];
 const AJOUTES = ['Virement bancaire', 'Puce NFC', 'Crypto', 'PayPal'];
-/**
- * Mentions « Bientôt » admises, et elles seules : l'animation du hero de l'accueil
- * (libellé « Crypto · Bientôt » et sa légende pour lecteurs d'écran « Crypto
- * (bientôt) »), laissée telle quelle parce que le hero est intouchable. Voir
- * docs/services-ajouts/RAPPORT.md, « À CONFIRMER PAR PATRICK ».
- */
-const EXCEPTIONS_BIENTOT = 'figure:has([data-hero-animation])';
 const BIENTOT = /bient[oô]t|prochainement|coming soon/i;
 /** Mots interdits dans les textes des services ajoutés. */
 const INTERDITS = /\d|instantan|FCFA|frais|délai|limite|100 ?%|sécuris|partenaire|pays|plus (rapide|simple|sûr)|meilleur/i;
@@ -386,29 +380,26 @@ for (const largeur of [390, 1440]) {
         await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
         await parcourir(page);
         const r = await page.evaluate(
-            ([exception, motif]) => {
+            (motif) => {
                 const re = new RegExp(motif, 'i');
                 const trouves = [];
-                let admis = 0;
                 const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
                 for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
                     if (!re.test(n.textContent)) continue;
-                    if (n.parentElement.closest(exception)) admis++;
-                    else trouves.push(n.textContent.trim().slice(0, 60));
+                    trouves.push(n.textContent.trim().slice(0, 60));
                 }
                 for (const el of document.querySelectorAll('[alt], [aria-label], [title], [placeholder]')) {
                     for (const a of ['alt', 'aria-label', 'title', 'placeholder']) {
                         if (!re.test(el.getAttribute(a) ?? '')) continue;
-                        if (el.closest(exception)) admis++;
-                        else trouves.push(`${a} « ${el.getAttribute(a)} »`);
+                        trouves.push(`${a} « ${el.getAttribute(a)} »`);
                     }
                 }
                 if (re.test(document.title)) trouves.push(`titre « ${document.title} »`);
-                return { trouves, admis };
+                return { trouves };
             },
-            [EXCEPTIONS_BIENTOT, BIENTOT.source],
+            BIENTOT.source,
         );
-        verifier(r.trouves.length === 0, `${chemin} @ ${largeur} : aucune mention « Bientôt » ni « Prochainement »${r.admis ? ` (${r.admis} dans l'animation du hero, exception listée)` : ''}`, r.trouves.join(' | '));
+        verifier(r.trouves.length === 0, `${chemin} @ ${largeur} : aucune mention « Bientôt » ni « Prochainement »`, r.trouves.join(' | '));
     }
     await contexte.close();
 }

@@ -145,7 +145,8 @@ class FinitionContenuTest extends TestCase
      * Services ajoutés (branche services-ajouts) : Virement bancaire, Puce NFC, Crypto et
      * PayPal ont leur fiche sur la page Services, avec un texte sans chiffre ni promesse ;
      * aucune mention « Bientôt » ou « Prochainement » dans les données des pages, les
-     * textes ni les composants, hors l'animation du hero, laissée intouchée.
+     * textes ni les composants, sans exception : depuis la branche hero-logos,
+     * l'animation du hero n'en porte plus.
      */
     public function test_les_services_ajoutes_ont_leur_fiche_sans_mention_bientot(): void
     {
@@ -164,15 +165,51 @@ class FinitionContenuTest extends TestCase
         }
 
         $dossiers = [resource_path('js'), lang_path('fr'), app_path(), config_path(), base_path('routes')];
-        $exceptions = [resource_path('js/config/hero-animation.ts')];
         foreach ($dossiers as $dossier) {
             $fichiers = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dossier, \FilesystemIterator::SKIP_DOTS));
             foreach ($fichiers as $fichier) {
-                if (in_array($fichier->getPathname(), $exceptions, true)) {
-                    continue;
-                }
                 $this->assertDoesNotMatchRegularExpression('/bient[oô]t|prochainement|coming soon/iu', file_get_contents($fichier->getPathname()), "mention « Bientôt » : {$fichier->getPathname()}");
             }
+        }
+    }
+
+    /**
+     * Animation du téléphone du hero (branche hero-logos) : l'accroche, les quatre
+     * chapitres (titre et phrase) et la légende finale viennent des textes du site ;
+     * chaque logo de l'animation existe, aux largeurs prévues ; les logos à fournir
+     * (USDC, BNB, Solana) ne sont ni dessinés ni remplacés.
+     */
+    public function test_l_animation_du_hero_a_ses_textes_et_ses_logos(): void
+    {
+        $textes = trans('vitrine.animation_hero', [], 'fr');
+        $this->assertSame('Votre argent vous accompagne partout.', $textes['accroche']);
+        $this->assertSame('Mobile Money · Banques · Transferts · Crypto', $textes['legende']);
+        $attendus = [
+            'mobile_money' => ['Mobile Money', 'Vos portefeuilles mobiles réunis'],
+            'banques' => ['Banques et paiements en ligne', 'Reliez votre banque à votre application'],
+            'transferts' => ['Transferts internationaux', 'Envoyez et recevez au-delà des frontières'],
+            'crypto' => ['Crypto-monnaies', 'Monnaie classique et crypto au même endroit'],
+        ];
+        foreach ($attendus as $cle => [$titre, $phrase]) {
+            $this->assertSame($titre, $textes['chapitres'][$cle]['titre'], "titre $cle");
+            $this->assertSame($phrase, $textes['chapitres'][$cle]['phrase'], "phrase $cle");
+        }
+
+        $this->get('/')->assertOk()->assertInertia(fn ($page) => $page->where('animationHero.accroche', $textes['accroche']));
+
+        foreach (['m-pesa', 'airtel-money', 'orange-money', 'afrimoney', 'mtn-momo', 'equity-bcdc', 'rawbank', 'paypal', 'ria', 'western-union-icone', 'moneygram'] as $cle) {
+            foreach ([64, 96, 128, 192, 320] as $largeur) {
+                $this->assertFileExists(public_path("images/logos/web/$cle-$largeur.webp"));
+            }
+        }
+        foreach (['tether-usdt', 'ethereum', 'bitcoin'] as $nom) {
+            $this->assertFileExists(public_path("images/paiements/$nom.svg"));
+        }
+        $config = file_get_contents(resource_path('js/config/hero-animation.ts'));
+        $this->assertStringContainsString("LOGOS_MANQUANTS = ['USDC', 'BNB', 'Solana']", $config);
+        foreach (['usdc', 'bnb', 'solana'] as $nom) {
+            $this->assertEmpty(glob(public_path("images/*$nom*")), "aucun fichier pour $nom");
+            $this->assertEmpty(glob(public_path("images/*/*$nom*")), "aucun fichier pour $nom");
         }
     }
 }

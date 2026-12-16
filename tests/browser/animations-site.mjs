@@ -8,10 +8,10 @@
  *   5. sans JavaScript, et si l'animation échoue : tout le contenu est visible ;
  *   6. barre de navigation et transitions entre pages ;
  *   7. fluidité (requestAnimationFrame) à 1440 px, et à 360 px processeur ralenti ;
- *   8. hero de l'accueil : à partir de 768 px, les logos occupent l'espace sous le
- *      téléphone aux bons instants, sans toucher le texte ni sortir du cadre, et y
- *      restent alignés en mouvement réduit ; sous 768 px (mobile-retour), ils restent
- *      sur l'orbite comme en v0.7, en rangée au pied du téléphone en mouvement réduit ;
+ *   8. hero de l'accueil (animation refaite, branche hero-logos) : à chaque chapitre,
+ *      seules ses tuiles et son titre sont affichés, dans le cadre et l'écran, sans
+ *      toucher le texte du hero ; grille finale ; plus rien avant la reprise ; aucune
+ *      tuile en mouvement réduit (le détail est contrôlé par hero-animation.mjs) ;
  *   9. effets sobres : aucun arc, jauge, trait ni particule ; cartes de Nos services
  *      en cascade, projecteur et pictogrammes au survol ; éclat des chiffres clés,
  *      une fois ; numéros d'étapes illuminés ; lumière des fonds bleus par transform ;
@@ -149,7 +149,7 @@ for (const chemin of PAGES) {
     await parcourir(page);
     // Contenu de référence conservé (écarts admis listés dans contenu-conserve.mjs).
     if (PAGES_REFERENCE.includes(chemin)) {
-        const manquants = contenuManquant(reference[`${chemin} @ 1440`], await releverContenu(page));
+        const manquants = contenuManquant(reference[`${chemin} @ 1440`], await releverContenu(page), 1440, { reduit: true });
         verifier(manquants.length === 0, `${chemin} : contenu conservé en mouvement réduit${manquants.length ? ` (${manquants[0]})` : ''}`);
     }
     verifier(erreursNouvelles(erreurs, chemin).length === 0, `${chemin} : aucune erreur de console`);
@@ -359,58 +359,51 @@ for (const [largeur, ralenti] of [
     }
 }
 
-// 8. Hero de l'accueil : espace sous le téléphone.
-console.log("\n8. Hero : logos dans l'espace sous le téléphone");
-// Boucle du hero : 29 s depuis la branche scene-pos (téléphone de 0 à 16 s, instants inchangés).
-const DUREE_HERO = 29000;
+// 8. Hero de l'accueil : animation du téléphone en quatre chapitres (branche hero-logos).
+console.log("\n8. Hero : chapitres de l'animation du téléphone");
+// Boucle du hero : 33 s depuis la branche hero-logos (téléphone de 0 à 20 s, puis scène POS).
+const DUREE_HERO = 33000;
+/** Chapitres : clé et instant de début (ms), comme dans resources/js/config/hero-animation.ts. */
+const CHAPITRES_HERO = [['mobile_money', 2400], ['banques', 6100], ['transferts', 9800], ['crypto', 13500]];
+const FINALE_HERO = 17200;
 async function allerA(page, t) {
     const courant = Number(await page.locator('[data-hero-animation]').getAttribute('data-temps'));
     await page.clock.runFor((t - courant + DUREE_HERO) % DUREE_HERO || DUREE_HERO);
     await attendre(page, 60);
 }
-/** Position des logos d'un groupe (0 : Mobile Money, 1 : crypto) par rapport au téléphone, au cadre et au texte. */
-const releverZone = (page, groupe) =>
-    page.evaluate((groupe) => {
+/** Tuiles visibles (opacité > 0,9) et titre affiché, par rapport au cadre et au texte du hero. */
+const releverChapitre = (page) =>
+    page.evaluate(() => {
         const scene = document.querySelector('[data-hero-animation]');
         const cadre = scene.getBoundingClientRect();
-        const ecran = scene.querySelector('[data-ecran]').getBoundingClientRect();
         const largeurVue = document.documentElement.clientWidth;
-        const logos = [...scene.querySelectorAll('[data-plan="avant"]')].slice(groupe * 4, groupe * 4 + 4).map((el) => ({
-            nom: el.dataset.logo,
-            r: el.getBoundingClientRect(),
-            opacite: Number(getComputedStyle(el).opacity),
-        }));
         const section = scene.closest('section');
         const textes = [...section.querySelectorAll('h1, p, a, button, img')]
             .filter((el) => !el.closest('figure') && !el.closest('[aria-hidden="true"]'))
             .map((el) => ({ nom: el.tagName + ' ' + (el.textContent || el.getAttribute('alt') || '').trim().slice(0, 20), r: el.getBoundingClientRect() }));
         const recouvre = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-        return logos.map(({ nom, r, opacite }) => ({
-            nom,
-            opacite,
-            dessous: r.top >= ecran.bottom - 2,
-            dansCadre: r.left >= cadre.left - 1 && r.right <= cadre.right + 1 && r.top >= cadre.top - 1 && r.bottom <= cadre.bottom + 1,
-            dansVue: r.left >= 0 && r.right <= largeurVue,
-            surTexte: textes.filter((t) => recouvre(r, t.r) > 4).map((t) => t.nom),
-            diametre: Math.round(r.width),
-        }));
-    }, groupe);
-const libelleVisible = (page, nom) =>
-    page.evaluate((nom) => {
-        const el = document.querySelector(`[data-libelle="${nom}"]`);
-        const r = el.getBoundingClientRect();
-        const cadre = document.querySelector('[data-hero-animation]').getBoundingClientRect();
-        return Number(getComputedStyle(el).opacity) > 0.95 && r.bottom <= cadre.bottom + 1 && r.left >= 0;
-    }, nom);
-function verifierAlignes(releve, quoi, largeur) {
-    const visibles = releve.filter((l) => l.opacite > 0.9);
-    verifier(visibles.length === 4, `${largeur} px : les 4 logos ${quoi} sont visibles (${visibles.length})`);
-    verifier(releve.every((l) => l.dessous), `${largeur} px : logos ${quoi} sous l'écran du téléphone`);
-    verifier(releve.every((l) => l.dansCadre && l.dansVue), `${largeur} px : logos ${quoi} dans le cadre et dans l'écran`);
-    const touches = releve.flatMap((l) => l.surTexte.map((t) => `${l.nom} / ${t}`));
-    verifier(touches.length === 0, `${largeur} px : aucun logo ${quoi} sur le texte${touches.length ? ` (${touches.join(', ')})` : ''}`);
-    if (largeur < 768) verifier(releve.every((l) => l.diametre >= 44), `${largeur} px : pastilles d'au moins 44 px (${releve.map((l) => l.diametre).join(', ')})`);
-}
+        // Opacité effective : produit des opacités des ancêtres jusqu'à la scène.
+        const opacite = (el) => {
+            let o = 1;
+            for (let e = el; e && e !== scene.parentElement; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+            return o;
+        };
+        const tuiles = [...scene.parentElement.querySelectorAll('[data-tuile], [data-grille]')]
+            .map((el) => ({ el, o: opacite(el) }))
+            .filter((t) => t.o > 0.9)
+            .map(({ el }) => {
+                const r = el.getBoundingClientRect();
+                return {
+                    nom: el.dataset.tuile ?? el.dataset.grille,
+                    chapitre: el.dataset.chapitre ?? 'grille',
+                    dansCadre: r.left >= cadre.left - 1 && r.right <= cadre.right + 1 && r.top >= cadre.top - 1 && r.bottom <= cadre.bottom + 1,
+                    dansVue: r.left >= 0 && r.right <= largeurVue,
+                    surTexte: textes.filter((t) => recouvre(r, t.r) > 4).map((t) => t.nom),
+                };
+            });
+        const titres = [...scene.parentElement.querySelectorAll('[data-titre]')].filter((el) => opacite(el) > 0.95).map((el) => el.dataset.titre);
+        return { tuiles, titres };
+    });
 for (const largeur of LARGEURS) {
     const { contexte, page, erreurs } = await ouvrir(largeur);
     await page.clock.install();
@@ -428,47 +421,29 @@ for (const largeur of LARGEURS) {
         }),
     );
 
-    await allerA(page, 7000);
-    const orbite = await releverZone(page, 0);
-    verifier(orbite.some((l) => !l.dessous), `${largeur} px : pendant l'orbite (7 s), les logos tournent autour du téléphone`);
-    if (largeur < 768) {
-        // Sous 768 px (branche mobile-retour), comportement de v0.7 : les logos restent
-        // sur l'orbite, en petit, sans descendre s'aligner sous le téléphone ; les logos
-        // Mobile Money quittent l'orbite à l'arrivée des logos crypto (10,5 à 11,3 s).
-        await allerA(page, 9000);
-        const mm = await releverZone(page, 0);
-        verifier(mm.some((l) => l.opacite > 0.9) && !mm.every((l) => l.dessous), `${largeur} px : logos Mobile Money sur l'orbite (9 s), pas alignés sous le téléphone`);
-        verifier(await libelleVisible(page, 'mobile-money'), `${largeur} px : libellé « Mobile Money » visible dans le cadre`);
-        await allerA(page, 11500);
-        verifier((await releverZone(page, 0)).every((l) => l.opacite < 0.05), `${largeur} px : logos Mobile Money partis à l'arrivée des logos crypto (11,5 s)`);
-        await allerA(page, 14200);
-        const crypto = await releverZone(page, 1);
-        verifier(crypto.some((l) => l.opacite > 0.9) && !crypto.every((l) => l.dessous), `${largeur} px : logos crypto sur l'orbite (14,2 s)`);
-        verifier(await libelleVisible(page, 'crypto'), `${largeur} px : libellé « Crypto · Bientôt » visible dans le cadre`);
-    } else {
-        await allerA(page, 10600);
-        verifierAlignes(await releverZone(page, 0), 'Mobile Money (10,6 s)', largeur);
-        verifier(await libelleVisible(page, 'mobile-money'), `${largeur} px : libellé « Mobile Money » visible dans le cadre`);
-        await allerA(page, 14200);
-        verifierAlignes(await releverZone(page, 1), 'crypto (14,2 s)', largeur);
-        verifier(await libelleVisible(page, 'crypto'), `${largeur} px : libellé « Crypto · Bientôt » visible dans le cadre`);
+    for (const [cle, debut] of CHAPITRES_HERO) {
+        await allerA(page, debut + 1800);
+        const { tuiles, titres } = await releverChapitre(page);
+        verifier(tuiles.length >= 3 && tuiles.every((t) => t.chapitre === cle), `${largeur} px : chapitre ${cle} (${(debut + 1800) / 1000} s), ${tuiles.length} tuile(s), toutes du chapitre`);
+        verifier(JSON.stringify(titres) === JSON.stringify([cle]), `${largeur} px : titre du chapitre ${cle} seul affiché`);
+        verifier(tuiles.every((t) => t.dansCadre && t.dansVue), `${largeur} px : tuiles du chapitre ${cle} dans le cadre et dans l'écran`);
+        const touches = tuiles.flatMap((t) => t.surTexte.map((x) => `${t.nom} / ${x}`));
+        verifier(touches.length === 0, `${largeur} px : aucune tuile du chapitre ${cle} sur le texte du hero${touches.length ? ` (${touches.join(', ')})` : ''}`);
     }
-    await allerA(page, 15900);
-    const fin = [...(await releverZone(page, 0)), ...(await releverZone(page, 1))];
-    verifier(fin.every((l) => l.opacite < 0.05), `${largeur} px : tout s'est dissous avant la reprise de la boucle`);
+    await allerA(page, FINALE_HERO + 2400);
+    const finale = await releverChapitre(page);
+    verifier(finale.tuiles.length >= 9 && finale.tuiles.every((t) => t.chapitre === 'grille' && t.dansCadre && t.dansVue && t.surTexte.length === 0), `${largeur} px : grille finale (${finale.tuiles.length} logos), dans le cadre, hors du texte`);
+    await allerA(page, DUREE_HERO - 200);
+    verifier((await releverChapitre(page)).tuiles.length === 0, `${largeur} px : plus aucune tuile avant la reprise de la boucle`);
     verifier(erreursNouvelles(erreurs, '/').length === 0, `${largeur} px : aucune erreur de console pendant la boucle`);
     await contexte.close();
 
+    // Mouvement réduit : image fixe du téléphone, sans tuile ni grille.
     const reduit = await ouvrir(largeur, { reducedMotion: 'reduce' });
     await reduit.page.goto(BASE + '/', { waitUntil: 'networkidle' });
     await attendre(reduit.page, 600);
-    if (largeur < 768) {
-        // Image fixe de v0.7 : les quatre logos en rangée au pied du téléphone, en petit (34 px) ;
-        // le dernier peut être coupé par le bord droit de l'écran, comme la scène elle-même.
-        const rangee = await releverZone(reduit.page, 0);
-        verifier(rangee.every((l) => l.opacite > 0.9), `${largeur} px : mouvement réduit, les 4 logos Mobile Money visibles`);
-        verifier(rangee.slice(0, 3).every((l) => l.dansVue) && rangee.every((l) => l.surTexte.length === 0), `${largeur} px : mouvement réduit, rangée au pied du téléphone, hors du texte`);
-    } else verifierAlignes(await releverZone(reduit.page, 0), 'Mobile Money (mouvement réduit)', largeur);
+    const tuilesReduit = await reduit.page.locator('[data-tuile], [data-grille]').count();
+    verifier(tuilesReduit === 0, `${largeur} px : mouvement réduit, aucune tuile ni grille de logos`);
     await reduit.contexte.close();
 }
 
