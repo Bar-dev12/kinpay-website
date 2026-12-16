@@ -8,8 +8,9 @@
  *   5. sans JavaScript, et si l'animation échoue : tout le contenu est visible ;
  *   6. barre de navigation et transitions entre pages ;
  *   7. fluidité (requestAnimationFrame) à 1440 px, et à 360 px processeur ralenti ;
- *   8. hero de l'accueil (animation refaite, branche hero-logos) : à chaque chapitre,
- *      seules ses tuiles et son titre sont affichés, dans le cadre et l'écran, sans
+ *   8. hero de l'accueil (animation refaite, branche hero-logos ; logos en orbite,
+ *      branche hero-orbite) : à chaque chapitre, seuls ses logos et son titre sont
+ *      affichés, dans le cadre et l'écran, sans
  *      toucher le texte du hero ; grille finale ; plus rien avant la reprise ; aucune
  *      tuile en mouvement réduit (le détail est contrôlé par hero-animation.mjs) ;
  *   9. effets sobres : aucun arc, jauge, trait ni particule ; cartes de Nos services
@@ -371,7 +372,7 @@ async function allerA(page, t) {
     await page.clock.runFor((t - courant + DUREE_HERO) % DUREE_HERO || DUREE_HERO);
     await attendre(page, 60);
 }
-/** Tuiles visibles (opacité > 0,9) et titre affiché, par rapport au cadre et au texte du hero. */
+/** Logos présents (orbite : somme des deux plans > 0,4 ; grille) et titre affiché, par rapport au cadre et au texte du hero. */
 const releverChapitre = (page) =>
     page.evaluate(() => {
         const scene = document.querySelector('[data-hero-animation]');
@@ -388,9 +389,17 @@ const releverChapitre = (page) =>
             for (let e = el; e && e !== scene.parentElement; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
             return o;
         };
-        const tuiles = [...scene.parentElement.querySelectorAll('[data-tuile], [data-grille]')]
-            .map((el) => ({ el, o: opacite(el) }))
-            .filter((t) => t.o > 0.9)
+        // Logos de l'orbite : chacun existe dans deux plans (devant et derrière le téléphone),
+        // à la même place ; sa présence est la somme des deux opacités. Grille : une tuile par logo.
+        const presence = new Map();
+        for (const el of scene.parentElement.querySelectorAll('[data-tuile], [data-grille]')) {
+            const cle = el.dataset.tuile ? `tuile:${el.dataset.tuile}` : `grille:${el.dataset.grille}`;
+            const p = presence.get(cle) ?? { el, o: 0 };
+            p.o += opacite(el);
+            presence.set(cle, p);
+        }
+        const tuiles = [...presence.values()]
+            .filter((t) => t.o > 0.4)
             .map(({ el }) => {
                 const r = el.getBoundingClientRect();
                 return {

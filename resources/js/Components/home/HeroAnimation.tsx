@@ -27,9 +27,11 @@ import { ScenePos, creerRefsPos, miseEnPage, rendrePos, useTextesPos } from './S
  * Seules les propriétés transform et opacity sont modifiées.
  *
  * Scène téléphone (voir config/hero-animation.ts) : introduction, quatre chapitres
- * de logos autour du téléphone, puis la grille finale. Ordre des calques, du fond
- * vers l'avant : ombre → portefeuille → téléphone (écran redessiné, reflet) →
- * tuiles des logos et textes.
+ * dont les logos tournent en orbite autour du téléphone, puis la grille finale.
+ * Ordre des calques, du fond vers l'avant : ombre → portefeuille → logos de l'orbite,
+ * plan arrière (plus petits, flous) → téléphone (écran redessiné, reflet) → logos de
+ * l'orbite, plan avant → grille, textes. Chaque logo de l'orbite existe dans les deux
+ * plans et passe de l'un à l'autre en fondu, comme les pastilles de la v0.23.
  *
  * La même horloge enchaîne ensuite la scène POS (ScenePos.tsx) : après les
  * 20 s du téléphone, celui-ci, le portefeuille et la grille sortent en glissant et
@@ -149,10 +151,30 @@ function posture(t: number, d: Disposition): Posture {
 type Place = { nom: string; forme: Forme; x: number; y: number; l: number; h: number };
 /** Élément du hero (texte, icône, bouton) qui avance dans le cadre, en pixels du cadre. */
 type Obstacle = { x: number; y: number; droite: number; bas: number };
-type ChapitrePlace = { cle: CleChapitre; debut: number; fin: number; tuiles: Place[] };
+/** Tuile de l'orbite : dimensions en pixels de la photo (elle est dessinée dans son repère). */
+type TuileOrbite = { nom: string; forme: Forme; l: number; h: number };
+type ChapitrePlace = { cle: CleChapitre; debut: number; fin: number; tuiles: TuileOrbite[] };
+/** Orbite retenue pour la disposition : centre et demi-axes en pixels de la photo, inclinaison en radians. */
+type OrbitePlan = {
+    cx: number;
+    cy: number;
+    rx: number;
+    ry: number;
+    inclinaison: number;
+    /** Réduction appliquée aux demi-axes de la v0.23 (1 : aucune) et décalage du centre (pixels de la photo). */
+    reduction: number;
+    decalage: { x: number; y: number };
+    /** Pixels du cadre par pixel de la photo, pendant les chapitres. */
+    f: number;
+    /** Centre de l'orbite dans le cadre (px), pendant les chapitres. */
+    centreCadre: { x: number; y: number };
+    flou: number;
+    opaciteArriere: number;
+};
 type Plan = {
     disposition: Disposition;
     chapitres: ChapitrePlace[];
+    orbite: OrbitePlan;
     grille: (Place & { rangee: number; rang: number })[];
     /** Largeur affichée de chaque logo dans sa tuile de chapitre (px), pour choisir le fichier. */
     tailles: Record<string, number>;
@@ -171,13 +193,105 @@ type Plan = {
 /** Marge intérieure du logo dans sa tuile (px). */
 const marge = (forme: Forme, l: number, h: number) => (forme === 'rond' ? l * 0.12 : forme === 'rect' ? h * 0.16 : l * 0.1);
 
+/** Point de la photo (pixels) vers le cadre (px), pendant les chapitres : composition, posture, échelle. */
+function versCadre(x: number, y: number, d: Disposition, k: number) {
+    const C = CFG.posture.centre;
+    const q = CFG.posture.chapitres[d === 'compact' ? 'compact' : 'large'];
+    const sx = COMPO.x + COMPO.echelle * x;
+    const sy = COMPO.y + COMPO.echelle * y;
+    return { x: (C.x + (sx - C.x) * q.echelle + q.x) * k, y: (C.y + (sy - C.y) * q.echelle + q.y) * k, f: COMPO.echelle * q.echelle * k };
+}
+
+/** Position sur l'orbite (pixels de la photo) et profondeur (1 devant, −1 derrière) à l'angle `theta`. */
+function surOrbite(o: { cx: number; cy: number; rx: number; ry: number; inclinaison: number }, theta: number) {
+    const ex = o.rx * Math.cos(theta);
+    const ey = o.ry * Math.sin(theta);
+    return {
+        x: o.cx + ex * Math.cos(o.inclinaison) - ey * Math.sin(o.inclinaison),
+        y: o.cy + ex * Math.sin(o.inclinaison) + ey * Math.cos(o.inclinaison),
+        profondeur: Math.sin(theta),
+    };
+}
+
 /**
- * Calcule la place des tuiles et des textes pour un cadre de `largeur` × `hauteur` px,
- * dont `visible` px sont à l'écran (le cadre compact déborde du bord droit). Une tuile
- * qui toucherait un élément voisin du hero (`obstacles`) est décalée vers la droite ;
- * une tuile qui dépasserait du bord visible est ramenée à l'intérieur.
+ * Orbite de la v0.23, réduite et décalée seulement si nécessaire : sur tout le tour, à
+ * leur taille selon la profondeur et avec la parallaxe au survol, les tuiles restent dans
+ * la partie visible du cadre, à l'écart des textes de l'animation et des éléments du hero
+ * (`interdits`, en px du cadre). On garde la plus faible réduction, puis le plus petit décalage.
  */
-function planifier(largeur: number, hauteur: number, visible: number, obstacles: Obstacle[]): Plan {
+function ajusterOrbite(d: Disposition, largeur: number, hauteur: number, visible: number, interdits: Obstacle[], chapitres: ChapitrePlace[]): OrbitePlan {
+    const O = CFG.orbite;
+    const M = CFG.mise;
+    const k = largeur / SCENE;
+    const compact = d === 'compact';
+    const rx0 = compact ? O.compact.rayonX : O.rayonX;
+    const ry0 = compact ? O.compact.rayonY : O.rayonY;
+    const inclinaison = (O.inclinaison * Math.PI) / 180;
+    const f = versCadre(0, 0, d, k).f;
+    const parallaxe = { x: CFG.mouvement.parallaxe * O.parallaxe.x * f, y: CFG.mouvement.parallaxe * O.parallaxe.y * f };
+    const droite = Math.min(largeur, visible) - M.bord;
+    const bas = hauteur - M.bord;
+    const E = M.ecartVoisins;
+    // tailles distinctes des tuiles (pixels de la photo)
+    const tailles = [...new Map(chapitres.flatMap((ch) => ch.tuiles).map((t) => [`${t.l}x${t.h}`, t])).values()];
+    const pas = (2 * Math.PI) / 90;
+    const valide = (cx: number, cy: number, rx: number, ry: number) => {
+        for (let a = 0; a < 2 * Math.PI; a += pas) {
+            const pt = surOrbite({ cx, cy, rx, ry, inclinaison }, a);
+            const e = O.profondeur.echelle.min + O.profondeur.echelle.ecart * ((pt.profondeur + 1) / 2);
+            const c = versCadre(pt.x, pt.y, d, k);
+            for (const t of tailles) {
+                const dl = (t.l / 2) * e * f + parallaxe.x;
+                const dh = (t.h / 2) * e * f + parallaxe.y;
+                const g = c.x - dl;
+                const dr = c.x + dl;
+                const h = c.y - dh;
+                const b = c.y + dh;
+                if (g < M.bord || dr > droite || h < M.bord || b > bas) return false;
+                for (const o of interdits) if (g < o.droite + E && dr > o.x - E && h < o.bas + E && b > o.y - E) return false;
+            }
+        }
+        return true;
+    };
+    const decalages = [0];
+    for (let v = 10; v <= O.decalageMax; v += 10) decalages.push(-v, v);
+    let choix = { reduction: O.reductionMin, x: 0, y: 0 };
+    recherche: for (let reduction = 1; reduction >= O.reductionMin - 1e-9; reduction -= 0.02) {
+        for (const dy of decalages) {
+            for (const dx of decalages) {
+                if (valide(O.centre.x + dx, O.centre.y + dy, rx0 * reduction, ry0 * reduction)) {
+                    choix = { reduction: Math.round(reduction * 100) / 100, x: dx, y: dy };
+                    break recherche;
+                }
+            }
+        }
+    }
+    const cx = O.centre.x + choix.x;
+    const cy = O.centre.y + choix.y;
+    const c = versCadre(cx, cy, d, k);
+    return {
+        cx,
+        cy,
+        rx: rx0 * choix.reduction,
+        ry: ry0 * choix.reduction,
+        inclinaison,
+        reduction: choix.reduction,
+        decalage: { x: choix.x, y: choix.y },
+        f,
+        centreCadre: { x: n2(c.x), y: n2(c.y) },
+        flou: compact ? O.flou.compact : O.flou.large,
+        opaciteArriere: compact ? O.profondeur.opacite.compact : O.profondeur.opacite.large,
+    };
+}
+
+/**
+ * Calcule l'orbite, la grille finale et la place des textes pour un cadre de
+ * `largeur` × `hauteur` px, dont `visible` px sont à l'écran (le cadre compact déborde
+ * du bord droit). Une rangée de la grille qui toucherait un élément voisin du hero
+ * (`obstacles`) est décalée vers la droite ; l'orbite évite aussi les blocs entiers des
+ * titres et paragraphes du hero (`blocs`), et les lignes des titres et des phrases (`textes`).
+ */
+function planifier(largeur: number, hauteur: number, visible: number, obstacles: Obstacle[], blocs: Obstacle[], textes: Obstacle[]): Plan {
     const d: Disposition = largeur < 320 ? 'compact' : hauteur >= largeur * 1.2 ? 'haut' : 'large';
     const k = largeur / SCENE;
     const M = CFG.mise;
@@ -193,24 +307,24 @@ function planifier(largeur: number, hauteur: number, visible: number, obstacles:
         }
         return Math.max(M.bord, Math.min(x, droite - l));
     };
-    const placer = (nom: string, cx: number, cy: number, l: number): Place => {
-        const forme = LOGOS_ANIMATION[nom].forme;
-        const dim = tailleTuile(forme, l);
-        const lp = dim.l * k;
-        const hp = dim.h * k;
-        const y = cy * k - hp / 2;
-        return { nom, forme, x: n2(ecarter(cx * k - lp / 2, y, lp, hp)), y: n2(y), l: n2(lp), h: n2(hp) };
-    };
 
-    const chapitres = CFG.chapitres.map((ch, i) => ({
+    // Chapitres : logos de l'orbite, aux tailles de la v0.23 (pixels de la photo).
+    const O = CFG.orbite;
+    const tuileOrbite = d === 'compact' ? O.compact.tuile : O.tuile;
+    const chapitres: ChapitrePlace[] = CFG.chapitres.map((ch, i) => ({
         cle: ch.cle,
         debut: ch.debut,
         fin: CFG.chapitres[i + 1]?.debut ?? CFG.finale.debut,
-        tuiles: ch.tuiles[d === 'compact' ? 'compact' : 'large'].map((t) => placer(t.logo, t.x, t.y, t.l)),
+        tuiles: ch.logos[d === 'compact' ? 'compact' : 'large'].map((nom) => {
+            const forme = LOGOS_ANIMATION[nom].forme;
+            return { nom, forme, ...tailleTuile(forme, forme === 'rect' ? tuileOrbite.rect : tuileOrbite.carre) };
+        }),
     }));
+    const orbite = ajusterOrbite(d, largeur, hauteur, visible, [...obstacles, ...blocs, ...textes], chapitres);
     const tailles: Record<string, number> = {};
+    const E1 = O.profondeur.echelle.min + O.profondeur.echelle.ecart;
     for (const ch of chapitres) {
-        for (const p of ch.tuiles) tailles[p.nom] = Math.max(tailles[p.nom] ?? 0, Math.round(p.l - 2 * marge(p.forme, p.l, p.h)));
+        for (const p of ch.tuiles) tailles[p.nom] = Math.max(tailles[p.nom] ?? 0, Math.round((p.l - 2 * marge(p.forme, p.l, p.h)) * orbite.f * E1));
     }
 
     // Grille finale : rangées centrées sous le téléphone (sur l'espace libre en compact),
@@ -241,9 +355,11 @@ function planifier(largeur: number, hauteur: number, visible: number, obstacles:
     const m = M.marge[taille];
     const voisins = obstacles.filter((o) => o.y < largeur * 0.4).map((o) => o.droite + M.gaucheCompact);
     const g = d === 'compact' ? Math.max(M.gaucheCompact, ...voisins) : m;
+    for (const g of grille) tailles[g.nom] = Math.max(tailles[g.nom] ?? 0, Math.round(g.l - 2 * marge(g.forme, g.l, g.h)));
     return {
         disposition: d,
         chapitres,
+        orbite,
         grille,
         tailles,
         marge: m,
@@ -263,7 +379,7 @@ function planifier(largeur: number, hauteur: number, visible: number, obstacles:
  * Tuile blanche aux coins arrondis (ronde pour la crypto), avec une ombre douce,
  * portant un logo entier : ni recadré, ni recoloré, posé avec une marge.
  */
-function TuileLogo({ place, taille, charger }: { place: Place; taille: number; charger: boolean }) {
+function TuileLogo({ place, taille, charger, flou = 0 }: { place: Pick<Place, 'nom' | 'forme' | 'l' | 'h'>; taille: number; charger: boolean; flou?: number }) {
     const { forme, l, h, nom } = place;
     const sources = sourcesLogoAnimation(nom);
     const noir = LOGOS_ANIMATION[nom].fond === 'noir';
@@ -271,7 +387,11 @@ function TuileLogo({ place, taille, charger }: { place: Place; taille: number; c
         <div
             data-fond={noir ? 'noir' : 'blanc'}
             className={`h-full w-full shadow-[0_10px_24px_rgba(7,26,77,0.16),0_2px_6px_rgba(7,26,77,0.08)] ${noir ? 'bg-black' : 'bg-white ring-1 ring-[#E6ECF5]'} ${forme === 'rond' ? 'rounded-full' : ''}`}
-            style={{ borderRadius: forme === 'rond' ? undefined : Math.round(Math.min(l, h) * 0.22), padding: n2(noir ? l * 0.05 : marge(forme, l, h)) }}
+            style={{
+                borderRadius: forme === 'rond' ? undefined : Math.round(Math.min(l, h) * 0.22),
+                padding: n2(noir ? l * 0.05 : marge(forme, l, h)),
+                filter: flou ? `blur(${flou}px)` : undefined,
+            }}
         >
             {charger && (
                 <img
@@ -423,7 +543,7 @@ export default function HeroAnimation({ className = '' }: { className?: string }
 
     // Dimensions du cadre, part visible à l'écran (le cadre compact déborde du bord droit)
     // et éléments voisins du hero qui avancent dans le cadre.
-    const [geometrie, setGeometrie] = useState({ largeur: 450, hauteur: 450, visible: 450, obstacles: [] as Obstacle[] });
+    const [geometrie, setGeometrie] = useState({ largeur: 450, hauteur: 450, visible: 450, obstacles: [] as Obstacle[], blocs: [] as Obstacle[] });
     const { largeur } = geometrie;
     const [visible, setVisible] = useState(false);
     const [ongletVisible, setOngletVisible] = useState(true);
@@ -436,9 +556,11 @@ export default function HeroAnimation({ className = '' }: { className?: string }
     const etat: Etat = mouvementReduit ? 'fixe' : visible && ongletVisible && !pauseUtilisateur ? 'lecture' : 'pause';
     const fixe = etat === 'fixe';
     const mise = useMemo(() => miseEnPage(geometrie.largeur, geometrie.visible), [geometrie.largeur, geometrie.visible]);
+    // Zones des titres et des phrases (px du cadre), que l'orbite doit éviter : relevées après l'affichage.
+    const [zonesTextes, setZonesTextes] = useState<Obstacle[]>([]);
     const plan = useMemo(
-        () => planifier(geometrie.largeur, geometrie.hauteur, geometrie.visible, geometrie.obstacles),
-        [geometrie],
+        () => planifier(geometrie.largeur, geometrie.hauteur, geometrie.visible, geometrie.obstacles, geometrie.blocs, zonesTextes),
+        [geometrie, zonesTextes],
     );
     const compact = plan.disposition === 'compact';
 
@@ -451,6 +573,8 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             const r = cadre.getBoundingClientRect();
             // Textes, icônes, liens et images du hero (hors de l'animation) qui avancent dans le cadre.
             const obstacles: Obstacle[] = [];
+            // Blocs entiers des titres et paragraphes du hero : l'orbite reste hors de leur boîte.
+            const blocs: Obstacle[] = [];
             const figure = cadre.closest('figure');
             const section = cadre.closest('section');
             const noter = (b: DOMRect) => {
@@ -470,15 +594,21 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                 section.querySelectorAll('svg, img, a, button').forEach((el) => {
                     if (!figure?.contains(el)) noter(el.getBoundingClientRect());
                 });
+                const nObstacles = obstacles.length;
+                section.querySelectorAll('h1, p').forEach((el) => {
+                    if (!figure?.contains(el)) noter(el.getBoundingClientRect());
+                });
+                blocs.push(...obstacles.splice(nObstacles));
             }
             const suivante = {
                 largeur: cadre.clientWidth,
                 hauteur: cadre.clientHeight,
                 visible: Math.round(Math.min(r.width, document.documentElement.clientWidth - r.left)),
                 obstacles,
+                blocs,
             };
             setGeometrie((g) =>
-                g.largeur === suivante.largeur && g.hauteur === suivante.hauteur && g.visible === suivante.visible && JSON.stringify(g.obstacles) === JSON.stringify(obstacles)
+                g.largeur === suivante.largeur && g.hauteur === suivante.hauteur && g.visible === suivante.visible && JSON.stringify(g.obstacles) === JSON.stringify(obstacles) && JSON.stringify(g.blocs) === JSON.stringify(blocs)
                     ? g
                     : suivante,
             );
@@ -495,6 +625,24 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             window.removeEventListener('resize', maj);
         };
     }, []);
+
+    // Relevé des lignes des titres et des phrases (sans leur léger glissement d'entrée).
+    useLayoutEffect(() => {
+        const cadre = cadreRef.current;
+        if (!cadre) return;
+        const r = cadre.getBoundingClientRect();
+        const zones: Obstacle[] = [];
+        const plage = document.createRange();
+        cadre.querySelectorAll<HTMLElement>('[data-titre], [data-phrase]').forEach((el) => {
+            const glissement = new DOMMatrixReadOnly(getComputedStyle(el).transform === 'none' ? undefined : getComputedStyle(el).transform).m42;
+            plage.selectNodeContents(el);
+            for (const b of plage.getClientRects()) {
+                if (b.width <= 0) continue;
+                zones.push({ x: Math.floor(b.left - r.left), y: Math.floor(b.top - r.top - glissement), droite: Math.ceil(b.right - r.left), bas: Math.ceil(b.bottom - r.top - glissement) });
+            }
+        });
+        setZonesTextes((z) => (JSON.stringify(z) === JSON.stringify(zones) ? z : zones));
+    }, [geometrie, textes]);
 
     useEffect(() => {
         const requete = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -579,8 +727,8 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             valeursRef.current.set(el, v);
         };
 
-        const k = largeur / SCENE;
         const T = CFG.tuiles;
+        const vitesseOrbite = (2 * Math.PI * CFG.orbite.vitesse) / 1000;
         const X = CFG.textes;
         const F = CFG.finale;
 
@@ -661,18 +809,36 @@ export default function HeroAnimation({ className = '' }: { className?: string }
             );
             if (fixe) return;
 
-            // chapitres : tuiles en cascade, dérive lente, sortie en fondu
+            // chapitres : les logos tournent sur l'orbite, à vitesse constante pendant toute la
+            // scène téléphone ; entrée en fondu et léger zoom, en cascade, puis sortie en fondu.
+            const O = plan.orbite;
+            const PR = CFG.orbite.profondeur;
+            const centre = { x: O.cx + p.x * M.parallaxe * CFG.orbite.parallaxe.x, y: O.cy + p.y * M.parallaxe * CFG.orbite.parallaxe.y };
+            // une seule rotation pour toute la scène téléphone : jamais d'arrêt ni de remise à zéro
+            const rotation = CFG.orbite.angleDepart + vitesseOrbite * t;
             plan.chapitres.forEach((ch, c) => {
-                ch.tuiles.forEach((_, i) => {
+                const n = ch.tuiles.length;
+                ch.tuiles.forEach((tuile, i) => {
+                    const avant = tuilesRef.current[`${c}-${i}-avant`];
+                    const arriere = tuilesRef.current[`${c}-${i}-arriere`];
                     const a = ch.debut + T.decalage + i * T.cascade;
                     const b = ch.debut + T.sortie.debut + i * T.sortie.cascade;
                     const entree = (t - a) / T.entree;
                     const sortie = lisse((t - b) / T.sortie.duree);
-                    const echelle = (T.echelleEntree + (1 - T.echelleEntree) * entreeSortie(entree)) * (1 - 0.06 * sortie);
-                    const phase = c * 1.7 + i * 2.3;
-                    const dx = T.derive.amplitude * k * onde(t, T.derive.periode, phase);
-                    const dy = T.derive.amplitude * 0.7 * k * onde(t, T.derive.periode * 1.31, phase + 1.2);
-                    poser(tuilesRef.current[`${c}-${i}`], `translate(${n2(dx)}px, ${n2(dy)}px) scale(${echelle.toFixed(4)})`, lisse(entree) * (1 - sortie));
+                    const presence = lisse(entree) * (1 - sortie);
+                    if (presence <= 0) {
+                        poser(avant, null, 0);
+                        poser(arriere, null, 0);
+                        return;
+                    }
+                    const pt = surOrbite({ ...O, cx: centre.x, cy: centre.y }, rotation + (2 * Math.PI * i) / n);
+                    const pr = (pt.profondeur + 1) / 2;
+                    const echelle = (PR.echelle.min + PR.echelle.ecart * pr) * (T.echelleEntree + (1 - T.echelleEntree) * entreeSortie(entree)) * (1 - 0.06 * sortie);
+                    const opacite = presence * (O.opaciteArriere + (1 - O.opaciteArriere) * pr);
+                    const devant = lisse((pt.profondeur + PR.bascule) / (2 * PR.bascule));
+                    const transform = `translate(${n2(pt.x - tuile.l / 2)}px, ${n2(pt.y - tuile.h / 2)}px) scale(${echelle.toFixed(4)})`;
+                    poser(avant, transform, opacite * devant);
+                    poser(arriere, transform, opacite * (1 - devant));
                 });
                 // titre et phrase : entrée en fondu avec un léger glissement, sortie avant le chapitre suivant
                 const depart = fenetre(t, ch.fin - X.sortie.avance, X.sortie.duree);
@@ -717,6 +883,27 @@ export default function HeroAnimation({ className = '' }: { className?: string }
 
     const echelle = largeur / SCENE;
     const C = CFG.posture.centre;
+    // Logos de l'orbite, dans le repère de la photo : plan arrière (sous le téléphone, flous) ou avant.
+    const orbite = (planOrbite: 'avant' | 'arriere') =>
+        textes &&
+        !fixe &&
+        plan.chapitres.map((ch, c) =>
+            ch.tuiles.map((tuile, i) => (
+                <div
+                    key={`${ch.cle}-${tuile.nom}-${planOrbite}`}
+                    ref={(el) => {
+                        tuilesRef.current[`${c}-${i}-${planOrbite}`] = el;
+                    }}
+                    data-tuile={tuile.nom}
+                    data-chapitre={ch.cle}
+                    data-plan={planOrbite}
+                    className={`opacity-0 ${ANIME}`}
+                    style={{ ...CALQUE, width: tuile.l, height: tuile.h }}
+                >
+                    <TuileLogo place={tuile} taille={plan.tailles[tuile.nom]} charger={logosCharges} flou={planOrbite === 'arriere' ? plan.orbite.flou : 0} />
+                </div>
+            )),
+        );
     const tuileLogo = plan.tuileLogo;
     // logo de l'application : même fichier que la barre de navigation, déjà chargé
     const hauteurLogo = Math.round(tuileLogo * 0.84);
@@ -799,6 +986,8 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                                 />
                             </div>
 
+                            {orbite('arriere')}
+
                             <div
                                 ref={telephoneRef}
                                 className={ANIME}
@@ -827,30 +1016,30 @@ export default function HeroAnimation({ className = '' }: { className?: string }
                                     />
                                 </div>
                             </div>
+
+                            {orbite('avant')}
                         </div>
                     </div>
                 </div>
 
                 {/* Tuiles des logos et textes : jamais en mouvement réduit (image fixe du téléphone). */}
                 {textes && !fixe && (
-                    <div ref={calqueRef} data-calque-logos="" className="pointer-events-none" style={{ ...CALQUE, width: largeur, height: geometrie.hauteur }}>
-                        {plan.chapitres.map((ch, c) =>
-                            ch.tuiles.map((place, i) => (
-                                <div
-                                    key={`${ch.cle}-${place.nom}`}
-                                    ref={(el) => {
-                                        tuilesRef.current[`${c}-${i}`] = el;
-                                    }}
-                                    data-tuile={place.nom}
-                                    data-chapitre={ch.cle}
-                                    className={`absolute opacity-0 ${ANIME}`}
-                                    style={{ left: place.x, top: place.y, width: place.l, height: place.h }}
-                                >
-                                    <TuileLogo place={place} taille={plan.tailles[place.nom]} charger={logosCharges} />
-                                </div>
-                            )),
-                        )}
-
+                    <div
+                        ref={calqueRef}
+                        data-calque-logos=""
+                        data-orbite={JSON.stringify({
+                            centre: plan.orbite.centreCadre,
+                            rx: n2(plan.orbite.rx * plan.orbite.f),
+                            ry: n2(plan.orbite.ry * plan.orbite.f),
+                            inclinaison: CFG.orbite.inclinaison,
+                            reduction: plan.orbite.reduction,
+                            decalage: plan.orbite.decalage,
+                            vitesse: CFG.orbite.vitesse,
+                            angleDepart: Math.round(CFG.orbite.angleDepart * 1e6) / 1e6,
+                        })}
+                        className="pointer-events-none"
+                        style={{ ...CALQUE, width: largeur, height: geometrie.hauteur }}
+                    >
                         {plan.grille.map((place, i) => (
                             <div
                                 key={`grille-${place.nom}`}

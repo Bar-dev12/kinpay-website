@@ -6,7 +6,9 @@
  *     1. introduction (0 à 2,4 s) : le téléphone se place, la tuile du logo et
  *        l'accroche apparaissent au-dessus ;
  *     2. quatre chapitres de 3,7 s (2,4 à 17,2 s) : un titre en haut à gauche, une
- *        phrase en bas, et des tuiles de logos qui flottent autour du téléphone ;
+ *        phrase en bas, et les tuiles de logos du chapitre qui tournent en orbite autour
+ *        du téléphone (orbite de la v0.23 : devant lui, nettes et plus grandes, puis
+ *        derrière lui, plus petites et légèrement floues) ;
  *     3. finale (17,2 à 20 s) : le téléphone réduit remonte, la tuile du logo et
  *        l'accroche reviennent, la grille de tous les logos apparaît dessous ;
  *   - transition de 1,2 s : le téléphone et la grille sortent en fondu, le terminal entre ;
@@ -15,9 +17,10 @@
  *
  * Les durées sont en millisecondes. Les positions sont exprimées en unités de la
  * scène, un carré de 1000 × 1000 mis à l'échelle du cadre de l'animation : x de
- * gauche à droite, y de haut en bas. Deux dispositions : « large » (cadre de 320 px
- * et plus) et « compact » (cadre de 240 px des petits écrans, en partie coupé par le
- * bord droit de l'écran), avec moins de tuiles, plus grandes.
+ * gauche à droite, y de haut en bas ; l'orbite, elle, est en pixels de la photo
+ * d'origine (1254 × 1254), comme en v0.23. Dispositions : « large » (cadre de
+ * 320 px et plus) et « compact » (cadre de 240 px des petits écrans, en partie coupé
+ * par le bord droit de l'écran), avec moins de tuiles, plus grandes.
  *
  * Les textes (accroche, titres, phrases, légende) viennent de lang/fr/vitrine.php
  * (clé animation_hero) ; ce fichier ne porte que les noms des logos.
@@ -41,16 +44,14 @@ export type LogoAnimation = {
     fond?: 'noir';
 };
 
-/** Tuile d'un chapitre : centre et largeur, en unités de la scène. Les tuiles entrent dans l'ordre de la liste. */
-export type Tuile = { logo: string; x: number; y: number; l: number };
-
 export type CleChapitre = 'mobile_money' | 'banques' | 'transferts' | 'crypto';
 
 export type Chapitre = {
     cle: CleChapitre;
     /** Début du chapitre (ms depuis le début de la boucle). */
     debut: number;
-    tuiles: { large: Tuile[]; compact: Tuile[] };
+    /** Logos du chapitre, dans l'ordre d'entrée, régulièrement répartis sur l'orbite. */
+    logos: { large: string[]; compact: string[] };
 };
 
 export type Posture = { echelle: number; x: number; y: number };
@@ -154,81 +155,87 @@ export const HERO_ANIMATION = {
     dureeChapitre: 3_700,
     /** Titre et phrase : entrée en fondu (léger glissement), sortie en fondu avant le chapitre suivant. */
     textes: { entree: 450, decalagePhrase: 150, sortie: { avance: 350, duree: 400 } },
-    /** Tuiles : entrée en fondu avec un léger zoom, en cascade ; dérive lente ; sortie en fondu. */
+    /** Tuiles : entrée en fondu avec un léger zoom, en cascade ; sortie en fondu, l'orbite tournant toujours. */
     tuiles: {
         decalage: 150,
         cascade: 200,
         entree: 550,
         echelleEntree: 0.86,
         sortie: { debut: 3_050, cascade: 60, duree: 450 },
-        derive: { amplitude: 8, periode: 5_200 },
+    },
+
+    /**
+     * Orbite des logos, reprise de la v0.23 (pixels de la photo, degrés) : même ellipse,
+     * même inclinaison, même sens et même vitesse. Elle tourne à vitesse constante pendant
+     * toute la scène téléphone, sans s'arrêter ni repartir de zéro d'un chapitre à l'autre.
+     * Les logos sont dessinés dans le repère de la photo : ils suivent la place du
+     * téléphone (posture) et passent derrière lui, entre le portefeuille et le téléphone.
+     */
+    orbite: {
+        centre: { x: 400, y: 640 },
+        rayonX: 560,
+        rayonY: 150,
+        inclinaison: -10,
+        /** Taille des tuiles : côté des tuiles carrées et rondes (diamètre des pastilles de la v0.23), largeur des rectangles. */
+        tuile: { carre: 190, rect: 270 },
+        /** Version compacte de la v0.23 : orbite resserrée, tuiles agrandies. */
+        compact: { rayonX: 520, rayonY: 140, tuile: { carre: 230, rect: 320 } },
+        /** Vitesse, en tours par seconde. */
+        vitesse: 1 / 7,
+        /**
+         * Angle de l'orbite à l'instant 0 de la boucle (radians). Une seule rotation pour toute
+         * la scène : angle d'un logo = angleDepart + sa place sur le tour (logos régulièrement
+         * répartis) + vitesse × temps. Les logos d'un chapitre prennent l'orbite là où elle en
+         * est. Valeur choisie pour que le premier logo du premier chapitre entre au plus près,
+         * devant le téléphone (π/2), comme le premier logo de la v0.23 : π/2 − vitesse × 2,55 s.
+         */
+        angleDepart: Math.PI / 2 - 2 * Math.PI * (1 / 7) * 2.55,
+        /** Profondeur : taille (devant 1,08, derrière 0,74), opacité derrière, bascule devant / derrière. */
+        profondeur: { echelle: { min: 0.74, ecart: 0.34 }, opacite: { large: 0.55, compact: 0.5 }, bascule: 0.14 },
+        /** Flou des tuiles de derrière (px de la photo), comme les pastilles de la v0.23. */
+        flou: { large: 2, compact: 3 },
+        /** Parallaxe au survol : déplacement du centre (fractions de l'amplitude du mouvement). */
+        parallaxe: { x: 1.2, y: 0.7 },
+        /**
+         * Réduction de l'orbite et décalage de son centre, cherchés à la mise en page, pour
+         * que les tuiles restent dans la partie visible du cadre, loin du titre, de la phrase
+         * et des éléments du hero : réduction de 1 à `reductionMin`, décalage de ±`decalageMax`.
+         */
+        reductionMin: 0.6,
+        decalageMax: 160,
     },
 
     chapitres: [
         {
             cle: 'mobile_money',
             debut: 2_400,
-            tuiles: {
-                large: [
-                    { logo: 'M-Pesa', x: 640, y: 760, l: 175 },
-                    { logo: 'Airtel Money', x: 195, y: 640, l: 140 },
-                    { logo: 'Orange Money', x: 225, y: 330, l: 190 },
-                    { logo: 'Afrimoney', x: 850, y: 560, l: 175 },
-                    { logo: 'MTN MoMo', x: 835, y: 300, l: 185 },
-                ],
-                compact: [
-                    { logo: 'M-Pesa', x: 330, y: 830, l: 240 },
-                    { logo: 'Airtel Money', x: 600, y: 590, l: 210 },
-                    { logo: 'Orange Money', x: 190, y: 450, l: 290 },
-                ],
+            logos: {
+                large: ['M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'MTN MoMo'],
+                compact: ['M-Pesa', 'Airtel Money', 'Orange Money'],
             },
         },
         {
             cle: 'banques',
             debut: 6_100,
-            tuiles: {
-                large: [
-                    { logo: 'Equity BCDC', x: 205, y: 390, l: 150 },
-                    { logo: 'Rawbank', x: 820, y: 330, l: 220 },
-                    { logo: 'PayPal', x: 650, y: 730, l: 235 },
-                ],
-                compact: [
-                    { logo: 'Equity BCDC', x: 190, y: 470, l: 210 },
-                    { logo: 'Rawbank', x: 580, y: 570, l: 290 },
-                    { logo: 'PayPal', x: 340, y: 840, l: 320 },
-                ],
+            logos: {
+                large: ['Equity BCDC', 'Rawbank', 'PayPal'],
+                compact: ['Equity BCDC', 'Rawbank', 'PayPal'],
             },
         },
         {
             cle: 'transferts',
             debut: 9_800,
-            tuiles: {
-                large: [
-                    { logo: 'Ria', x: 200, y: 560, l: 140 },
-                    { logo: 'Western Union', x: 820, y: 380, l: 155 },
-                    { logo: 'MoneyGram', x: 650, y: 740, l: 190 },
-                ],
-                compact: [
-                    { logo: 'Ria', x: 190, y: 470, l: 200 },
-                    { logo: 'Western Union', x: 600, y: 600, l: 210 },
-                    { logo: 'MoneyGram', x: 330, y: 830, l: 240 },
-                ],
+            logos: {
+                large: ['Ria', 'Western Union', 'MoneyGram'],
+                compact: ['Ria', 'Western Union', 'MoneyGram'],
             },
         },
         {
             cle: 'crypto',
             debut: 13_500,
-            tuiles: {
-                large: [
-                    { logo: 'Tether (USDT)', x: 200, y: 380, l: 135 },
-                    { logo: 'Ethereum', x: 830, y: 330, l: 120 },
-                    { logo: 'Bitcoin', x: 660, y: 730, l: 165 },
-                ],
-                compact: [
-                    { logo: 'Tether (USDT)', x: 190, y: 470, l: 200 },
-                    { logo: 'Ethereum', x: 600, y: 590, l: 190 },
-                    { logo: 'Bitcoin', x: 340, y: 830, l: 230 },
-                ],
+            logos: {
+                large: ['Tether (USDT)', 'Ethereum', 'Bitcoin'],
+                compact: ['Tether (USDT)', 'Ethereum', 'Bitcoin'],
             },
         },
     ] satisfies Chapitre[] as Chapitre[],

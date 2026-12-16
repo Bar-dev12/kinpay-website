@@ -16,17 +16,25 @@
  *
  * Branche hero-logos : la scène téléphone est refaite. Boucle de 33 s : téléphone
  * de 0 à 20 s (introduction, quatre chapitres de logos, grille finale), puis la
- * transition, la scène POS et le retour, inchangés (voir scene-pos.mjs). Contrôles :
+ * transition, la scène POS et le retour, inchangés (voir scene-pos.mjs).
+ * Branche hero-orbite : les logos de chaque chapitre tournent sur l'orbite de la v0.23
+ * (plan avant net et plus grand, plan arrière plus petit et flou, derrière le
+ * téléphone). L'angle de chaque logo est mesuré sur l'ellipse (paramètres publiés par
+ * l'animation dans data-orbite) et comparé à une rotation unique, à vitesse constante
+ * (1/7 de tour par seconde, celle de la v0.23), sur toute la scène téléphone. Contrôles :
  *   1. débordement, cadre réservé, décalages de mise en page ;
  *   2. pour chaque largeur : introduction ; chaque chapitre à son instant, avec son
  *      titre, sa phrase et ses logos (images chargées), et lui seul ; tuiles dans la
- *      partie visible du cadre, jamais sur le titre, la phrase ni les textes du hero ;
+ *      partie visible du cadre, jamais sur le titre, la phrase ni les textes du hero,
+ *      relevé toutes les 250 ms pendant chaque chapitre ; angles sur l'orbite, rotation
+ *      continue d'un chapitre à l'autre ; plans avant et arrière ; entrée en cascade ;
  *      grille finale avec tous les logos prévus ; retour à l'instant 0 sans tuile ni
  *      texte ; textes à 13 px au moins et contraste AA ; aucune mention « Bientôt » ;
  *   3. pause hors écran, onglet masqué, commande de pause au clavier, légende ;
  *   4. fluidité sur une boucle complète (ordinateur, et mobile au processeur ×4) ;
  *   5. mouvement réduit : image fixe du téléphone, aucune tuile ni grille ;
- *   6. poids de l'accueil (60 Ko au plus de plus que la v0.23) et chargement des
+ *   6. poids de l'accueil (60 Ko au plus de plus que la v0.23, 10 Ko au plus de plus
+ *      que la v0.24) et chargement des
  *      logos après le premier affichage, aucun en mouvement réduit ;
  *   7. aucune fuite : après avoir quitté l'accueil par la navigation du site, plus
  *      aucun minuteur, rappel d'image (requestAnimationFrame), observateur ni attente
@@ -80,11 +88,37 @@ const GRILLE = {
     ],
 };
 const LEGENDE_FINALE = 'Mobile Money · Banques · Transferts · Crypto';
+/** Orbite (config/hero-animation.ts, valeurs de la v0.23) : vitesse, angle d'entrée, entrée et sortie des logos. */
+const ORBITE = {
+    vitesse: 1 / 7,
+    inclinaison: -10,
+    /** Angle à l'instant 0 : le premier logo du premier chapitre entre devant le téléphone (π/2). */
+    angleDepart: Math.PI / 2 - 2 * Math.PI * (1 / 7) * 2.55,
+    /** Demi-axes de la v0.23, en px du cadre à 1280 et 1440 px (aucune réduction attendue). */
+    large: { rx: 560, ry: 150 },
+    decalage: 150,
+    cascade: 200,
+    entree: 550,
+    sortie: 3050,
+};
+const W_ORBITE = (2 * Math.PI * ORBITE.vitesse) / 1000;
+const DEUX_PI = 2 * Math.PI;
+/**
+ * Tolérance sur l'angle absolu : allerA atteint l'instant visé à une image près (16 ms, soit
+ * 0,014 rad de rotation) ; s'y ajoute l'arrondi au pixel des petites orbites. L'écart entre
+ * logos d'un même relevé, lui, ne dépend pas du temps : tolérance de 0,01 rad.
+ */
+const TOLERANCE_ANGLE = 0.035;
+const TOLERANCE_ECART = 0.01;
+const ecartAngle = (a, b) => Math.abs((((a - b) % DEUX_PI) + 3 * Math.PI) % DEUX_PI - Math.PI);
 /** Logos de la vidéo de référence absents des fichiers du site : jamais affichés. */
 const MANQUANTS = ['USDC', 'BNB', 'Solana'];
 /** Poids de l'accueil sur la v0.23 (octets transférés, page parcourue en entier) et marge admise. */
 const POIDS_V023 = { 1440: 809_783, 390: 824_385 };
 const MARGE_POIDS = 60 * 1024;
+/** Poids de l'accueil sur la v0.24 (même mesure) et marge admise pour l'orbite (branche hero-orbite). */
+const POIDS_V024 = { 1440: 809_251, 390: 824_348 };
+const MARGE_POIDS_V024 = 10 * 1024;
 
 const echecs = [];
 const echec = (ctx, message) => echecs.push(`[${ctx}] ${message}`);
@@ -148,10 +182,27 @@ async function nouvellePage({ width = 1440, height = 900, reducedMotion = 'no-pr
 
 const attribut = (page, nom) => page.locator(SEL).getAttribute(nom);
 
-/** Avance l'horloge simulée jusqu'à l'instant t de la boucle. */
+/**
+ * Avance l'horloge simulée jusqu'à l'instant t de la boucle, à une image près (16 ms).
+ * data-temps est arrondi à 100 ms : on s'arrête un peu avant t, puis on avance image par
+ * image jusqu'à ce que data-temps change ; l'instant réel vient alors de franchir le milieu
+ * de deux centaines (…50 ms), ce qui le fixe à une image près, et on va jusqu'à t.
+ */
 async function allerA(page, t) {
     const courant = Number(await attribut(page, 'data-temps'));
-    await page.clock.runFor((t - courant + DUREE) % DUREE || DUREE);
+    const approche = (t - 150 - courant + DUREE) % DUREE;
+    await page.clock.runFor(approche > 0 ? approche : DUREE + approche);
+    let valeur = Number(await attribut(page, 'data-temps'));
+    let franchi = null;
+    for (let n = 0; n < 12 && franchi === null; n++) {
+        await page.clock.runFor(16);
+        const suivante = Number(await attribut(page, 'data-temps'));
+        if (suivante !== valeur) franchi = suivante === 0 ? 0 : suivante - 50;
+        valeur = suivante;
+    }
+    const reel = franchi === null ? valeur : franchi + 8;
+    const reste = (t - reel + DUREE) % DUREE;
+    if (reste > 0 && reste < DUREE / 2) await page.clock.runFor(reste);
     await page.waitForTimeout(60);
 }
 
@@ -196,6 +247,9 @@ const lire = (page) =>
             })(),
             texte: el.textContent.replace(/\s+/g, ' ').trim(),
             taille: parseFloat(getComputedStyle(el).fontSize),
+            plan: el.dataset.plan ?? null,
+            echelle: Number(el.style.transform.match(/scale\(([\d.]+)\)/)?.[1] ?? 1),
+            flou: Number(getComputedStyle(el.firstElementChild ?? el).filter.match(/blur\(([\d.]+)px\)/)?.[1] ?? 0),
         });
         const tous = (s) => [...cadre.querySelectorAll(s)].map(element);
         const figure = cadre.closest('figure');
@@ -217,6 +271,8 @@ const lire = (page) =>
             temps: Number(cadre.dataset.temps),
             scene: cadre.dataset.scene,
             cadre: { g: c.left, d: Math.min(c.right, document.documentElement.clientWidth), h: c.top, b: c.bottom },
+            orbite: JSON.parse(cadre.querySelector('[data-calque-logos]')?.dataset.orbite ?? 'null'),
+            origine: { x: c.left, y: c.top },
             tuiles: tous('[data-tuile]'),
             grille: tous('[data-grille]'),
             titres: tous('[data-titre]'),
@@ -232,6 +288,38 @@ const lire = (page) =>
 const dans = (r, z) => r.g >= z.g - 0.5 && r.d <= z.d + 0.5 && r.h >= z.h - 0.5 && r.b <= z.b + 0.5;
 const recouvre = (a, b, marge = 0) => Math.min(a.d, b.d) - Math.max(a.g, b.g) > -marge && Math.min(a.b, b.b) - Math.max(a.h, b.h) > -marge;
 const visibles = (liste, seuil = 0.95) => liste.filter((x) => x.o > seuil);
+
+/**
+ * Logos de l'orbite, un par nom : chaque logo existe dans les deux plans (même position) ;
+ * sa présence est la somme des opacités des deux plans, son plan est celui qui domine.
+ */
+function logosOrbite(e) {
+    const parNom = new Map();
+    for (const x of e.tuiles) {
+        const l = parNom.get(x.nom) ?? { nom: x.nom, chapitre: x.chapitre, o: 0 };
+        l.o += x.o;
+        l[x.plan] = x;
+        parNom.set(x.nom, l);
+    }
+    return [...parNom.values()].map((l) => ({
+        ...l,
+        r: l.avant.r,
+        image: l.avant.image,
+        devant: l.avant.o >= l.arriere.o,
+        echelle: l.avant.echelle,
+    }));
+}
+
+/** Angle d'un logo sur l'orbite publiée (radians), d'après le centre de sa tuile. */
+function angleMesure(e, l) {
+    const o = e.orbite;
+    const x = (l.r.g + l.r.d) / 2 - e.origine.x - o.centre.x;
+    const y = (l.r.h + l.r.b) / 2 - e.origine.y - o.centre.y;
+    const i = (-o.inclinaison * Math.PI) / 180;
+    const xr = x * Math.cos(i) - y * Math.sin(i);
+    const yr = x * Math.sin(i) + y * Math.cos(i);
+    return Math.atan2(yr / o.ry, xr / o.rx);
+}
 
 /** Luminance relative et contraste (WCAG 2.1). */
 const luminance = ([r, g, b]) => {
@@ -323,6 +411,14 @@ const CAPTURES = [
     [21000, 'transition-pos'],
     [26000, 'scene-pos'],
     [32500, 'retour'],
+    // séquence d'un chapitre : les logos Mobile Money font le tour du téléphone
+    [2700, 'orbite-1'],
+    [3200, 'orbite-2'],
+    [3700, 'orbite-3'],
+    [4200, 'orbite-4'],
+    [4700, 'orbite-5'],
+    [5200, 'orbite-6'],
+    [5700, 'orbite-7'],
 ];
 for (const width of LARGEURS) {
     const ctx = `boucle ${width}px`;
@@ -360,20 +456,46 @@ for (const width of LARGEURS) {
         JSON.stringify({ entete: e.entete?.o, logo: e.application?.image }),
     );
 
+    // Orbite publiée : celle de la v0.23 à 1280 et 1440 px ; sinon réduite au besoin (rapport).
+    e = await lire(page);
+    const o = e.orbite;
+    const f = width >= 1280 ? o.rx / ORBITE.large.rx : null;
+    controler(
+        ctx,
+        o && o.vitesse === ORBITE.vitesse && o.inclinaison === ORBITE.inclinaison && Math.abs(o.angleDepart - ORBITE.angleDepart) < 1e-5 && (width < 1280 || (o.reduction === 1 && Math.abs(o.ry / f - ORBITE.large.ry) < 0.5)),
+        `orbite : vitesse 1/7 de tour par seconde, inclinaison ${ORBITE.inclinaison}°, réduction ${o?.reduction} (décalage ${JSON.stringify(o?.decalage)})`,
+        JSON.stringify(o),
+    );
+
     // Chapitres : chacun à son instant, avec son titre, sa phrase et ses logos.
+    const rotation = [];
     for (const [i, ch] of CHAPITRES.entries()) {
         const attendus = compact && ch.compact ? ch.compact : ch.logos;
+        const n = attendus.length;
         await allerA(page, ch.debut - 300);
         const avant = await lire(page);
         const titreAvant = avant.titres.find((x) => x.nom === ch.cle);
+        controler(ctx, titreAvant.o < 0.05, `chapitre ${i + 1} : titre encore absent 300 ms avant son début`, titreAvant.o.toFixed(2));
+
+        // Entrée en cascade : chaque logo entre 200 ms après le précédent.
+        const cascade = [];
+        for (let j = 0; j < n - 1; j++) {
+            await allerA(page, ch.debut + ORBITE.decalage + j * ORBITE.cascade + 120);
+            const l = logosOrbite(await lire(page)).filter((x) => x.chapitre === ch.cle);
+            const oj = l.find((x) => x.nom === attendus[j])?.o ?? 0;
+            const ok1 = l.find((x) => x.nom === attendus[j + 1])?.o ?? 0;
+            if (!(oj > 0.02 && ok1 === 0)) cascade.push(`${attendus[j]} ${oj.toFixed(2)} / ${attendus[j + 1]} ${ok1.toFixed(2)}`);
+        }
+        controler(ctx, cascade.length === 0, `chapitre ${i + 1} : entrée des logos en cascade, ${ORBITE.cascade} ms d'écart`, cascade.join(', '));
+
         await allerA(page, ch.debut + 1800);
         e = await lire(page);
         const titre = e.titres.find((x) => x.nom === ch.cle);
         const phrase = e.phrases.find((x) => x.nom === ch.cle);
-        const tuiles = visibles(e.tuiles);
-        const noms = tuiles.map((x) => x.nom);
-        const autres = visibles(e.tuiles, 0.05).filter((x) => x.chapitre !== ch.cle);
-        controler(ctx, titreAvant.o < 0.05, `chapitre ${i + 1} : titre encore absent 300 ms avant son début`, titreAvant.o.toFixed(2));
+        const logos = logosOrbite(e);
+        const presents = logos.filter((x) => x.o > 0.4);
+        const noms = presents.map((x) => x.nom);
+        const autres = logos.filter((x) => x.o > 0.02 && x.chapitre !== ch.cle);
         controler(
             ctx,
             titre.o > 0.95 && titre.texte === ch.titre && phrase.o > 0.95 && phrase.texte === ch.phrase && visibles(e.titres, 0.05).length === 1 && visibles(e.phrases, 0.05).length === 1,
@@ -382,19 +504,66 @@ for (const width of LARGEURS) {
         );
         controler(
             ctx,
-            JSON.stringify(noms) === JSON.stringify(attendus) && tuiles.every((x) => x.image?.chargee) && autres.length === 0,
-            `chapitre ${i + 1} : logos ${attendus.join(', ')}, images chargées, et eux seuls`,
-            JSON.stringify(tuiles.map((x) => [x.nom, x.image?.chargee])) + (autres.length ? ` autres : ${autres.map((x) => x.nom)}` : ''),
+            JSON.stringify(noms) === JSON.stringify(attendus) && presents.every((x) => x.image?.chargee) && autres.length === 0,
+            `chapitre ${i + 1} : logos ${attendus.join(', ')} sur l'orbite, images chargées, et eux seuls`,
+            JSON.stringify(presents.map((x) => [x.nom, x.o.toFixed(2), x.image?.chargee])) + (autres.length ? ` autres : ${autres.map((x) => x.nom)}` : ''),
         );
-        // Placement : dans la zone visible, ni sur le titre ni sur la phrase, ni sur le hero, ni entre elles.
-        const horsZone = tuiles.filter((x) => !dans(x.r, e.cadre)).map((x) => x.nom);
-        const surTexte = tuiles.filter((x) => recouvre(x.r, titre.r) || recouvre(x.r, phrase.r)).map((x) => x.nom);
-        const surHero = tuiles.flatMap((x) => e.hero.filter((h) => recouvre(x.r, h)).map((h) => `${x.nom}/${h.t}`));
-        const entreElles = tuiles.flatMap((x, a) => tuiles.slice(a + 1).filter((y) => recouvre(x.r, y.r)).map((y) => `${x.nom}/${y.nom}`));
-        controler(ctx, horsZone.length === 0, `chapitre ${i + 1} : tuiles entièrement dans la partie visible du cadre`, horsZone.join(', '));
-        controler(ctx, surTexte.length === 0, `chapitre ${i + 1} : aucune tuile sur le titre ni sur la phrase`, surTexte.join(', '));
-        controler(ctx, surHero.length === 0, `chapitre ${i + 1} : aucune tuile sur les textes ou boutons du hero`, surHero.slice(0, 4).join(', '));
-        controler(ctx, entreElles.length === 0, `chapitre ${i + 1} : tuiles sans recouvrement entre elles`, entreElles.join(', '));
+
+        // Tout le chapitre, toutes les 250 ms : angles, plans, zone visible, textes.
+        const angles = [];
+        const repartition = [];
+        const plans = [];
+        const horsZone = new Set();
+        const surTexte = new Set();
+        const surHero = new Set();
+        const memePlan = new Set();
+        const fin = (CHAPITRES[i + 1]?.debut ?? FINALE) + 100;
+        for (let t = ch.debut + ORBITE.decalage + 100; t <= fin; t += 250) {
+            await allerA(page, t);
+            e = await lire(page);
+            const tit = e.titres.find((x) => x.nom === ch.cle);
+            const phr = e.phrases.find((x) => x.nom === ch.cle);
+            const l = logosOrbite(e).filter((x) => x.o > 0.02);
+            const premier = l.find((x) => x.o > 0.3);
+            for (const x of l) {
+                const j = attendus.indexOf(x.nom);
+                const attendu = ORBITE.angleDepart + (DEUX_PI * j) / n + W_ORBITE * t;
+                const mesure = angleMesure(e, x);
+                angles.push(ecartAngle(mesure, attendu));
+                if (premier && premier !== x && x.o > 0.3) {
+                    const j0 = attendus.indexOf(premier.nom);
+                    repartition.push(ecartAngle(mesure - angleMesure(e, premier), (DEUX_PI * (j - j0)) / n));
+                }
+                if (x.o > 0.3) rotation.push({ t, phase: mesure - ORBITE.angleDepart - (DEUX_PI * j) / n });
+                const prof = Math.sin(mesure);
+                if (x.o > 0.3 && Math.abs(prof) > 0.6) plans.push({ nom: x.nom, prof, devant: x.devant, echelle: x.echelle, flouAvant: x.avant.flou, flouArriere: x.arriere.flou });
+                if (!dans(x.r, e.cadre)) horsZone.add(x.nom);
+                if (recouvre(x.r, tit.r) || recouvre(x.r, phr.r)) surTexte.add(`${x.nom} à ${t} ms`);
+                for (const h of e.hero) if (recouvre(x.r, h)) surHero.add(`${x.nom}/${h.t}`);
+            }
+            for (const [a, x] of l.entries()) for (const y of l.slice(a + 1)) if (recouvre(x.r, y.r) && x.devant === y.devant && x.o > 0.3 && y.o > 0.3) memePlan.add(`${x.nom}/${y.nom} à ${t} ms`);
+        }
+        const pire = Math.max(...angles);
+        const pireEcart = Math.max(...repartition);
+        controler(ctx, angles.length > 10 && pire < TOLERANCE_ANGLE, `chapitre ${i + 1} : chaque logo à son angle sur l'orbite (écart maximal ${pire.toFixed(4)} rad sur ${angles.length} relevés)`);
+        controler(ctx, repartition.length > 10 && pireEcart < TOLERANCE_ECART, `chapitre ${i + 1} : logos répartis régulièrement, à ${Math.round(360 / n)}° les uns des autres (écart maximal ${pireEcart.toFixed(4)} rad)`);
+        const devant = plans.filter((x) => x.prof > 0);
+        const derriere = plans.filter((x) => x.prof < 0);
+        controler(
+            ctx,
+            devant.length > 0 && derriere.length > 0 &&
+                devant.every((x) => x.devant && x.echelle > 0.95 && x.flouAvant === 0) &&
+                derriere.every((x) => !x.devant && x.echelle < 0.86 && x.flouArriere > 0),
+            `chapitre ${i + 1} : devant le téléphone, logos nets et plus grands ; derrière, plus petits et flous (${devant.length} et ${derriere.length} relevés)`,
+            JSON.stringify(plans.filter((x) => (x.prof > 0) !== x.devant).slice(0, 2)),
+        );
+        controler(ctx, horsZone.size === 0, `chapitre ${i + 1} : tuiles entièrement dans la partie visible du cadre, sur tout le tour`, [...horsZone].join(', '));
+        controler(ctx, surTexte.size === 0, `chapitre ${i + 1} : aucune tuile sur le titre ni sur la phrase, sur tout le tour`, [...surTexte].slice(0, 4).join(', '));
+        controler(ctx, surHero.size === 0, `chapitre ${i + 1} : aucune tuile sur les textes ou boutons du hero`, [...surHero].slice(0, 4).join(', '));
+        controler(ctx, memePlan.size === 0, `chapitre ${i + 1} : deux tuiles ne se croisent que l'une devant, l'autre derrière`, [...memePlan].slice(0, 4).join(', '));
+
+        await allerA(page, ch.debut + 1800);
+        e = await lire(page);
         const textesHorsZone = [titre, phrase].filter((x) => !dans(x.r, e.cadre)).map((x) => x.texte);
         const textesSurHero = [titre, phrase].flatMap((x) => e.hero.filter((h) => recouvre(x.r, h, 2)).map((h) => `${x.texte.slice(0, 12)}/${h.t}`));
         controler(ctx, textesHorsZone.length === 0 && textesSurHero.length === 0, `chapitre ${i + 1} : titre et phrase dans le cadre, à distance des textes du hero`, [...textesHorsZone, ...textesSurHero].join(', '));
@@ -403,6 +572,14 @@ for (const width of LARGEURS) {
         const cPhrase = await contrasteMinimal(page, `${SEL} [data-phrase="${ch.cle}"]`);
         controler(ctx, cTitre >= 4.5 && cPhrase >= 4.5, `chapitre ${i + 1} : contraste AA du titre (${cTitre.toFixed(2)}) et de la phrase (${cPhrase.toFixed(2)})`);
     }
+    // Rotation unique : même phase (vitesse × temps) pour tous les logos de tous les chapitres,
+    // sans arrêt ni redémarrage aux changements de chapitre.
+    const derive = rotation.map((x) => ecartAngle(x.phase, W_ORBITE * x.t));
+    controler(
+        ctx,
+        rotation.length > 40 && Math.max(...derive) < TOLERANCE_ANGLE,
+        `rotation continue à vitesse constante de ${(CHAPITRES[0].debut / 1000).toFixed(1)} à ${(FINALE / 1000).toFixed(1)} s, sans redémarrage d'un chapitre à l'autre (écart maximal ${Math.max(...derive).toFixed(4)} rad)`,
+    );
 
     // Finale : téléphone réduit, tuile du logo et accroche, grille des logos, légende.
     await allerA(page, 19600);
@@ -681,6 +858,8 @@ for (const [largeur, hauteur, densite, reduit] of [
     } else {
         const ecart = octets - POIDS_V023[largeur];
         controler(ctx, octets <= POIDS_V023[largeur] + MARGE_POIDS, `accueil : ${(octets / 1024).toFixed(0)} Ko, ${ecart >= 0 ? '+' : ''}${(ecart / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
+        const ecart024 = octets - POIDS_V024[largeur];
+        controler(ctx, octets <= POIDS_V024[largeur] + MARGE_POIDS_V024, `accueil : ${ecart024 >= 0 ? '+' : ''}${(ecart024 / 1024).toFixed(1)} Ko par rapport à la v0.24 (limite +10 Ko)`, `${octets} octets`);
         controler(
             ctx,
             animation.length > 0 && premierAffichage !== null && animation.every((a) => a.t > premierAffichage),
