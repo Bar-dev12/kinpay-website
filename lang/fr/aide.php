@@ -12,6 +12,13 @@
 
 return [
 
+    'ouverture' => [
+        'surtitre' => "Centre d'aide :marque",
+        'titre' => 'Comment pouvons-nous vous aider ?',
+        'texte' => 'Les réponses aux questions courantes, classées par sujet.',
+        'recherche' => 'Rechercher une question, un service...',
+    ],
+
     'categories' => [
         ['id' => 'codes', 'title' => 'Codes de vérification', 'description' => 'Recevoir et utiliser un code de vérification.', 'icon' => 'KeyRound'],
         ['id' => 'identity', 'title' => 'Identité et limites', 'description' => "Vérifier son identité et comprendre ses limites.", 'icon' => 'BadgeCheck'],

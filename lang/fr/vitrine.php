@@ -12,6 +12,9 @@
  * animation_hero : première scène animée du hero, le téléphone entouré des
  * logos des services, en quatre chapitres puis une grille finale. Les noms
  * des logos sont dans resources/js/config/hero-animation.ts.
+ *
+ * illustrations : textes des écrans dessinés des sections (accueil, À propos).
+ * Ce sont des exemples : commerçant et montant déjà montrés dans scene_pos.
  */
 
 return [
@@ -83,6 +86,45 @@ return [
 
         // Partie de la légende pour lecteur d'écran qui décrit cette scène.
         'legende' => "Application Marchand sur terminal de paiement (POS) : le terminal imprime un reçu de paiement, transaction réussie. Fonctions : paiement par puce NFC, paiement Mobile Money, paiement Carte bancaire, historique des transactions, retrait des fonds. Vitesse d'impression 80 mm/s, rouleau papier 40 mm, découpe papier bidirectionnelle.",
+    ],
+
+    'illustrations' => [
+        'mention' => "Écrans d'illustration, avec des noms et des montants d'exemple.",
+        'depot' => [
+            'titre' => 'Vous déposez',
+            'montant' => '25,00 USD',
+            'validation' => 'Validez la demande sur votre téléphone',
+        ],
+        'envoi' => [
+            'destinataire' => 'Destinataire',
+            'nom' => 'Votre proche',
+            'titre' => 'Vous envoyez',
+            'montant' => '25,00 USD',
+            'frais' => 'Frais',
+            'total' => 'Total débité',
+            'affiche' => 'Affiché',
+            'confirmer' => 'Confirmer',
+            'pin' => 'Votre PIN',
+        ],
+        'paiement' => [
+            'marchand' => 'Boutique Gombe',
+            'confirme' => 'Paiement confirmé',
+            'montant' => '25,00 USD',
+        ],
+        'comptoir' => [
+            'encaisser' => 'À encaisser',
+            'payer' => 'Vous payez',
+            'montant' => '25,00 USD',
+            'marchand' => 'Boutique Gombe',
+            'recu' => 'Voir le reçu',
+        ],
+        'accord' => [
+            'total' => 'Total débité affiché',
+            'question' => "Confirmer l'envoi ?",
+            'aucun' => 'Aucun',
+            'envoi' => 'envoi ni retrait',
+            'pin' => 'sans votre PIN',
+        ],
     ],
 
 ];

@@ -11,6 +11,13 @@
 
 return [
 
+    'ouverture' => [
+        'surtitre' => 'Services :marque',
+        'titre' => "Un solde, et tout ce qu'il permet.",
+        'texte' => "À quoi sert chaque service, comment l'utiliser, et ce qu'il faut avoir sous la main avant de commencer.",
+        'creer' => 'Créer un compte',
+    ],
+
     'rubriques' => [
         'sert' => 'À quoi ça sert',
         'etapes' => "Comment l'utiliser",

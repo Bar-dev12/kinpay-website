@@ -38,6 +38,7 @@ import { BOUTON_ROND, CARTE, PUCE, Section, type Fond } from '@/Components/Blocs
 import { fondLogo } from '@/Components/LogoService';
 import { LOGOS, sourcesLogo, type CleLogo } from '@/config/logos';
 import { COURBES, MOTION } from '@/config/motion';
+import { useFlotteSiVisible } from '@/lib/flotte';
 import { mouvementReduit } from '@/lib/mouvement';
 import { useTextes } from '@/lib/vitrine';
 
@@ -98,29 +99,6 @@ function LogoMoyen({ nom, logo, charger }: { nom: string; logo: CleLogo; charger
 }
 
 const PAR_PAGE = 6;
-
-/** Pose data-flotte sur l'élément tant qu'il est à l'écran et que l'onglet est visible. */
-function useFlotteSiVisible<T extends HTMLElement>(actif: boolean) {
-    const ref = useRef<T>(null);
-    useEffect(() => {
-        const el = ref.current;
-        if (!el || !actif || typeof IntersectionObserver !== 'function') return;
-        let visible = false;
-        const appliquer = () => el.toggleAttribute('data-flotte', visible && document.visibilityState === 'visible');
-        const observateur = new IntersectionObserver(([entree]) => {
-            visible = entree.isIntersecting;
-            appliquer();
-        });
-        observateur.observe(el);
-        document.addEventListener('visibilitychange', appliquer);
-        return () => {
-            observateur.disconnect();
-            document.removeEventListener('visibilitychange', appliquer);
-            el.removeAttribute('data-flotte');
-        };
-    }, [actif]);
-    return ref;
-}
 
 type ProprietesCarte = {
     pays: Pays;
@@ -412,7 +390,7 @@ export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
                             className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold transition-all ${
                                 page === n
                                     ? 'bg-[#0646D8] text-white shadow-[0_8px_16px_-6px_rgba(6,70,216,0.6)]'
-                                    : 'border border-[#071A4D]/10 bg-white text-[#667085] hover:bg-[#EEF4FF]'
+                                    : 'border border-[#071A4D]/10 bg-white text-texte hover:bg-[#EEF4FF]'
                             }`}
                         >
                             {n + 1}
@@ -428,7 +406,7 @@ export default function SectionCouverture({ fond = 'brume' }: { fond?: Fond }) {
                 </p>
             </div>
 
-            <p className="mx-auto mt-8 max-w-3xl text-center text-[13px] leading-5 text-[#667085]">{textes.note}</p>
+            <p className="mx-auto mt-8 max-w-3xl text-center text-[13px] leading-5 text-texte">{textes.note}</p>
         </Section>
     );
 }

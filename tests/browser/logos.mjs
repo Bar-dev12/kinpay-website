@@ -16,7 +16,7 @@
  *    (le nom du service est dans la légende de l'animation).
  * 3. Poids de l'accueil : pas plus de 150 Ko au-dessus de celui de la v0.16, pas
  *    plus de 60 Ko au-dessus de celui de la v0.23 (animation du téléphone avec les
- *    logos), pas plus de 10 Ko au-dessus de celui de la v0.24 (orbite des logos),
+ *    logos), pas plus de 100 Ko au-dessus de celui de la v0.26 (nouvelles sections),
  *    et les logos de l'animation ne sont demandés qu'après le premier
  *    affichage. Les marges propres à la v0.21 et à la v0.22 sont remplacées par
  *    celle de la v0.23, mesurée après elles.
@@ -58,12 +58,13 @@ const MARGE_POIDS = 150 * 1024;
 /** Poids de l'accueil sur la v0.23 (même mesure) et marge admise pour l'animation du téléphone. */
 const POIDS_V023 = { 1440: 809_783, 390: 824_385 };
 const MARGE_POIDS_V023 = 60 * 1024;
-/** Poids de l'accueil sur la v0.24 (même mesure) et marge admise pour l'orbite des logos. */
-const POIDS_V024 = { 1440: 809_251, 390: 824_348 };
-const MARGE_POIDS_V024 = 10 * 1024;
-/** Poids à la v0.25 (octets transférés) : la branche hero-mobile-logos ajoute 5 Ko au plus. */
-const POIDS_V025 = { 1440: 809_746, 390: 824_342 };
-const MARGE_POIDS_V025 = 5 * 1024;
+/**
+ * Poids de l'accueil sur la v0.26 (même mesure) et marge admise pour les nouvelles
+ * sections (refonte v0.27). Remplace les marges de 10 Ko sur la v0.24 et
+ * de 5 Ko sur la v0.25, qui ne portaient que sur l'animation du hero.
+ */
+const POIDS_V026 = { 1440: 810_518, 390: 828_357 };
+const MARGE_POIDS_V026 = 100 * 1024;
 /** Logos que seule l'animation du hero demande (les autres servent aussi dans « Nos services »). */
 const LOGOS_ANIMATION = /\/images\/(logos\/web\/(m-pesa|airtel-money|orange-money|afrimoney|mtn-momo|equity-bcdc|rawbank|western-union-icone|moneygram)-\d+\.webp|paiements\/(ethereum|tether-usdt)\.svg)$/;
 
@@ -319,10 +320,8 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
     verifier(octets <= limite, `${largeur} px : ${(octets / 1024).toFixed(0)} Ko, pour ${(POIDS_V016[largeur] / 1024).toFixed(0)} Ko sur la v0.16 (limite ${(limite / 1024).toFixed(0)} Ko)`);
     const limite023 = POIDS_V023[largeur] + MARGE_POIDS_V023;
     verifier(octets <= limite023, `${largeur} px : ${(octets - POIDS_V023[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V023[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
-    const limite024 = POIDS_V024[largeur] + MARGE_POIDS_V024;
-    verifier(octets <= limite024, `${largeur} px : ${(octets - POIDS_V024[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V024[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.24 (limite +10 Ko)`, `${octets} octets`);
-    const limite025 = POIDS_V025[largeur] + MARGE_POIDS_V025;
-    verifier(octets <= limite025, `${largeur} px : ${(octets - POIDS_V025[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V025[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.25 (limite +5 Ko)`, `${octets} octets`);
+    const limite026 = POIDS_V026[largeur] + MARGE_POIDS_V026;
+    verifier(octets <= limite026, `${largeur} px : ${(octets - POIDS_V026[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V026[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.26 (limite +100 Ko)`, `${octets} octets`);
     verifier(animation.length > 0 && premierAffichage !== null && animation.every((t) => t > premierAffichage), `${largeur} px : les logos de l'animation sont demandés après le premier affichage`, `${animation.length} demande(s)`);
     await contexte.close();
 }

@@ -2,13 +2,14 @@ import { ShieldCheck, Lock } from 'lucide-react';
 import { BoutonsBoutiques, CONTENEUR, useBoutiquesDisponibles } from '@/Components/Blocs';
 import { COMPANY } from '@/config/company';
 
-export default function TrustBar() {
+/** `marge` : marge au-dessus du bandeau, quand la bande précédente n'est pas blanche. */
+export default function TrustBar({ marge = false }: { marge?: boolean }) {
     const boutiques = useBoutiquesDisponibles();
     return (
-        <section className="pb-8 md:pb-12">
+        <section className={`bg-white pb-14 md:pb-20 lg:pb-24 ${marge ? 'pt-14 md:pt-20' : ''}`}>
             <div className={CONTENEUR}>
 
-                <div className={`flex flex-col gap-6 rounded-2xl bg-[#0646D8] px-5 py-5 text-white lg:flex-row lg:items-center ${boutiques ? 'lg:justify-between' : 'lg:justify-center lg:gap-12'}`}>
+                <div className={`flex flex-col gap-6 rounded-carte bg-[#0646D8] px-5 py-6 shadow-carte text-white lg:flex-row lg:items-center ${boutiques ? 'lg:justify-between' : 'lg:justify-center lg:gap-12'}`}>
 
                     {/* Bloc 1 */}
                     <div className="flex items-center gap-4">

@@ -37,10 +37,10 @@ export const REGLES = {
     images: '.overflow-hidden > img.object-cover',
 
     /** Cartes : éclairage projecteur qui suit la souris ; élévation pour celles qui sont des liens. */
-    cartes: ':is(.rounded-2xl, .rounded-3xl):is(.border, .shadow-sm, .bg-white):not(input, textarea, :has(> img:only-child))',
+    cartes: ':is(.carte-section, .ligne-service), :is(.rounded-2xl, .rounded-3xl):is(.border, .shadow-sm, .bg-white):not(input, textarea, :has(> img:only-child))',
 
     /** Boutons et badges : survol et pression nets. */
-    boutons: 'a.bg-black, :is(a, button)[class*="bg-[#0646D8]"], :is(a, button).bg-white.rounded-xl',
+    boutons: 'a.bg-black, :is(a, button)[class*="bg-[#0646D8]"], :is(a, button):is(.bg-white, .bg-or).rounded-xl',
 
     /** Liens et boutons avec une flèche, qui glisse au survol. */
     fleches: ':is(a, button):not(.group):has(svg.lucide-arrow-right)',

@@ -38,6 +38,7 @@ export interface FicheService {
 }
 
 export interface TextesServices {
+    ouverture: { surtitre: string; titre: string; texte: string; creer: string };
     rubriques: { sert: string; etapes: string; prerequis: string; moyens: string; savoir: string };
     details: string;
     fiches: Record<string, FicheService>;

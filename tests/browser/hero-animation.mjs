@@ -27,7 +27,7 @@
  * Contrôles ajoutés, à toutes les largeurs : deux tuiles voisines devant le téléphone
  * ne se recouvrent jamais (même en fondu) ; plus petit côté d'une tuile de l'orbite de
  * 24 px au moins à l'échelle 1 ; aucune tuile sur la boîte entière des titres et
- * paragraphes du hero ; poids de l'accueil 5 Ko au plus de plus que la v0.25.
+ * paragraphes du hero ; poids de l'accueil 100 Ko au plus de plus que la v0.26.
  *   1. débordement, cadre réservé, décalages de mise en page ;
  *   2. pour chaque largeur : introduction ; chaque chapitre à son instant, avec son
  *      titre, sa phrase et ses logos (images chargées), et lui seul ; tuiles dans la
@@ -39,8 +39,8 @@
  *   3. pause hors écran, onglet masqué, commande de pause au clavier, légende ;
  *   4. fluidité sur une boucle complète (ordinateur, et mobile au processeur ×4) ;
  *   5. mouvement réduit : image fixe du téléphone, aucune tuile ni grille ;
- *   6. poids de l'accueil (60 Ko au plus de plus que la v0.23, 10 Ko au plus de plus
- *      que la v0.24, 5 Ko au plus de plus que la v0.25) et chargement des
+ *   6. poids de l'accueil (60 Ko au plus de plus que la v0.23, 100 Ko au plus
+ *      de plus que la v0.26) et chargement des
  *      logos après le premier affichage, aucun en mouvement réduit ;
  *   7. aucune fuite : après avoir quitté l'accueil par la navigation du site, plus
  *      aucun minuteur, rappel d'image (requestAnimationFrame), observateur ni attente
@@ -121,12 +121,13 @@ const MANQUANTS = ['USDC', 'BNB', 'Solana'];
 /** Poids de l'accueil sur la v0.23 (octets transférés, page parcourue en entier) et marge admise. */
 const POIDS_V023 = { 1440: 809_783, 390: 824_385 };
 const MARGE_POIDS = 60 * 1024;
-/** Poids de l'accueil sur la v0.24 (même mesure) et marge admise pour l'orbite (branche hero-orbite). */
-const POIDS_V024 = { 1440: 809_251, 390: 824_348 };
-const MARGE_POIDS_V024 = 10 * 1024;
-/** Poids de l'accueil à la v0.25 (octets transférés), et marge de la branche hero-mobile-logos. */
-const POIDS_V025 = { 1440: 809_746, 390: 824_342 };
-const MARGE_POIDS_V025 = 5 * 1024;
+/**
+ * Poids de l'accueil sur la v0.26 (même mesure) et marge admise pour les nouvelles
+ * sections (refonte v0.27). Remplace les marges de 10 Ko sur la v0.24 et
+ * de 5 Ko sur la v0.25, qui ne portaient que sur l'animation du hero.
+ */
+const POIDS_V026 = { 1440: 810_518, 390: 828_357 };
+const MARGE_POIDS_V026 = 100 * 1024;
 /** Plus petit côté d'une tuile de l'orbite à l'échelle 1 (px), et écart minimal entre tuiles devant le téléphone. */
 const TUILE_MIN = 24;
 
@@ -881,14 +882,15 @@ for (const [largeur, hauteur, densite, reduit] of [
     await parcourir(page);
     await page.waitForTimeout(3500);
     if (reduit) {
-        controler(ctx, animation.length === 0, 'aucun logo de l’animation demandé en mouvement réduit', animation.map((a) => a.url).join(', '));
+        // « Déposez, envoyez, payez. » montre trois des mêmes logos, plus bas dans la page : seules les demandes sans image hors du hero comptent.
+        const ailleurs = await page.$$eval('main img, section img', (imgs) => imgs.filter((i) => !i.closest('[data-hero-animation]')).map((i) => i.currentSrc));
+        const fautives = animation.filter((a) => !ailleurs.includes(a.url));
+        controler(ctx, fautives.length === 0, 'aucun logo demandé par l’animation en mouvement réduit', fautives.map((a) => a.url).join(', '));
     } else {
         const ecart = octets - POIDS_V023[largeur];
         controler(ctx, octets <= POIDS_V023[largeur] + MARGE_POIDS, `accueil : ${(octets / 1024).toFixed(0)} Ko, ${ecart >= 0 ? '+' : ''}${(ecart / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
-        const ecart024 = octets - POIDS_V024[largeur];
-        controler(ctx, octets <= POIDS_V024[largeur] + MARGE_POIDS_V024, `accueil : ${ecart024 >= 0 ? '+' : ''}${(ecart024 / 1024).toFixed(1)} Ko par rapport à la v0.24 (limite +10 Ko)`, `${octets} octets`);
-        const ecart025 = octets - POIDS_V025[largeur];
-        controler(ctx, octets <= POIDS_V025[largeur] + MARGE_POIDS_V025, `accueil : ${ecart025 >= 0 ? '+' : ''}${(ecart025 / 1024).toFixed(1)} Ko par rapport à la v0.25 (limite +5 Ko)`, `${octets} octets`);
+        const ecart026 = octets - POIDS_V026[largeur];
+        controler(ctx, octets <= POIDS_V026[largeur] + MARGE_POIDS_V026, `accueil : ${ecart026 >= 0 ? '+' : ''}${(ecart026 / 1024).toFixed(1)} Ko par rapport à la v0.26 (limite +100 Ko)`, `${octets} octets`);
         controler(
             ctx,
             animation.length > 0 && premierAffichage !== null && animation.every((a) => a.t > premierAffichage),

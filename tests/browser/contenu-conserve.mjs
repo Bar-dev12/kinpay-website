@@ -20,7 +20,8 @@
  *
  * Le relevé se fait après avoir parcouru toute la page et laissé les
  * apparitions se terminer. Le texte mouvant de la scène du hero et les copies
- * techniques (data-motion-clone) sont écartés.
+ * techniques (data-motion-clone) sont écartés, comme le caractère invisible
+ * (U+2060) qui garde entiers les mots à trait d'union des grands titres.
  *
  *   node tests/browser/contenu-conserve.mjs
  *
@@ -67,7 +68,7 @@ export async function releverContenu(page) {
         document.head.appendChild(style);
         const lignes = document.body.innerText
             .split('\n')
-            .map((l) => l.replace(/\s+/g, ' ').trim())
+            .map((l) => l.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim())
             .filter(Boolean);
         style.remove();
 
@@ -129,6 +130,18 @@ export const REMPLACEMENTS = {
         // badges comme celui de la Couverture. Texte source identique, sans mise en capitales.
         ASSISTANCE: ['Assistance'],
         'QUESTIONS FRÉQUENTES': ['Questions fréquentes'],
+        // Haut des pages intérieures (refonte v0.27) : nouveau composant Ouverture.
+        // Transactions et Aide : même titre, sur une seule ligne de texte.
+        'Toutes vos transactions': ['Toutes vos transactions dans une seule application'],
+        'Comment pouvons-nous': ['Comment pouvons-nous vous aider ?'],
+        "Trouvez rapidement les réponses à vos questions sur L-KinPay, les paiements, les transferts, Mobile Money, E-SIM et bien plus.": [
+            'Les réponses aux questions courantes, classées par sujet.',
+        ],
+        // Services : titre et texte refaits (le début de l'ancien titre est dans RETRAITS).
+        'Pour tous vos besoins financiers': ["Un solde, et tout ce qu'il permet."],
+        "Paiement, transfert d'argent, Mobile Money et E-SIM internationale dans une seule application.": [
+            "À quoi sert chaque service, comment l'utiliser, et ce qu'il faut avoir sous la main avant de commencer.",
+        ],
     },
     liens: {
         // Écart déjà consigné (correctifs de l'accueil) : le lien « Contact » mène au formulaire.
@@ -177,8 +190,13 @@ const RESEAUX = "réseau social sans adresse réelle dans config/vitrine.php (li
 const SANS_FICHIER = 'image absente du dépôt, remplacée par un pictogramme';
 const BADGES =
     "hero de l'accueil (branche style-sections, décision de Patrick) : les boutons sont remplacés par des badges de boutiques, dont le texte est dans l'image ; le nom accessible des liens est inchangé";
+const TITRE_REUNI = "fin d'un titre de page, réunie à son début sur une seule ligne de texte (refonte v0.27, voir REMPLACEMENTS)";
+const FOND_PLEIN = 'image de fond du haut de page, remplacée par le bleu de marque (refonte v0.27)';
 export const RETRAITS = {
     lignes: {
+        'dans une seule application': TITRE_REUNI,
+        'vous aider ?': TITRE_REUNI,
+        'Une plateforme unique': "début de l'ancien titre de la page Services, remplacé (refonte v0.27)",
         'Google Play': BOUTIQUES,
         'App Store': BOUTIQUES,
         "Télécharger l'app": BOUTIQUES,
@@ -209,7 +227,10 @@ export const RETRAITS = {
         '/images/services/esim-global.png': SANS_FICHIER,
         '/images/services/esim-activation.png': SANS_FICHIER,
     },
-    fonds: {},
+    fonds: {
+        '/images/services/services-hero2.png': FOND_PLEIN,
+        '/images/transactions/transaction-bg.png': FOND_PLEIN,
+    },
 };
 
 /**

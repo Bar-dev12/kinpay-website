@@ -10,20 +10,29 @@
  *   2 bis. Accueil, aux six largeurs : ordre exact des sections après le hero
  *      (Nos services, Chiffres clés, Couverture, puis les autres dans leur ordre
  *      relatif), affichées dans cet ordre ; deux bandes voisines n'ont jamais le
- *      même fond, sauf quand un panneau bleu les sépare.
+ *      même fond, sauf quand un panneau bleu les sépare. Depuis la
+ *      refonte v0.27 : « Déposez, envoyez, payez. » (#gestes) et les
+ *      commerçants (#commercants, bande sombre) suivent la Couverture et
+ *      remplacent « Pour qui ? » ; la page finit par « Rapprochez-vous de ceux
+ *      qui comptent. », qui remplace le panneau « Ouvrir votre compte ».
  *   3. Sur les cinq pages, hors hero, barre de sous-navigation et pied de page :
  *      - têtes de section : chaque titre h2 est dans une tête commune
  *        (.tete-section, composant TeteSection), sauf les titres de carte
- *        (.carte-section) et ceux des panneaux bleus ; titre 700, #071A4D,
- *        36 px dès 768 px (24 px dessous, 18 px pour les têtes compactes de
- *        Nos services et Chiffres clés) ; sous-titre #667085, 18 px dès 768 px
- *        (14 px dessous) ; badge en pilule, 13 px, #0646D8 ; conteneur de
- *        1152 px au plus ;
- *      - bandes : fond blanc ou brume (#F7F9FC), alternés d'une tête de section
- *        à la suivante ; marges de 64 px dès 768 px, 40 px dessous (sauf les
- *        bandes compactes sous 768 px) ;
+ *        (.carte-section), ceux des panneaux bleus et ceux des sections à deux
+ *        colonnes, de la bande sombre et de la fin de page, qui portent la même
+ *        classe .titre-section ; titre 600, #071A4D (blanc sur fond sombre et
+ *        dans le panneau bleu de Nos services dès 768 px), 46 px dès 1024 px,
+ *        32 px sous 768 px (18 px pour les têtes compactes de Nos services et
+ *        Chiffres clés) ; sous-titre #475467, 18 px dès 768 px (16 px
+ *        dessous) ; badge en pilule, 13 px, #0646D8 ; conteneur de 1152 px au
+ *        plus (1280 px pour les deux sections larges, Nos services et
+ *        « Déposez, envoyez, payez. ») ;
+ *      - bandes : fond blanc, brume (#EAF1FF) ou nuit (commerçants), jamais deux
+ *        fois le même à la suite ; marges de 96 px dès 1024 px, 56 px sous
+ *        768 px (48 px pour Nos services sur ordinateur ; les bandes compactes
+ *        gardent leurs marges propres sous 768 px) ;
  *      - cartes (.carte-section, constantes CARTE et CARTE_CADRE) : rayon de
- *        16 px, filet de 1 px #EEF2F6, fond blanc, ombre ; plus aucune carte à
+ *        20 px, filet de 1 px #DCE7FD, fond blanc, ombre ; plus aucune carte à
  *        l'ancien filet #E4E7EC ni à rayon de 24 px avec filet.
  *   4. Aux six largeurs (360, 390, 412, 768, 1280, 1440) et sur les cinq pages :
  *      aucun débordement horizontal, aucune image cassée, aucune erreur de
@@ -32,7 +41,9 @@
  *      conservées pour que les chiffres restent visibles à l'ouverture),
  *      contraste AA ; liens et boutons des bandes de 44 px au moins.
  *   5. Fluidité à 360 px, processeur ralenti ×4, en défilant chaque page ;
- *      CLS nul ; poids de chaque page au plus 50 Ko au-dessus de la v0.18.
+ *      CLS nul ; poids de chaque page au plus 100 Ko au-dessus de la v0.26
+ *      (budget de la refonte v0.27, qui remplace la marge de 50 Ko
+ *      sur la v0.18).
  *
  *   node tests/browser/style-sections.mjs
  *
@@ -51,12 +62,12 @@ const BASE = (process.env.BASE_URL ?? 'http://127.0.0.1:8190').replace(/\/$/, ''
 const PAGES = ['/', '/services', '/transactions', '/help', '/a-propos'];
 const LARGEURS = [360, 390, 412, 768, 1280, 1440];
 
-/** Poids de chaque page sur la v0.18 (octets transférés, page parcourue en entier). */
-const POIDS_V018 = {
-    1440: { '/': 792_066, '/services': 6_370_790, '/transactions': 16_689_683, '/help': 523_773, '/a-propos': 495_093 },
-    390: { '/': 808_309, '/services': 6_392_094, '/transactions': 16_699_127, '/help': 531_357, '/a-propos': 502_475 },
+/** Poids de chaque page sur la v0.26 (octets transférés, page parcourue en entier). */
+const POIDS_V026 = {
+    1440: { '/': 810_518, '/services': 6_372_482, '/transactions': 16_693_427, '/help': 520_049, '/a-propos': 491_737 },
+    390: { '/': 828_357, '/services': 6_394_862, '/transactions': 16_704_189, '/help': 527_633, '/a-propos': 499_119 },
 };
-const MARGE_POIDS = 50 * 1024;
+const MARGE_POIDS = 100 * 1024;
 
 let echecs = 0;
 const verifier = (condition, message, detail = '') => {
@@ -157,14 +168,15 @@ console.log('\n2 bis. Ordre des sections de l’accueil');
         '#services',
         'Chiffres clés',
         '#pays-couverts',
+        '#gestes',
+        '#commercants',
         'Une plateforme simple, rapide et sécurisée',
-        'Une opération, étape par étape',
-        'Pour qui ?',
-        'Sécurité et confiance',
-        'Questions fréquentes',
+        '#parcours',
+        '#securite',
+        '#questions',
         'Nous contacter',
-        'Ouvrir votre compte',
         'barre de confiance',
+        'Rapprochez-vous de ceux qui comptent.',
     ];
     for (const largeur of LARGEURS) {
         const { contexte, page } = await ouvrir(largeur, '/', { reducedMotion: 'reduce' });
@@ -174,7 +186,7 @@ console.log('\n2 bis. Ordre des sections de l’accueil');
                 .slice(1)
                 .map((s) => {
                     const h2 = s.querySelector('h2');
-                    const bleu = !!s.querySelector('[class*="bg-[#0646D8]"]');
+                    const bleu = !!s.querySelector(':scope > .mx-auto > [class*="bg-[#0646D8]"][class*="rounded-"]');
                     return {
                         nom: s.id ? `#${s.id}` : h2 ? h2.textContent.trim() : bleu ? 'barre de confiance' : '?',
                         fond: getComputedStyle(s).backgroundColor,
@@ -211,9 +223,15 @@ for (const largeur of [390, 1280]) {
             const visible = (el) => el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"]');
             const px = (v) => Math.round(parseFloat(v));
 
-            const titresHorsTete = [...main.querySelectorAll('h2')]
-                .filter((h) => visible(h) && !horsChamp(h) && !panneauBleu(h) && !h.closest('.carte-section') && !h.closest('.tete-section'))
-                .map((h) => h.textContent.trim().slice(0, 40));
+            const horsTete = [...main.querySelectorAll('h2')].filter((h) => visible(h) && !horsChamp(h) && !panneauBleu(h) && !h.closest('.carte-section') && !h.closest('.tete-section'));
+            const couleurTitre = (h) => (h.closest('[data-sombre]') || (large && h.closest('[data-panneau-services]')) ? 'rgb(255, 255, 255)' : 'rgb(7, 26, 77)');
+            // Hors d'une tête commune, un titre porte la même classe, donc le même style.
+            const titresHorsTete = horsTete
+                .filter((h) => {
+                    const st = getComputedStyle(h);
+                    return !h.classList.contains('titre-section') || px(st.fontSize) !== (large ? 46 : 32) || st.fontWeight !== '600' || st.color !== couleurTitre(h);
+                })
+                .map((h) => `${h.textContent.trim().slice(0, 40)} (${getComputedStyle(h).fontSize}, ${getComputedStyle(h).color})`);
 
             const tetes = [...main.querySelectorAll('.tete-section')].filter(visible);
             const tetesFautives = [];
@@ -221,38 +239,38 @@ for (const largeur of [390, 1280]) {
                 const h2 = t.querySelector('h2');
                 const st = getComputedStyle(h2);
                 const compacte = !!t.closest('#services') || t.textContent.includes('Chiffres clés');
-                const taille = large ? 36 : compacte ? 18 : 24;
+                const taille = large ? 46 : compacte ? 18 : 32;
                 const p = t.querySelector('p');
                 const badge = t.querySelector(':scope > span');
                 const conteneur = t.parentElement;
                 const fautes = [];
                 if (px(st.fontSize) !== taille) fautes.push(`titre ${st.fontSize}`);
-                if (st.fontWeight !== '700' || st.color !== 'rgb(7, 26, 77)') fautes.push(`titre ${st.fontWeight} ${st.color}`);
-                if (p && (px(getComputedStyle(p).fontSize) !== (large ? 18 : 14) || getComputedStyle(p).color !== 'rgb(102, 112, 133)')) fautes.push(`sous-titre ${getComputedStyle(p).fontSize}`);
+                if (st.fontWeight !== '600' || st.color !== couleurTitre(h2)) fautes.push(`titre ${st.fontWeight} ${st.color}`);
+                if (p && (px(getComputedStyle(p).fontSize) !== (large ? 18 : 16) || getComputedStyle(p).color !== 'rgb(71, 84, 103)')) fautes.push(`sous-titre ${getComputedStyle(p).fontSize}`);
                 if (badge && (parseFloat(getComputedStyle(badge).borderRadius) < 9999 || px(getComputedStyle(badge).fontSize) !== 13 || getComputedStyle(badge).color !== 'rgb(6, 70, 216)')) fautes.push('badge');
-                if (conteneur.getBoundingClientRect().width > 1152.5) fautes.push(`conteneur ${conteneur.getBoundingClientRect().width}`);
+                if (conteneur.getBoundingClientRect().width > (t.closest('#services, #gestes') ? 1280.5 : 1152.5)) fautes.push(`conteneur ${conteneur.getBoundingClientRect().width}`);
                 if (fautes.length) tetesFautives.push(`${h2.textContent.trim().slice(0, 30)} (${fautes.join(', ')})`);
             }
 
-            // Bandes portant une tête : fond, marges, alternance.
-            const bandesTetes = [...new Set(tetes.map((t) => t.closest('section')))];
-            const fonds = [];
+            // Bandes : fond et alternance sur toute la page ; marges de celles qui portent une tête.
+            const nomsFonds = { 'rgb(255, 255, 255)': 'blanc', 'rgb(234, 241, 255)': 'brume', 'rgb(4, 17, 58)': 'nuit' };
+            const suite = bandes.slice(1).filter((b) => !b.matches('.sticky') && !b.parentElement.closest('section'));
+            const separe = (b) => !!b?.querySelector(':scope > .mx-auto > [class*="bg-[#0646D8]"][class*="rounded-"]');
+            const fonds = suite.map((b) => nomsFonds[getComputedStyle(b).backgroundColor] ?? getComputedStyle(b).backgroundColor);
+            const alternance = fonds.every((f, i) => Object.values(nomsFonds).includes(f) && (i === 0 || f !== fonds[i - 1] || separe(suite[i]) || separe(suite[i - 1])));
             const bandesFautives = [];
-            for (const b of bandesTetes) {
+            for (const b of new Set(tetes.map((t) => t.closest('section')))) {
                 const st = getComputedStyle(b);
-                const fond = st.backgroundColor;
-                fonds.push(fond === 'rgb(255, 255, 255)' ? 'blanc' : fond === 'rgb(247, 249, 252)' ? 'brume' : fond);
                 const compacte = !large && (b.id === 'services' || b.textContent.includes('Chiffres clés'));
-                const marge = large ? 64 : 40;
+                const marge = large ? (b.id === 'services' ? 48 : 96) : 56;
                 if (!compacte && (px(st.paddingTop) !== marge || px(st.paddingBottom) !== marge)) bandesFautives.push(`${b.querySelector('h2').textContent.trim().slice(0, 25)} (${st.paddingTop} / ${st.paddingBottom})`);
             }
-            const alternance = fonds.every((f, i) => (f === 'blanc' || f === 'brume') && (i === 0 || f !== fonds[i - 1]));
 
             const cartes = [...main.querySelectorAll('.carte-section')].filter(visible);
             const cartesFautives = cartes
                 .filter((c) => {
                     const st = getComputedStyle(c);
-                    return st.borderTopLeftRadius !== '16px' || st.borderTopWidth !== '1px' || st.borderTopColor !== 'rgb(238, 242, 246)' || st.backgroundColor !== 'rgb(255, 255, 255)' || st.boxShadow === 'none';
+                    return st.borderTopLeftRadius !== '20px' || st.borderTopWidth !== '1px' || st.borderTopColor !== 'rgb(220, 231, 253)' || st.backgroundColor !== 'rgb(255, 255, 255)' || st.boxShadow === 'none';
                 })
                 .map((c) => c.textContent.trim().slice(0, 30));
             const anciennes = [...main.querySelectorAll('div, a, li, button, article')]
@@ -266,11 +284,11 @@ for (const largeur of [390, 1280]) {
             return { titresHorsTete, tetes: tetes.length, tetesFautives, fonds, alternance, bandesFautives, cartes: cartes.length, cartesFautives, anciennes };
         }, largeur >= 768);
         const cle = `${chemin} @ ${largeur}`;
-        verifier(r.tetes >= 1 && r.titresHorsTete.length === 0, `${cle} : ${r.tetes} têtes de section communes, aucun titre hors tête`, r.titresHorsTete.join(' | '));
-        verifier(r.tetesFautives.length === 0, `${cle} : titres, sous-titres et badges au style de Couverture`, r.tetesFautives.join(' | '));
-        verifier(r.alternance, `${cle} : bandes blanc / brume alternées`, r.fonds.join(' → '));
-        verifier(r.bandesFautives.length === 0, `${cle} : marges des bandes de ${largeur >= 768 ? 64 : 40} px`, r.bandesFautives.join(' | '));
-        verifier(r.cartesFautives.length === 0, `${cle} : ${r.cartes} cartes au style de Couverture`, r.cartesFautives.slice(0, 3).join(' | '));
+        verifier(r.tetes >= 1 && r.titresHorsTete.length === 0, `${cle} : ${r.tetes} têtes de section communes, titres hors tête au même style`, r.titresHorsTete.join(' | '));
+        verifier(r.tetesFautives.length === 0, `${cle} : titres, sous-titres et badges au style commun`, r.tetesFautives.join(' | '));
+        verifier(r.alternance, `${cle} : bandes de fonds alternés`, r.fonds.join(' → '));
+        verifier(r.bandesFautives.length === 0, `${cle} : marges des bandes de ${largeur >= 768 ? 96 : 56} px`, r.bandesFautives.join(' | '));
+        verifier(r.cartesFautives.length === 0, `${cle} : ${r.cartes} cartes au style commun`, r.cartesFautives.slice(0, 3).join(' | '));
         verifier(r.anciennes.length === 0, `${cle} : plus aucune carte à l’ancien style`, r.anciennes.slice(0, 3).join(' | '));
         await contexte.close();
     }
@@ -397,9 +415,9 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
         await page.goto(BASE + chemin, { waitUntil: 'networkidle' });
         await parcourir(page);
         await page.waitForTimeout(3500);
-        const reference = POIDS_V018[largeur][chemin];
+        const reference = POIDS_V026[largeur][chemin];
         const ecart = octets - reference;
-        verifier(ecart <= MARGE_POIDS, `${chemin} @ ${largeur} : ${(octets / 1024).toFixed(0)} Ko (${ecart >= 0 ? '+' : ''}${(ecart / 1024).toFixed(1)} Ko par rapport à la v0.18)`);
+        verifier(ecart <= MARGE_POIDS, `${chemin} @ ${largeur} : ${(octets / 1024).toFixed(0)} Ko (${ecart >= 0 ? '+' : ''}${(ecart / 1024).toFixed(1)} Ko par rapport à la v0.26)`);
         await contexte.close();
     }
 }

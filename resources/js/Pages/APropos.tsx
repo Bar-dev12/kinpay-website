@@ -1,104 +1,98 @@
-import { ArrowUpRight, History, Plus, Store } from 'lucide-react';
-import { CARTE, LienFleche, PanneauCompte, Pastille, Section } from '@/Components/Blocs';
+import { CONTENEUR, LienFleche, Section, bande } from '@/Components/Blocs';
 import Entete from '@/Components/Entete';
+import Final from '@/Components/Final';
 import Footer from '@/Components/Footer';
+import Ouverture from '@/Components/Ouverture';
+import SceneAccord from '@/Components/visuels/SceneAccord';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { useTextes } from '@/lib/vitrine';
 
-type Carte = { icone?: string; titre: string; texte: string };
+type Ligne = { titre: string; texte: string };
 
 /** Textes de la page (lang/fr/apropos.php). */
 type TextesAPropos = {
-    hero: { surtitre: string; titre: string; titre_cle: string; texte: string };
+    hero: { surtitre: string; titre: string; texte: string };
     mission: { titre: string; texte: string };
-    activite: { titre: string; texte: string; cartes: Carte[]; lien: string };
-    valeurs: { titre: string; texte: string; cartes: Carte[] };
+    activite: { titre: string; texte: string; cartes: Ligne[]; lien: string };
+    valeurs: { titre: string; texte: string; cartes: Ligne[] };
     securite: { titre: string; texte: string; lien: string };
     joindre: { titre: string; texte: string; ecrire: string; aide: string };
-    compte: { titre: string; texte: string };
 };
 
-const ICONES = { depot: Plus, envoi: ArrowUpRight, paiement: Store, suivi: History };
-
 export default function APropos() {
-    const { hero, mission, activite, valeurs, securite, joindre, compte } = useTextes<TextesAPropos>();
+    const { hero, mission, activite, valeurs, securite, joindre } = useTextes<TextesAPropos>();
 
     return (
         <PublicLayout>
             <Entete />
 
-            {/* Hero */}
-            <section className="bg-[#F7F9FC] py-14 md:py-24">
-                <div className="mx-auto max-w-[1000px] px-4 text-center md:px-6">
-                    <span className="inline-flex rounded-full bg-[#0646D8]/10 px-4 py-2 text-sm font-medium text-[#0646D8]">
-                        {hero.surtitre}
-                    </span>
-
-                    <h1 className="mt-6 text-4xl font-bold leading-tight text-[#071A4D] md:text-6xl">
-                        {hero.titre}
-                        <span className="block text-[#0646D8]">{hero.titre_cle}</span>
-                    </h1>
-
-                    <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-[#667085] md:text-lg">{hero.texte}</p>
-                </div>
-            </section>
+            <Ouverture surtitre={hero.surtitre} titre={hero.titre} texte={hero.texte} />
 
             {/* Notre mission */}
             <Section id="mission" fond="blanc" titre={mission.titre}>
-                <p className="mx-auto -mt-3 max-w-2xl text-center text-lg leading-8 text-[#071A4D] md:-mt-5 md:text-2xl md:leading-10">
+                <p className="mx-auto -mt-3 max-w-2xl text-balance text-center text-xl leading-8 text-marine md:-mt-5 md:text-2xl md:leading-9">
                     {mission.texte}
                 </p>
             </Section>
 
-            {/* Ce que fait l'application */}
-            <Section id="activite" fond="brume" titre={activite.titre} texte={activite.texte}>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {activite.cartes.map((carte) => {
-                        const Icone = ICONES[carte.icone as keyof typeof ICONES] ?? Plus;
-                        return (
-                            <div key={carte.titre} className={CARTE}>
-                                <Pastille>
-                                    <Icone size={22} />
-                                </Pastille>
-                                <h3 className="mt-4 text-lg font-semibold text-[#071A4D]">{carte.titre}</h3>
-                                <p className="mt-2 text-sm leading-6 text-[#667085]">{carte.texte}</p>
-                            </div>
-                        );
-                    })}
-                </div>
-                <div className="mt-6 text-center">
-                    <LienFleche href="/services">{activite.lien}</LienFleche>
-                </div>
-            </Section>
-
-            {/* Notre façon de travailler */}
-            <Section id="valeurs" fond="blanc" titre={valeurs.titre} texte={valeurs.texte}>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    {valeurs.cartes.map((carte) => (
-                        <div key={carte.titre} className={CARTE}>
-                            <h3 className="text-lg font-semibold text-[#071A4D]">{carte.titre}</h3>
-                            <p className="mt-2 text-sm leading-6 text-[#667085]">{carte.texte}</p>
+            {/* Ce que fait l'application : les quatre gestes, en liste */}
+            <section id="activite" data-bloc="" className={bande('brume')}>
+                <div className={`${CONTENEUR} flex flex-col gap-10 lg:flex-row lg:gap-16`}>
+                    <div className="lg:w-5/12">
+                        <h2 className="titre-section text-marine">{activite.titre}</h2>
+                        <p className="mt-5 max-w-[420px] text-lg leading-7 text-texte">{activite.texte}</p>
+                        <div className="mt-4">
+                            <LienFleche href="/services">{activite.lien}</LienFleche>
                         </div>
-                    ))}
+                    </div>
+                    <dl className="lg:w-7/12">
+                        {activite.cartes.map((geste) => (
+                            <div key={geste.titre} data-motion-apparition="" className="flex flex-col gap-1 border-t border-marine/20 py-6 md:flex-row md:gap-6">
+                                <dt className="shrink-0 text-xl font-semibold leading-7 tracking-tight text-marine md:w-40">{geste.titre}</dt>
+                                <dd className="text-lg leading-7 text-texte">{geste.texte}</dd>
+                            </div>
+                        ))}
+                    </dl>
                 </div>
-            </Section>
+            </section>
+
+            {/* Notre façon de travailler, avec le téléphone au moment de confirmer */}
+            <section id="valeurs" data-bloc="" className={bande('blanc')}>
+                <div className={`${CONTENEUR} flex flex-col items-center gap-12 lg:flex-row lg:gap-16`}>
+                    <div className="lg:w-1/2">
+                        <h2 className="titre-section text-marine">{valeurs.titre}</h2>
+                        <p className="mt-5 text-lg leading-7 text-texte">{valeurs.texte}</p>
+                        <ul className="mt-9 grid gap-7">
+                            {valeurs.cartes.map((principe) => (
+                                <li key={principe.titre}>
+                                    <h3 className="text-xl font-semibold leading-6 tracking-tight text-marine">{principe.titre}</h3>
+                                    <p className="mt-2 max-w-[46ch] text-base leading-6 text-texte">{principe.texte}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                    <div className="w-full lg:w-1/2">
+                        <SceneAccord />
+                    </div>
+                </div>
+            </section>
 
             {/* La sécurité, en bref */}
             <Section id="securite" fond="brume" titre={securite.titre} texte={securite.texte}>
-                <div className="-mt-2 text-center">
+                <div className="-mt-4 text-center">
                     <LienFleche href="/transactions#securite">{securite.lien}</LienFleche>
                 </div>
             </Section>
 
             {/* Nous joindre */}
             <Section id="joindre" fond="blanc" titre={joindre.titre} texte={joindre.texte}>
-                <div className="-mt-2 flex flex-col items-center justify-center gap-x-8 gap-y-1 sm:flex-row">
+                <div className="-mt-4 flex flex-col items-center justify-center gap-x-8 gap-y-1 sm:flex-row">
                     <LienFleche href="/help#contact">{joindre.ecrire}</LienFleche>
                     <LienFleche href="/help">{joindre.aide}</LienFleche>
                 </div>
             </Section>
 
-            <PanneauCompte titre={compte.titre} texte={compte.texte} />
+            <Final />
 
             <Footer />
         </PublicLayout>

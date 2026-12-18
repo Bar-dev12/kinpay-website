@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Textes des sections de l'accueil ajoutées sous « Pourquoi :marque ».
- * Le hero, « Nos services », « Chiffres clés » et « Pourquoi :marque » gardent
+ * Textes des sections de l'accueil, dont les trois gestes, les commerçants et
+ * les pays couverts. Le hero, « Nos services », « Chiffres clés » et « Pourquoi :marque » gardent
  * leurs textes, dans les composants.
  *
  * Chaque affirmation décrit un comportement de l'application. Aucun chiffre,
@@ -12,32 +12,47 @@
 
 return [
 
+    // Trois gestes, chacun avec un écran dessiné (textes des écrans : lang/fr/vitrine.php, illustrations).
+    'gestes' => [
+        'titre' => 'Déposez, envoyez, payez.',
+        'texte' => "Alimentez votre portefeuille depuis votre compte Mobile Money, envoyez de l'argent à un proche et suivez chaque opération dans votre historique.",
+        'cartes' => [
+            'depot' => [
+                'etiquette' => 'Vous rechargez',
+                'titre' => 'Déposer depuis Mobile Money',
+                'texte' => "Choisissez votre opérateur et le montant, puis validez la demande qui s'affiche sur votre téléphone.",
+            ],
+            'envoi' => [
+                'etiquette' => 'Vous envoyez',
+                'titre' => 'Envoyer à un proche',
+                'texte' => 'Avec son numéro ou son adresse e-mail. Vous voyez les frais et le total avant de confirmer avec votre PIN.',
+            ],
+            'paiement' => [
+                'etiquette' => 'Vous réglez',
+                'titre' => 'Payer un commerçant',
+                'texte' => 'Scannez son QR code ou saisissez son code marchand. Le reçu se range dans votre historique.',
+            ],
+        ],
+        'creer' => 'Créer un compte',
+        'detail' => 'En détail',
+    ],
+
+    'commercants' => [
+        'titre' => 'Commerçants, encaissez vos clients.',
+        'texte' => "Affichez un QR code au comptoir ou envoyez un lien de paiement. Vos encaissements se suivent dans l'espace marchand.",
+        'creer' => 'Créer un compte',
+        'lien' => 'Voir le service Paiement',
+    ],
+
     'parcours' => [
-        'titre' => 'Une opération, étape par étape',
-        'texte' => "Dépôt, envoi, retrait ou paiement : chaque opération suit le même chemin, et rien ne part sans votre accord.",
+        'titre' => 'Chaque opération suit le même chemin.',
+        'texte' => 'Dépôt, envoi, retrait ou paiement : une opération, étape par étape.',
         'etapes' => [
             ['titre' => 'Vous saisissez', 'texte' => 'Le montant, puis le destinataire ou le commerçant.'],
             ['titre' => 'Vous relisez', 'texte' => 'Le récapitulatif montre les frais et le total débité. Vous pouvez encore annuler.'],
             ['titre' => 'Vous confirmez', 'texte' => "Avec votre PIN. L'opération apparaît ensuite dans votre historique, avec son statut."],
         ],
         'lien' => 'Comprendre les transactions',
-    ],
-
-    'pour_qui' => [
-        'titre' => 'Pour qui ?',
-        'texte' => ':marque sert au quotidien, pour vos propres opérations comme pour encaisser vos clients.',
-        'cartes' => [
-            'particuliers' => [
-                'titre' => 'Particuliers',
-                'texte' => "Alimentez votre portefeuille depuis votre compte Mobile Money, envoyez de l'argent à un proche et suivez chaque opération dans votre historique.",
-                'lien' => 'Créer un compte',
-            ],
-            'commercants' => [
-                'titre' => 'Commerçants',
-                'texte' => "Encaissez vos clients par QR code ou par lien de paiement, et suivez vos encaissements depuis l'espace marchand.",
-                'lien' => 'Voir le service Paiement',
-            ],
-        ],
     ],
 
     // Pays couverts : contenu repris de saspay.me, à la demande du client.
@@ -84,7 +99,7 @@ return [
     ],
 
     'securite' => [
-        'titre' => 'Sécurité et confiance',
+        'titre' => 'Rien ne part sans votre accord.',
         'texte' => "Voici ce que fait l'application, concrètement. Aucune protection n'est absolue : votre mot de passe, votre PIN et les codes reçus ne doivent être donnés à personne.",
         'cartes' => [
             ['icone' => 'code', 'titre' => "Un code de vérification à l'inscription", 'texte' => "Votre compte n'est créé qu'après la saisie d'un code reçu par SMS ou par e-mail."],
@@ -96,16 +111,11 @@ return [
     ],
 
     'questions' => [
-        'titre' => 'Questions fréquentes',
+        'titre' => 'Vos questions, nos réponses.',
         'texte' => "Les réponses aux questions que l'on nous pose le plus souvent.",
         // Identifiants des questions reprises du Centre d'aide (lang/fr/aide.php).
         'articles' => ['signup-contact', 'identity-required', 'fees', 'send-failed'],
         'lien' => 'Toutes les questions',
-    ],
-
-    'compte' => [
-        'titre' => 'Ouvrir votre compte',
-        'texte' => "Il vous faut un numéro de téléphone ou une adresse e-mail. Un code de vérification vous est envoyé pour confirmer que c'est bien vous.",
     ],
 
     'contact' => [

@@ -27,7 +27,17 @@ export type TextesCommuns = {
         reseaux: string;
         nouvel_onglet: string;
     };
-    compte: { creer: string; connexion: string; boutiques: string; boutique_libelle: string };
+    compte: { titre: string; texte: string; creer: string; connexion: string; boutiques: string; boutique_libelle: string };
+};
+
+/** Textes d'exemple des écrans dessinés (lang/fr/vitrine.php, clé « illustrations »). */
+export type Illustrations = {
+    mention: string;
+    depot: { titre: string; montant: string; validation: string };
+    envoi: { destinataire: string; nom: string; titre: string; montant: string; frais: string; total: string; affiche: string; confirmer: string; pin: string };
+    paiement: { marchand: string; confirme: string; montant: string };
+    comptoir: { encaisser: string; payer: string; montant: string; marchand: string; recu: string };
+    accord: { total: string; question: string; aucun: string; envoi: string; pin: string };
 };
 
 export type Vitrine = {
@@ -64,6 +74,11 @@ export function useLiensVitrine(): LiensVitrine {
 /** Textes de la page affichée (lang/fr), tels que la route les transmet. */
 export function useTextes<T>(): T {
     return usePage<Proprietes<T>>().props.textes;
+}
+
+/** Textes des écrans dessinés, transmis aux pages qui en montrent (accueil, À propos). */
+export function useIllustrations(): Illustrations {
+    return usePage<{ illustrations: Illustrations }>().props.illustrations;
 }
 
 export function useMeta(): Meta {

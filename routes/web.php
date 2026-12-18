@@ -23,6 +23,8 @@ Route::get('/', function () {
         // Libellés des deux scènes du hero, en français quelle que soit la langue de l'application.
         'animationHero' => trans('vitrine.animation_hero', [], 'fr'),
         'scenePos' => trans('vitrine.scene_pos', [], 'fr'),
+        // Textes d'exemple des écrans dessinés.
+        'illustrations' => Vitrine::textes('vitrine.illustrations'),
         'meta' => Vitrine::meta('accueil'),
         'textes' => $accueil,
     ]);
@@ -46,6 +48,7 @@ Route::get('/help', fn () => Inertia::render('Help', [
 Route::get('/a-propos', fn () => Inertia::render('APropos', [
     'meta' => Vitrine::meta('apropos'),
     'textes' => Vitrine::textes('apropos'),
+    'illustrations' => Vitrine::textes('vitrine.illustrations'),
 ]))->name('a-propos');
 
 // Ancienne adresse de la page À propos.

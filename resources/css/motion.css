@@ -136,12 +136,22 @@
             box-shadow 300ms ease,
             border-color 300ms ease;
     }
-    /* Même bordure et même ombre que les cartes de la section Couverture. */
+    /* Même ombre pleine que les autres cartes survolées. */
     [data-motion='actif'] a[data-motion-carte]:hover {
         border-color: rgb(6 70 216 / 0.2);
-        box-shadow:
-            0 20px 60px -15px rgb(6 70 216 / 0.25),
-            0 8px 20px -8px rgb(6 70 216 / 0.12);
+        box-shadow: var(--shadow-carte-survol);
+    }
+    /* Lignes de Nos services, sur le panneau bleu : lumière blanche, sans ombre ni élévation. */
+    @media (width >= 48rem) {
+        [data-motion='actif'] a.ligne-service[data-motion-carte]::before {
+            inset: 4px -12px;
+            border-radius: 12px;
+            background: rgb(255 255 255 / 0.12);
+        }
+        [data-motion='actif'] a.ligne-service[data-motion-carte]:hover {
+            border-color: rgb(255 255 255 / 0.25);
+            box-shadow: none;
+        }
     }
 }
 @media (hover: none) {
@@ -290,7 +300,7 @@
     transition-duration: 80ms;
 }
 
-/* Pays couverts (accueil) : cartes qui flottent. Le glissement des slides est réglé dans SectionCouverture. */
+/* Cartes des pays couverts et petits panneaux des visuels : flottement très lent. Le glissement des slides est réglé dans SectionCouverture. */
 @keyframes couverture-flotte {
     0%,
     100% {

@@ -64,7 +64,7 @@ export default function SupportContact() {
     return (
         <section id="contact" className={bande('blanc')}>
             <div className={CONTENEUR}>
-                <div className="overflow-hidden rounded-3xl bg-[#0646D8]">
+                <div className="overflow-hidden rounded-carte bg-[#0646D8] shadow-carte">
                     <div className="grid lg:grid-cols-[0.8fr_1.2fr]">
                         {/* Informations support */}
                         <div className="p-7 text-white md:p-10 lg:p-12">
@@ -72,11 +72,11 @@ export default function SupportContact() {
                                 Support {COMPANY.name}
                             </span>
 
-                            <h2 className="mt-6 text-3xl font-bold leading-tight md:text-4xl">
+                            <h2 className="titre-section mt-6">
                                 Besoin d'une assistance ?
                             </h2>
 
-                            <p className="mt-4 leading-7 text-white/80">
+                            <p className="mt-4 leading-7 text-white/90">
                                 Notre équipe est disponible pour vous accompagner et
                                 répondre à vos questions concernant les services {COMPANY.name}.
                             </p>
@@ -84,14 +84,14 @@ export default function SupportContact() {
                             <div className="mt-8 space-y-4">
                                 <a
                                     href={`mailto:${SUPPORT_EMAIL}`}
-                                    className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 transition hover:bg-white/15"
+                                    className="flex items-center gap-4 rounded-tuile bg-white/10 p-4 transition hover:bg-white/15"
                                 >
                                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#0646D8]">
                                         <Mail size={21} />
                                     </div>
 
                                     <div>
-                                        <span className="block text-xs text-white/60">
+                                        <span className="block text-[13px] text-white/85">
                                             Email
                                         </span>
 
@@ -105,14 +105,14 @@ export default function SupportContact() {
                                     href={whatsappUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 transition hover:bg-white/15"
+                                    className="flex items-center gap-4 rounded-tuile bg-white/10 p-4 transition hover:bg-white/15"
                                 >
                                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#0646D8]">
                                         <MessageCircle size={21} />
                                     </div>
 
                                     <div>
-                                        <span className="block text-xs text-white/60">
+                                        <span className="block text-[13px] text-white/85">
                                             Assistance directe
                                         </span>
 
@@ -126,14 +126,14 @@ export default function SupportContact() {
                                     href={COMPANY.mapUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 transition hover:bg-white/15"
+                                    className="flex items-center gap-4 rounded-tuile bg-white/10 p-4 transition hover:bg-white/15"
                                 >
                                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#0646D8]">
                                         <MapPin size={21} />
                                     </div>
 
                                     <div>
-                                        <span className="block text-xs text-white/60">
+                                        <span className="block text-[13px] text-white/85">
                                             Adresse physique
                                         </span>
 
@@ -156,18 +156,18 @@ export default function SupportContact() {
                         </div>
 
                         {/* Formulaire */}
-                        <div className="bg-[#F7F9FC] p-7 md:p-10 lg:p-12">
+                        <div className="bg-nacre p-7 md:p-10 lg:p-12">
                             {submitted ? (
                                 <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
                                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#0646D8]/10 text-[#0646D8]">
                                         <CheckCircle size={32} />
                                     </div>
 
-                                    <h3 className="mt-6 text-2xl font-bold text-[#071A4D]">
+                                    <h3 className="mt-6 titre-carte text-marine">
                                         Message envoyé
                                     </h3>
 
-                                    <p className="mt-3 max-w-md leading-7 text-[#667085]">
+                                    <p className="mt-3 max-w-md leading-7 text-texte">
                                         Merci <span className="font-semibold text-[#071A4D]">{userName}</span> !
                                         Votre demande a bien été prise en compte.
                                         Notre équipe vous répondra dans les meilleurs délais.
@@ -187,11 +187,11 @@ export default function SupportContact() {
                             ) : (
                                 <>
                                     <div className="mb-7">
-                                        <h3 className="text-2xl font-bold text-[#071A4D]">
+                                        <h3 className="titre-carte text-marine">
                                             Envoyez-nous un message
                                         </h3>
 
-                                        <p className="mt-2 text-sm leading-6 text-[#667085]">
+                                        <p className="mt-2 text-sm leading-6 text-texte">
                                             Remplissez le formulaire et notre équipe
                                             pourra vous assister.
                                         </p>

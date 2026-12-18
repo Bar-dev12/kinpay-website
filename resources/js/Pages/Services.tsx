@@ -9,9 +9,11 @@ import Entete from '@/Components/Entete';
 import FicheService from '@/Components/services/FicheService';
 import TrustBar from '@/Components/TrustBar';
 import { COMPANY } from '@/config/company';
+import Final from '@/Components/Final';
 import Footer from '@/Components/Footer';
-import { useTextes } from '@/lib/vitrine';
-import { CARTE, CARTE_CADRE, CONTENEUR, FONDS, RYTHME, Section, TeteSection } from '@/Components/Blocs';
+import Ouverture from '@/Components/Ouverture';
+import { useLiensVitrine, useTextes } from '@/lib/vitrine';
+import { Bouton, CARTE, CARTE_CADRE, CONTENEUR, FONDS, RYTHME, Section, TeteSection } from '@/Components/Blocs';
 
 /** Pictogrammes aux couleurs du site, pour les services sans image dans le dépôt. */
 const PICTOS = {
@@ -49,45 +51,29 @@ const services: ServiceCategory[] = (servicesData as Omit<ServiceCategory, 'desc
 
 export default function Services() {
     const textes = useTextes<TextesServices>();
+    const liens = useLiensVitrine();
     return (
         <PublicLayout>
             <Entete />
 
-            {/* Hero */}
-            <section className="relative overflow-hidden bg-[url('/images/services/services-hero2.png')] bg-cover bg-center bg-no-repeat py-16 md:py-24">
-                <div className="absolute inset-0 bg-white/70" />
-
-                <div className="relative mx-auto max-w-[1280px] px-4 text-center md:px-6">
-
-                    <span className="inline-flex rounded-full bg-[#0646D8]/10 px-4 py-2 text-sm font-medium text-[#0646D8]">
-                        Services {COMPANY.name}
-                    </span>
-
-                    <h1 className="mt-6 text-4xl font-bold text-[#071A4D] md:text-6xl">
-                        Une plateforme unique
-                        <span className="block text-[#0646D8]">
-                            Pour tous vos besoins financiers
-                        </span>
-                    </h1>
-
-                    <p className="mx-auto mt-6 max-w-3xl text-lg text-[#667085]">
-                        Paiement, transfert d'argent, Mobile Money et E-SIM
-                        internationale dans une seule application.
-                    </p>
-
+            <Ouverture surtitre={textes.ouverture.surtitre} titre={textes.ouverture.titre} texte={textes.ouverture.texte}>
+                <div className="mt-8">
+                    <Bouton href={liens.inscription} style="or">
+                        {textes.ouverture.creer}
+                    </Bouton>
                 </div>
-            </section>
+            </Ouverture>
 
             {/* Navigation rapide */}
-            <section className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur">
+            <section className="sticky top-0 z-20 border-b border-marine/10 bg-white/95 backdrop-blur">
                 <div className="mx-auto max-w-[1280px] overflow-x-auto px-4 md:px-6">
-                    <div className="flex min-w-max gap-8 py-4">
+                    <div className="flex min-w-max gap-8">
 
                         {services.map((category) => (
                             <a
                                 key={category.id}
                                 href={`#${category.id}`}
-                                className="whitespace-nowrap text-sm font-medium text-[#071A4D] hover:text-[#0646D8]"
+                                className="inline-flex min-h-[52px] items-center whitespace-nowrap text-sm font-medium text-[#071A4D] hover:text-[#0646D8]"
                             >
                                 {category.title}
                             </a>
@@ -114,7 +100,7 @@ export default function Services() {
 
                             {/* Bannière catégorie : image du dépôt, ou pictogramme quand il n'y en a pas */}
                             {category.image ? (
-                                <div className="mb-8 overflow-hidden rounded-2xl">
+                                <div className="mb-8 overflow-hidden rounded-carte">
                                     <img
                                         src={category.image}
                                         alt={category.title}
@@ -124,7 +110,7 @@ export default function Services() {
                             ) : (
                                 <div
                                     aria-hidden="true"
-                                    className="mb-8 flex h-[120px] items-center justify-center rounded-2xl bg-[#0646D8]/[0.06] text-[#0646D8] md:h-[160px]"
+                                    className="mb-8 flex h-[120px] items-center justify-center rounded-carte bg-linear-to-br from-azur via-marque to-profond text-white md:h-[160px]"
                                 >
                                     <PictoCategorie size={56} strokeWidth={1.5} />
                                 </div>
@@ -143,7 +129,7 @@ export default function Services() {
                                         >
 
                                             <div
-                                                className="flex h-[200px] items-center justify-center overflow-hidden border-b border-[#EEF2F6] bg-[#F8FAFC]"
+                                                className="flex h-[200px] items-center justify-center overflow-hidden border-b border-[#DCE7FD] bg-nacre"
                                             >
                                                 {estLogo(service.logo) ? (
                                                     // Logo du service sur sa tuile, à ses proportions ; le nom est écrit juste en dessous.
@@ -170,11 +156,11 @@ export default function Services() {
 
                                             <div className="p-5">
 
-                                                <h3 className="font-semibold text-[#071A4D]">
+                                                <h3 className="text-lg font-semibold leading-6 text-marine">
                                                     {service.name}
                                                 </h3>
 
-                                                <p className="mt-2 text-sm leading-6 text-[#667085]">
+                                                <p className="mt-2 text-base leading-6 text-texte">
                                                     {service.description}
                                                 </p>
 
@@ -221,26 +207,28 @@ export default function Services() {
             >
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <div className={`${CARTE} text-center`}>
-                        <h3 className="font-semibold text-[#071A4D]">Sécurisé</h3>
-                        <p className="mt-2 text-sm text-[#667085]">Protection avancée de vos données.</p>
+                        <h3 className="text-lg font-semibold leading-6 text-marine">Sécurisé</h3>
+                        <p className="mt-2 text-base leading-6 text-texte">Protection avancée de vos données.</p>
                     </div>
                     <div className={`${CARTE} text-center`}>
-                        <h3 className="font-semibold text-[#071A4D]">Rapide</h3>
-                        <p className="mt-2 text-sm text-[#667085]">Transactions quasi instantanées.</p>
+                        <h3 className="text-lg font-semibold leading-6 text-marine">Rapide</h3>
+                        <p className="mt-2 text-base leading-6 text-texte">Transactions quasi instantanées.</p>
                     </div>
                     <div className={`${CARTE} text-center`}>
-                        <h3 className="font-semibold text-[#071A4D]">International</h3>
-                        <p className="mt-2 text-sm text-[#667085]">Services disponibles partout.</p>
+                        <h3 className="text-lg font-semibold leading-6 text-marine">International</h3>
+                        <p className="mt-2 text-base leading-6 text-texte">Services disponibles partout.</p>
                     </div>
                     <div className={`${CARTE} text-center`}>
-                        <h3 className="font-semibold text-[#071A4D]">Accessible</h3>
-                        <p className="mt-2 text-sm text-[#667085]">Une seule application pour tout faire.</p>
+                        <h3 className="text-lg font-semibold leading-6 text-marine">Accessible</h3>
+                        <p className="mt-2 text-base leading-6 text-texte">Une seule application pour tout faire.</p>
                     </div>
                 </div>
             </Section>
 
             {/* Trust Bar */}
-            <TrustBar />
+            <TrustBar marge />
+
+            <Final />
 
             {/* Footer */}
             <Footer />

@@ -1,6 +1,6 @@
 /**
  * Blocs communs des sections ajoutées au site : section titrée, lien fléché,
- * panneau d'ouverture de compte, boutons des boutiques d'applications.
+ * boutons du compte et des boutiques d'applications.
  *
  * Leur structure suit celle des pages existantes, pour recevoir le même
  * mouvement (Components/motion/regles.ts) : titres révélés, blocs d'une
@@ -14,38 +14,36 @@ import { COMPANY } from '@/config/company';
 import { useVitrine } from '@/lib/vitrine';
 
 /*
- * Langage visuel des sections, tiré de la section Couverture de l'accueil
- * (règles détaillées dans docs/style-sections/RAPPORT.md) :
+ * Langage visuel des sections :
  * bandes alternées blanc / brume, même rythme vertical, conteneur de 1152 px,
  * tête centrée (badge facultatif, titre, sous-titre), cartes blanches arrondies
- * à filet clair, ombre légère, élévation bleue au survol.
+ * à ombre pleine décalée, pastilles et tuiles en relief. Couleurs, rayons et
+ * ombres : jetons de resources/css/app.css.
  */
 
 /** Conteneur des sections. */
 export const CONTENEUR = 'mx-auto max-w-6xl px-4 md:px-6';
 
 /** Rythme vertical d'une bande. */
-export const RYTHME = 'py-10 md:py-16';
+export const RYTHME = 'py-14 md:py-20 lg:py-24';
 
 /** Fonds des bandes, à alterner d'une section à la suivante. */
-export const FONDS = { blanc: 'bg-white', brume: 'bg-[#F7F9FC]' } as const;
+export const FONDS = { blanc: 'bg-white', brume: 'bg-brume' } as const;
 export type Fond = keyof typeof FONDS;
 
-/** Classes d'une bande de section complète. */
-export const bande = (fond: Fond = 'blanc') => `scroll-mt-20 ${RYTHME} ${FONDS[fond]}`;
+/** Classes d'une bande de section complète. La lumière qui traverse un mot clé du titre est coupée au bord de la bande. */
+export const bande = (fond: Fond = 'blanc') => `scroll-mt-20 overflow-x-clip ${RYTHME} ${FONDS[fond]}`;
 
 /** Badge de tête de section (petit libellé au-dessus du titre). */
 export const BADGE =
-    'inline-flex items-center gap-1.5 rounded-full border border-[#071A4D]/10 bg-white px-3 py-1 text-[13px] font-semibold text-[#0646D8]';
+    'inline-flex items-center gap-1.5 rounded-full border border-marine/10 bg-white px-3 py-1 text-[13px] font-semibold text-marque';
 
 /** Puce de texte dans une carte (moyen de paiement, avantage…). */
 export const PUCE = 'rounded-full bg-[#EEF4FF] px-2.5 py-1 text-[13px] font-medium text-[#0538AD]';
 
-/** Ombre bleue des cartes survolées. */
-const OMBRE_SURVOL = 'hover:shadow-[0_20px_60px_-15px_rgba(6,70,216,0.25),0_8px_20px_-8px_rgba(6,70,216,0.12)]';
-
 /** Cadre d'une carte, sans marge intérieure (pour les cartes à image ou à disposition propre). */
-export const CARTE_CADRE = `carte-section rounded-2xl border border-[#EEF2F6] bg-white shadow-sm transition-[translate,box-shadow,border-color] duration-300 hover:-translate-y-1.5 hover:border-[#0646D8]/20 ${OMBRE_SURVOL}`;
+export const CARTE_CADRE =
+    'carte-section rounded-carte border border-[#DCE7FD] bg-white shadow-carte transition-[translate,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-marque/20 hover:shadow-carte-survol';
 
 /** Carte blanche des sections. */
 export const CARTE = `${CARTE_CADRE} p-5`;
@@ -61,28 +59,24 @@ type TeteProps = {
     /** Petites tailles sous 768 px (sections serrées sous le hero, où les chiffres clés doivent rester visibles). */
     compacte?: boolean;
     className?: string;
+    /** Classes ajoutées au titre (couleur sur un panneau sombre). */
+    classeTitre?: string;
 };
 
 /** Tête de section : badge facultatif, titre, sous-titre, centrés. */
-export function TeteSection({ badge, titre, texte, compacte = false, className = '' }: TeteProps) {
+export function TeteSection({ badge, titre, texte, compacte = false, className = '', classeTitre = '' }: TeteProps) {
     return (
-        <div className={`tete-section mx-auto max-w-2xl text-center ${compacte ? 'mb-2.5' : 'mb-10'} md:mb-14 ${className}`}>
-            {badge && <span className={BADGE}>{badge}</span>}
-            <h2
-                className={`${badge ? (compacte ? 'mt-2 md:mt-4' : 'mt-4') : ''} font-bold text-[#071A4D] ${
-                    compacte ? 'text-lg leading-6 md:text-4xl md:leading-tight' : 'text-2xl md:text-4xl'
-                }`}
-            >
-                {titre}
-            </h2>
-            {texte && <p className="mt-3 text-sm leading-6 text-[#667085] md:text-lg md:leading-8">{texte}</p>}
+        <div className={`tete-section mx-auto max-w-3xl text-center ${compacte ? 'mb-2.5' : 'mb-10'} md:mb-14 ${className}`}>
+            {badge && <span className={`${BADGE} mb-4`}>{badge}</span>}
+            <h2 className={`${compacte ? 'titre-section-compact' : 'titre-section'} text-marine ${classeTitre}`}>{titre}</h2>
+            {texte && <p className="mx-auto mt-4 max-w-2xl text-base leading-6 text-texte md:mt-5 md:text-lg md:leading-7">{texte}</p>}
         </div>
     );
 }
 
 type SectionProps = {
     id?: string;
-    /** Fond de la bande : blanc, ou brume (#F7F9FC) pour alterner. */
+    /** Fond de la bande : blanc, ou brume (#EAF1FF) pour alterner. */
     fond?: Fond;
     badge?: ReactNode;
     titre: ReactNode;
@@ -101,10 +95,10 @@ export function Section({ id, fond = 'blanc', badge, titre, texte, children }: S
     );
 }
 
-/** Pastille d'un pictogramme, en bleu de marque très clair. */
+/** Pastille d'un pictogramme : tuile claire en relief. */
 export function Pastille({ children }: { children: ReactNode }) {
     return (
-        <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0646D8]/10 text-[#0646D8]">
+        <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-tuile bg-nacre text-marque shadow-relief">
             {children}
         </div>
     );
@@ -128,6 +122,42 @@ export function LienFleche({ href, externe = false, children }: { href: string; 
     ) : (
         <Link href={href} className={LIEN_FLECHE}>
             {contenu}
+        </Link>
+    );
+}
+
+const STYLES_BOUTON = {
+    /** Action principale sur fond clair. */
+    marque: 'bg-[#0646D8] text-white hover:bg-electrique active:bg-marque-appuye',
+    /** Action secondaire sur fond clair. */
+    contour: 'border border-marque/40 bg-white text-marque hover:border-marque hover:bg-[#EEF4FF]',
+    /** Action principale sur fond sombre. */
+    or: 'bg-or text-nuit hover:bg-or-clair',
+} as const;
+
+/** Bouton vers l'application de compte (adresse extérieure, réglée dans config/vitrine.php). */
+export function Bouton({ href, style = 'marque', children }: { href: string; style?: keyof typeof STYLES_BOUTON; children: ReactNode }) {
+    return (
+        <a
+            href={href}
+            className={`inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl px-6 text-base font-semibold transition-colors ${STYLES_BOUTON[style]}`}
+        >
+            {children}
+        </a>
+    );
+}
+
+/** Action secondaire : lien simple à côté d'un bouton, vers une page du site. */
+export function LienSimple({ href, clair = false, libelle, children }: { href: string; clair?: boolean; libelle?: string; children: ReactNode }) {
+    return (
+        <Link
+            href={href}
+            aria-label={libelle}
+            className={`inline-flex min-h-11 items-center rounded-sm text-base font-semibold underline decoration-2 underline-offset-[6px] transition-[text-decoration-color] duration-200 hover:decoration-current ${
+                clair ? 'text-white decoration-white/35' : 'text-marque decoration-marque/30'
+            }`}
+        >
+            {children}
         </Link>
     );
 }
@@ -198,49 +228,15 @@ export function useBoutiquesDisponibles(): boolean {
     return BOUTIQUES.some((b) => telechargement[b.cle]);
 }
 
-/** Boutons « Créer un compte » et « Se connecter », sur fond bleu. */
+/** Boutons « Créer un compte » et « Se connecter », sur fond clair. */
 export function BoutonsCompte({ className = '' }: { className?: string }) {
     const { liens, textes } = useVitrine();
     return (
         <div className={`flex flex-col gap-3 sm:flex-row ${className}`}>
-            <a
-                href={liens.inscription}
-                className="flex h-12 items-center justify-center rounded-xl bg-white px-6 text-base font-semibold text-[#0646D8] transition hover:bg-[#EEF4FF]"
-            >
-                {textes.compte.creer}
-            </a>
-            <a
-                href={liens.connexion}
-                className="flex h-12 items-center justify-center rounded-xl border border-white/60 px-6 text-base font-semibold text-white transition hover:border-white hover:bg-white/10"
-            >
+            <Bouton href={liens.inscription}>{textes.compte.creer}</Bouton>
+            <Bouton href={liens.connexion} style="contour">
                 {textes.compte.connexion}
-            </a>
+            </Bouton>
         </div>
-    );
-}
-
-/**
- * Panneau bleu d'ouverture de compte : titre, texte, les deux boutons du
- * compte, puis les boutiques d'applications quand elles ont une adresse.
- */
-export function PanneauCompte({ titre, texte }: { titre: string; texte?: string }) {
-    const { textes } = useVitrine();
-    const boutiques = useBoutiquesDisponibles();
-    return (
-        <section data-bloc="" className={bande('blanc')}>
-            <div className={CONTENEUR}>
-                <div className="rounded-3xl bg-[#0646D8] px-6 py-10 text-center text-white md:px-12 md:py-14">
-                    <h2 className="text-2xl font-bold md:text-4xl">{titre}</h2>
-                    {texte && <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/90 md:text-lg md:leading-8">{texte}</p>}
-                    <BoutonsCompte className="mt-7 justify-center" />
-                    {boutiques && (
-                        <div className="mt-8 border-t border-white/20 pt-6">
-                            <p className="text-sm font-semibold">{textes.compte.boutiques}</p>
-                            <BoutonsBoutiques className="mt-3 justify-center" />
-                        </div>
-                    )}
-                </div>
-            </div>
-        </section>
     );
 }

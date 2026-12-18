@@ -8,8 +8,8 @@ type FicheServiceProps = {
     rubriques: TextesServices['rubriques'];
 };
 
-const TITRE = 'text-base font-semibold text-[#071A4D]';
-const TEXTE = 'text-sm leading-6 text-[#667085]';
+const TITRE = 'text-xl font-semibold leading-6 tracking-tight text-marine';
+const TEXTE = 'text-base leading-6 text-texte';
 
 /**
  * Fiche détaillée d'un service : à quoi il sert, comment l'utiliser en trois
@@ -25,7 +25,7 @@ export default function FicheService({ id, fiche, rubriques }: FicheServiceProps
                     <h3 className={TITRE}>{rubriques.sert}</h3>
                     <p className={`mt-2 ${TEXTE}`}>{fiche.sert}</p>
 
-                    <h3 className={`mt-6 ${TITRE}`}>{rubriques.etapes}</h3>
+                    <h3 className={`mt-8 ${TITRE}`}>{rubriques.etapes}</h3>
                     <ol className="mt-3 space-y-3">
                         {fiche.etapes.map((etape, index) => (
                             <li key={etape} className="flex gap-3">
@@ -35,7 +35,7 @@ export default function FicheService({ id, fiche, rubriques }: FicheServiceProps
                                 >
                                     {index + 1}
                                 </span>
-                                <span className={`pt-1 ${TEXTE} text-[#071A4D]`}>{etape}</span>
+                                <span className={`pt-1 ${TEXTE} text-marine`}>{etape}</span>
                             </li>
                         ))}
                     </ol>
@@ -52,10 +52,10 @@ export default function FicheService({ id, fiche, rubriques }: FicheServiceProps
                         ))}
                     </ul>
 
-                    <h3 className={`mt-6 ${TITRE}`}>{rubriques.moyens}</h3>
+                    <h3 className={`mt-8 ${TITRE}`}>{rubriques.moyens}</h3>
                     <p className={`mt-2 ${TEXTE}`}>{fiche.moyens}</p>
 
-                    <h3 className={`mt-6 ${TITRE}`}>{rubriques.savoir}</h3>
+                    <h3 className={`mt-8 ${TITRE}`}>{rubriques.savoir}</h3>
                     <ul className="mt-3 space-y-2">
                         {fiche.savoir.map((ligne) => (
                             <li key={ligne} className="flex gap-3">

@@ -10,8 +10,7 @@ return [
 
     'hero' => [
         'surtitre' => 'À propos',
-        'titre' => 'Votre argent,',
-        'titre_cle' => 'plus simple au quotidien',
+        'titre' => "L'argent doit rapprocher, pas compliquer.",
         'texte' => ":marque est une application de portefeuille électronique. Elle sert à déposer de l'argent depuis un compte Mobile Money, à en envoyer, à payer un commerçant et à suivre chaque opération.",
     ],
 
@@ -21,7 +20,7 @@ return [
     ],
 
     'activite' => [
-        'titre' => 'Ce que fait :marque',
+        'titre' => 'Quatre gestes, un même solde.',
         'texte' => "L'application réunit les gestes de tous les jours autour d'un même solde.",
         'cartes' => [
             ['icone' => 'depot', 'titre' => 'Déposer', 'texte' => 'Votre portefeuille se recharge depuis votre compte Mobile Money.'],
@@ -33,7 +32,7 @@ return [
     ],
 
     'valeurs' => [
-        'titre' => 'Notre façon de travailler',
+        'titre' => 'Notre façon de travailler.',
         'texte' => "Quatre principes, qui se vérifient dans l'application.",
         'cartes' => [
             ['titre' => 'Dire les choses avant', 'texte' => "Les frais et le total débité s'affichent avant chaque confirmation."],
@@ -54,11 +53,6 @@ return [
         'texte' => "Pour toute question, écrivez-nous depuis le Centre d'aide. Si vous avez déjà un compte, la rubrique « Support » de votre espace vous permet de suivre votre demande.",
         'ecrire' => "Écrire à l'équipe",
         'aide' => "Consulter le Centre d'aide",
-    ],
-
-    'compte' => [
-        'titre' => 'Ouvrir votre compte',
-        'texte' => 'Il vous faut un numéro de téléphone ou une adresse e-mail. Un code de vérification vous est envoyé.',
     ],
 
 ];

@@ -13,8 +13,11 @@ import WhyChooseSection from '@/Components/home/WhyChooseSection';
 import TrustBar from '@/Components/TrustBar';
 import { APP_LINKS } from '@/config/app-links';
 import { COMPANY } from '@/config/company';
+import Final from '@/Components/Final';
 import Footer from '@/Components/Footer';
 import HeroAnimation from '@/Components/home/HeroAnimation';
+import SectionCommercants from '@/Components/home/SectionCommercants';
+import SectionGestes from '@/Components/home/SectionGestes';
 import SectionsAccueil from '@/Components/home/SectionsAccueil';
 import SectionCouverture from '@/Components/home/SectionCouverture';
 import { useLiensVitrine } from '@/lib/vitrine';
@@ -319,21 +322,30 @@ export default function Home() {
                 <StatsSection stats={stats} />
 
                 {/* Pays couverts, juste après les chiffres clés. Les fonds alternent :
-                    Nos services blanc, Chiffres clés brume, Couverture blanc, Pourquoi brume… */}
+                    Nos services blanc, Chiffres clés brume, Couverture blanc, Gestes brume… */}
                 <SectionCouverture fond="blanc" />
+
+                {/* Déposer, envoyer, payer */}
+                <SectionGestes fond="brume" />
+
+                {/* Commerçants, sur fond sombre */}
+                <SectionCommercants />
 
                 {/* Transactions Section */}
                 <WhyChooseSection
                     benefits={benefits}
                     steps={steps}
-                    fond="brume"
+                    fond="blanc"
                 />
 
-                {/* Sections ajoutées : opération, publics, sécurité, questions, contact, compte */}
+                {/* Opération, sécurité, questions, contact */}
                 <SectionsAccueil />
 
                 {/* Trust Bar */}
                 <TrustBar />
+
+                {/* Ouverture de compte, et paysage qui rejoint le pied de page */}
+                <Final />
 
                 {/* Footer */}
                 <Footer />

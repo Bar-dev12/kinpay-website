@@ -6,19 +6,21 @@ import {
     Globe,
     Wallet,
     ShieldCheck,
-    Download,
     Landmark,
     Nfc,
     Bitcoin,
     type LucideIcon,
 } from 'lucide-react';
-import { BoutonsBoutiques, BoutonsCompte, CARTE_CADRE, CONTENEUR, bande, useBoutiquesDisponibles } from '@/Components/Blocs';
+import { CARTE_CADRE, CONTENEUR, bande } from '@/Components/Blocs';
 import Entete from '@/Components/Entete';
 import SectionsTransactions from '@/Components/transactions/SectionsTransactions';
 import { COMPANY } from '@/config/company';
+import Final from '@/Components/Final';
 import Footer from '@/Components/Footer';
+import Ouverture from '@/Components/Ouverture';
 import LogoService, { fondLogo } from '@/Components/LogoService';
 import { type CleLogo } from '@/config/logos';
+import { useTextes } from '@/lib/vitrine';
 
 /** Services dont le logo est fourni (public/images/logos) ; les autres gardent leur pictogramme. */
 const LOGOS_SERVICES: Partial<Record<string, CleLogo>> = {
@@ -28,6 +30,9 @@ const LOGOS_SERVICES: Partial<Record<string, CleLogo>> = {
     ria: 'ria',
     paypal: 'paypal',
 };
+
+/** Titre et texte d'un bloc (lang/fr/transactions.php). */
+type Bloc = { titre: string; texte: string };
 
 type Transaction = {
     id: string;
@@ -187,49 +192,22 @@ const transactions: Transaction[] = [
 ];
 
 export default function Transactions() {
-    const boutiques = useBoutiquesDisponibles();
+    const { ouverture, fin } = useTextes<{ ouverture: Bloc; fin: Bloc }>();
     return (
         <PublicLayout>
             <Entete />
 
-            {/* HERO */}
-            <section className="bg-[#F7F9FC] py-14 md:py-20 relative overflow-hidden"
-                    style={{backgroundImage: "url('/images/transactions/transaction-bg.png')",
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat',
-                    }}>
-                <div className="mx-auto max-w-[1280px] px-4 md:px-6 text-center">
-
-                    {/* <span className="inline-flex rounded-full bg-[#0646D8]/10 px-4 py-2 text-sm font-medium text-[#0646D8]">
-                        Transactions {COMPANY.name}
-                    </span> */}
-
-                    <h1 className="mt-6 text-4xl font-bold text-[#071A4D] md:text-6xl">
-                        Toutes vos transactions
-                        <span className="block text-[#0646D8]">
-                            dans une seule application
-                        </span>
-                    </h1>
-
-                    <p className="mx-auto mt-6 max-w-3xl text-lg text-[#667085]">
-                        Transférez, payez, recevez, achetez en ligne et
-                        accédez à des services financiers internationaux
-                        depuis {COMPANY.name}.
-                    </p>
-
-                </div>
-            </section>
+            <Ouverture titre={ouverture.titre} texte={ouverture.texte} />
 
             {/* NAVIGATION */}
-            <section className="sticky top-0 z-20 border-b bg-white/95 backdrop-blur">
+            <section className="sticky top-0 z-20 border-b border-marine/10 bg-white/95 backdrop-blur">
                 <div className="mx-auto max-w-[1280px] overflow-x-auto px-4 md:px-6">
-                    <div className="flex min-w-max gap-6 py-4">
+                    <div className="flex min-w-max gap-6">
                         {transactions.map((item) => (
                             <a
                                 key={item.id}
                                 href={`#${item.id}`}
-                                className="whitespace-nowrap text-sm font-medium text-[#071A4D] hover:text-[#0646D8]"
+                                className="inline-flex min-h-[52px] items-center whitespace-nowrap text-sm font-medium text-[#071A4D] hover:text-[#0646D8]"
                             >
                                 {item.title}
                             </a>
@@ -242,7 +220,7 @@ export default function Transactions() {
             <section data-bloc="" className={bande('blanc')}>
                 <div className={CONTENEUR}>
 
-                    <div className="space-y-4">
+                    <div className="space-y-6">
 
                         {transactions.map((item, index) => {
                             const Icon = item.icon;
@@ -264,16 +242,16 @@ export default function Transactions() {
                                                     <LogoService logo={logo} largeur={44} className="h-11 w-11" />
                                                 </div>
                                             ) : (
-                                                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0646D8] text-white">
+                                                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-tuile bg-[#0646D8] text-white">
                                                     <Icon size={26} />
                                                 </div>
                                             )}
 
-                                            <h2 className="text-3xl font-bold text-[#071A4D]">
+                                            <h2 className="titre-carte text-marine">
                                                 {item.title}
                                             </h2>
 
-                                            <p className="mt-4 text-[#667085] leading-7">
+                                            <p className="mt-4 text-texte leading-7">
                                                 {item.description}
                                             </p>
 
@@ -281,7 +259,7 @@ export default function Transactions() {
                                                 {item.benefits.map((benefit) => (
                                                     <div
                                                         key={benefit}
-                                                        className="flex items-center gap-3 rounded-xl bg-[#F8FAFC] p-3"
+                                                        className="flex items-center gap-3 rounded-tuile bg-nacre p-3"
                                                     >
                                                         <ShieldCheck
                                                             size={18}
@@ -298,7 +276,7 @@ export default function Transactions() {
 
                                         <div className={index % 2 ? 'md:order-1' : ''}>
                                             {item.image ? (
-                                                <div className="overflow-hidden rounded-2xl border border-[#EEF2F6] bg-[#F8FAFC]">
+                                                <div className="overflow-hidden rounded-2xl border border-[#DCE7FD] bg-brume">
                                                     <img
                                                         src={item.image}
                                                         alt={item.title}
@@ -307,7 +285,7 @@ export default function Transactions() {
                                                 </div>
                                             ) : (
                                                 // Sans illustration : le logo, l'image ou le pictogramme du service, comme sur la page Services.
-                                                <div className="flex h-[280px] items-center justify-center overflow-hidden rounded-2xl border border-[#EEF2F6] bg-[#F8FAFC]">
+                                                <div className="flex h-[280px] items-center justify-center overflow-hidden rounded-2xl border border-[#DCE7FD] bg-brume">
                                                     {logo ? (
                                                         <span className={`flex h-[132px] w-[176px] max-w-[90%] items-center justify-center overflow-hidden rounded-2xl ${fondLogo(logo)}`}>
                                                             <LogoService logo={logo} largeur={144} className="h-[108px] w-[144px]" />
@@ -336,33 +314,7 @@ export default function Transactions() {
             {/* Sections ajoutées : opérations, déroulement, statuts, historique, sécurité, problème */}
             <SectionsTransactions />
 
-            {/* CTA FINAL */}
-            <section data-bloc="" className={bande('blanc')}>
-                <div className={CONTENEUR}>
-
-                    <div className="rounded-3xl bg-[#0646D8] px-6 py-10 text-center text-white md:px-12 md:py-16">
-
-                        <Download size={48} className="mx-auto" />
-
-                        <h2 className="mt-6 text-3xl font-bold md:text-5xl">
-                            Prêt à commencer ?
-                        </h2>
-
-                        <p className="mx-auto mt-4 max-w-2xl text-white/80">
-                            Téléchargez {COMPANY.name} aujourd'hui et gérez votre argent partout.
-                        </p>
-
-                        {/* Boutiques d'applications si leur adresse est réglée ; sinon, les boutons du compte. */}
-                        {boutiques ? (
-                            <BoutonsBoutiques className="mt-8 justify-center" />
-                        ) : (
-                            <BoutonsCompte className="mt-8 justify-center" />
-                        )}
-
-                    </div>
-
-                </div>
-            </section>
+            <Final titre={fin.titre} texte={fin.texte} />
 
             {/* Footer */}
             <Footer />

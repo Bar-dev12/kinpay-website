@@ -347,8 +347,8 @@ console.log('\n5. Services de l’accueil, de Services et de Transactions');
             ids: entrees.map((e) => e.id),
             titres: entrees.map((e) => e.querySelector('h2').textContent.trim()),
             navigation: [...document.querySelectorAll('section.sticky a')].map((a) => a.getAttribute('href')),
-            avantages: entrees.map((e) => e.querySelectorAll('.grid .rounded-xl').length),
-            textes: entrees.filter((e) => ajoutes.includes(e.querySelector('h2').textContent.trim())).flatMap((e) => [e.querySelector('h2 + p')?.textContent.trim() ?? '', ...[...e.querySelectorAll('.grid .rounded-xl')].map((x) => x.textContent.trim())]),
+            avantages: entrees.map((e) => e.querySelectorAll('.grid .rounded-tuile.bg-nacre').length),
+            textes: entrees.filter((e) => ajoutes.includes(e.querySelector('h2').textContent.trim())).flatMap((e) => [e.querySelector('h2 + p')?.textContent.trim() ?? '', ...[...e.querySelectorAll('.grid .rounded-tuile.bg-nacre')].map((x) => x.textContent.trim())]),
         };
     }, AJOUTES);
     verifier(JSON.stringify(transactions.ids) === JSON.stringify(SERVICES.map((s) => s[3])), `Transactions : ${transactions.ids.length} entrées, dans l'ordre de l'accueil`, transactions.ids.join(' '));

@@ -21,6 +21,7 @@ import {
     X,
 } from 'lucide-react';
 import { CARTE, LienFleche, Pastille, Section } from '@/Components/Blocs';
+import Etapes from '@/Components/Etapes';
 import { useTextes } from '@/lib/vitrine';
 
 type Carte = { icone: string; titre: string; texte: string };
@@ -32,7 +33,6 @@ export type TextesTransactions = {
     historique: { titre: string; texte: string; points: Carte[] };
     securite: { titre: string; texte: string; reflexes: string[] };
     probleme: { titre: string; texte: string; aide: string; ecrire: string };
-    compte: { titre: string };
 };
 
 const ICONES = {
@@ -72,7 +72,7 @@ export default function SectionsTransactions() {
                                     <Icone size={22} />
                                 </Pastille>
                                 <h3 className="mt-4 text-lg font-semibold text-[#071A4D]">{carte.titre}</h3>
-                                <p className="mt-2 text-sm leading-6 text-[#667085]">{carte.texte}</p>
+                                <p className="mt-2 text-base leading-6 text-texte">{carte.texte}</p>
                             </div>
                         );
                     })}
@@ -81,20 +81,7 @@ export default function SectionsTransactions() {
 
             {/* Le déroulement d'une opération */}
             <Section id="deroulement" fond="blanc" titre={deroulement.titre} texte={deroulement.texte}>
-                <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {deroulement.etapes.map((etape, index) => (
-                        <li key={etape.titre} className={CARTE}>
-                            <div
-                                aria-hidden="true"
-                                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0646D8] font-bold text-white"
-                            >
-                                {index + 1}
-                            </div>
-                            <h3 className="mt-4 font-semibold text-[#071A4D]">{etape.titre}</h3>
-                            <p className="mt-2 text-sm leading-6 text-[#667085]">{etape.texte}</p>
-                        </li>
-                    ))}
-                </ol>
+                <Etapes etapes={deroulement.etapes} />
             </Section>
 
             {/* Les statuts */}
@@ -109,7 +96,7 @@ export default function SectionsTransactions() {
                                 </Pastille>
                                 <div>
                                     <dt className="font-semibold text-[#071A4D]">{statut.nom}</dt>
-                                    <dd className="mt-1 text-sm leading-6 text-[#667085]">{statut.texte}</dd>
+                                    <dd className="mt-1 text-base leading-6 text-texte">{statut.texte}</dd>
                                 </div>
                             </div>
                         );
@@ -127,8 +114,8 @@ export default function SectionsTransactions() {
                                 <Pastille>
                                     <Icone size={22} />
                                 </Pastille>
-                                <h3 className="mt-4 font-semibold text-[#071A4D]">{point.titre}</h3>
-                                <p className="mt-2 text-sm leading-6 text-[#667085]">{point.texte}</p>
+                                <h3 className="mt-4 text-lg font-semibold text-[#071A4D]">{point.titre}</h3>
+                                <p className="mt-2 text-base leading-6 text-texte">{point.texte}</p>
                             </div>
                         );
                     })}
@@ -141,7 +128,7 @@ export default function SectionsTransactions() {
                     {securite.reflexes.map((reflexe) => (
                         <li key={reflexe} className={`${CARTE} flex gap-3`}>
                             <ShieldCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-[#0646D8]" />
-                            <span className="text-sm leading-6 text-[#071A4D]">{reflexe}</span>
+                            <span className="text-base leading-6 text-[#071A4D]">{reflexe}</span>
                         </li>
                     ))}
                 </ul>

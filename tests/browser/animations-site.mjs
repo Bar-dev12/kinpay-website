@@ -499,8 +499,8 @@ for (const largeur of [1440, 390]) {
             .flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((c) => !['offset', 'easing', 'composite', 'computedOffset'].includes(c)))),
     }), RETIRES);
     verifier(etat.retires === 0, `${largeur} px : aucun arc, jauge, trait, courbe, grille ni particule dans le DOM`);
-    // Finition du contenu : un troisième fond bleu, le panneau « compte » en fin de page, reçoit la même lumière.
-    verifier(etat.lumieres === 3, `${largeur} px : lumière douce sur le bandeau bleu, le panneau de compte et le pied de page (${etat.lumieres})`);
+    // Le panneau bleu « compte » a laissé place au paysage de fin de page (refonte v0.27) : deux fonds bleus restent.
+    verifier(etat.lumieres === 2, `${largeur} px : lumière douce sur le bandeau bleu et le pied de page (${etat.lumieres})`);
     verifier(etat.imagesLumiere.length > 0 && etat.imagesLumiere.every((c) => c === 'transform'), `${largeur} px : la lumière ne bouge que par transform`);
 
     if (largeur >= 768) {
@@ -511,10 +511,17 @@ for (const largeur of [1440, 390]) {
         await attendre(page, 600);
         const survol = await carte.evaluate((c) => ({
             projecteur: Number(getComputedStyle(c, '::before').opacity),
-            ombre: getComputedStyle(c).boxShadow !== 'none',
+            lumiere: getComputedStyle(c, '::before').backgroundColor,
             picto: getComputedStyle(c.querySelector('[data-picto] img')).transform,
         }));
-        verifier(survol.projecteur > 0.9 && survol.ombre, `${largeur} px : projecteur et ombre douce au survol d'une carte`);
+        // Sur le panneau bleu (refonte v0.27), la ligne s'éclaire en blanc ; l'ombre au survol est celle des cartes blanches.
+        verifier(survol.projecteur > 0.9 && /^rgba?\(255, 255, 255|^rgb\(255 255 255/.test(survol.lumiere), `${largeur} px : ligne de Nos services éclairée au survol (${survol.lumiere})`);
+        const blanche = page.locator('#gestes .carte-section').first();
+        const ombreRepos = await blanche.evaluate((c) => getComputedStyle(c).boxShadow);
+        await blanche.hover();
+        await attendre(page, 600);
+        const ombreSurvol = await blanche.evaluate((c) => getComputedStyle(c).boxShadow);
+        verifier(ombreSurvol !== 'none' && ombreSurvol !== ombreRepos, `${largeur} px : ombre d'une carte blanche renforcée au survol`);
         verifier(survol.picto !== 'none', `${largeur} px : flèches de Transfert retournées au survol (${survol.picto})`);
         const esim = carteDe('E-SIM');
         await esim.hover();

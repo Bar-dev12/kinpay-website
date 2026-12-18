@@ -7,6 +7,66 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Couleurs du site. « brume » : fond clair des bandes ; « nuit » : surfaces sombres ; « texte » : texte secondaire. */
+    --color-marque: #0646d8;
+    --color-marque-appuye: #0538ad;
+    --color-profond: #0a2a8f;
+    --color-marine: #071a4d;
+    --color-nuit: #04113a;
+    --color-electrique: #1d6bff;
+    --color-azur: #3d8bff;
+    --color-or: #f5c542;
+    --color-or-clair: #ffd766;
+    --color-brume: #eaf1ff;
+    --color-nacre: #f5f7fb;
+    --color-texte: #475467;
+
+    --radius-tuile: 11px;
+    --radius-carte: 20px;
+
+    /* Relief : ombre pleine décalée, biseau clair en haut à gauche, foncé en bas à droite. */
+    --shadow-relief: 5px 5px 0 rgb(4 17 58 / 0.14), inset 1.5px 1.5px 1.5px #fff, inset -1.5px -1.5px 1.5px rgb(7 26 77 / 0.2);
+    --shadow-carte: 7px 7px 0 rgb(7 26 77 / 0.08);
+    --shadow-carte-survol: 10px 10px 0 rgb(6 70 216 / 0.18);
+}
+
+/* Titre de section : 32, 40 puis 46 px. */
+@utility titre-section {
+    font-size: 32px;
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    @media (width >= 48rem) {
+        font-size: 40px;
+    }
+    @media (width >= 64rem) {
+        font-size: 46px;
+    }
+}
+/* Titre de section serré : 18 px sous 768 px, puis comme les autres. */
+@utility titre-section-compact {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    @media (width >= 48rem) {
+        font-size: 40px;
+        line-height: 1.1;
+        letter-spacing: -0.025em;
+    }
+    @media (width >= 64rem) {
+        font-size: 46px;
+    }
+}
+/* Titre de grande carte. */
+@utility titre-carte {
+    font-size: 26px;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
 }
 
 /*
@@ -51,13 +111,14 @@ html {
 
 /*
  * Focus clavier : contour de 2 px en bleu de marque sur fond clair,
- * en blanc sur les surfaces bleues (barre, menus mobiles, bandeaux, pied de page).
+ * en blanc sur les surfaces bleues et sombres (barre, menus mobiles, bandeaux,
+ * sections data-sombre, pied de page).
  */
 :focus-visible {
     outline: 2px solid #0646d8;
     outline-offset: 2px;
 }
-:where(header, footer, [class*='bg-[#0646D8]'], [class*='bg-[#06318F]']) :focus-visible {
+:where(header, footer, [data-sombre], [class*='bg-[#0646D8]'], [class*='bg-[#06318F]']) :focus-visible {
     outline-color: #fff;
 }
 :where([data-menu]) :focus-visible {

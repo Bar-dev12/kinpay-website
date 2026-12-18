@@ -8,6 +8,11 @@
 
 return [
 
+    'ouverture' => [
+        'titre' => 'Toutes vos transactions dans une seule application',
+        'texte' => 'Transférez, payez, recevez, achetez en ligne et accédez à des services financiers internationaux depuis :marque.',
+    ],
+
     'operations' => [
         'titre' => 'Les opérations',
         'texte' => "Quatre gestes couvrent l'essentiel : déposer, envoyer, retirer et payer.",
@@ -71,8 +76,9 @@ return [
         'ecrire' => "Écrire à l'équipe",
     ],
 
-    'compte' => [
-        'titre' => 'Ouvrir votre compte',
+    'fin' => [
+        'titre' => 'Prêt à commencer ?',
+        'texte' => "Téléchargez :marque aujourd'hui et gérez votre argent partout.",
     ],
 
 ];

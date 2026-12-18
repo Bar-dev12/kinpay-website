@@ -66,11 +66,11 @@ export default function WhyChooseSection({
                     {/* Pourquoi choisir {COMPANY.name} */}
                     <div className={`${CARTE} md:p-8`}>
 
-                        <h3 className="mb-6 text-xl font-bold text-[#071A4D]">
+                        <h3 className="titre-carte mb-7 text-marine">
                             Pourquoi choisir {COMPANY.name} ?
                         </h3>
 
-                        <div className="space-y-5">
+                        <div className="space-y-6">
 
                             {benefits.map((benefit) => {
                                 const Icon =
@@ -83,7 +83,7 @@ export default function WhyChooseSection({
                                         key={benefit.title}
                                         className="flex gap-4"
                                     >
-                                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0646D8]/10 text-[#0646D8]">
+                                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-tuile bg-nacre text-marque shadow-relief">
                                             <Icon size={22} />
                                         </div>
 
@@ -92,7 +92,7 @@ export default function WhyChooseSection({
                                                 {benefit.title}
                                             </h4>
 
-                                            <p className="mt-1 text-sm leading-6 text-[#667085]">
+                                            <p className="mt-1 text-base leading-6 text-texte">
                                                 {benefit.description}
                                             </p>
                                         </div>
@@ -107,11 +107,11 @@ export default function WhyChooseSection({
                     {/* Comment ça marche */}
                     <div className={`${CARTE} md:p-8`}>
 
-                        <h3 className="mb-6 text-xl font-bold text-[#071A4D]">
+                        <h3 className="titre-carte mb-7 text-marine">
                             Comment ça marche ?
                         </h3>
 
-                        <div className="space-y-5">
+                        <div className="space-y-6">
 
                             {steps.map((step, index) => {
                                 const Icon =
@@ -150,7 +150,7 @@ export default function WhyChooseSection({
                                                 </h4>
                                             </div>
 
-                                            <p className="mt-1 text-sm leading-6 text-[#667085]">
+                                            <p className="mt-1 text-base leading-6 text-texte">
                                                 {step.description}
                                             </p>
 

@@ -70,8 +70,10 @@ return [
         'nouvel_onglet' => '(nouvel onglet)',
     ],
 
-    // Bloc d'ouverture de compte et de téléchargement, repris sur plusieurs pages.
+    // Fin de page : ouverture de compte et téléchargement, repris sur toutes les pages.
     'compte' => [
+        'titre' => 'Rapprochez-vous de ceux qui comptent.',
+        'texte' => "Il vous faut un numéro de téléphone ou une adresse e-mail. Un code de vérification vous est envoyé pour confirmer que c'est bien vous.",
         'creer' => 'Créer un compte',
         'connexion' => 'Se connecter',
         'boutiques' => "Télécharger l'application",
