@@ -1,62 +1,62 @@
 {
-  "_Etapes-BhT6UHbt.js": {
-    "file": "assets/Etapes-BhT6UHbt.js",
+  "_Etapes-CWN6Iye-.js": {
+    "file": "assets/Etapes-CWN6Iye-.js",
     "name": "Etapes",
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
-  "_ListeQuestions-CKGbCsVd.js": {
-    "file": "assets/ListeQuestions-CKGbCsVd.js",
+  "_ListeQuestions-B-_3MacR.js": {
+    "file": "assets/ListeQuestions-B-_3MacR.js",
     "name": "ListeQuestions",
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
-  "_Ouverture-C2m8xP_k.js": {
-    "file": "assets/Ouverture-C2m8xP_k.js",
+  "_Ouverture-KWciZ4rQ.js": {
+    "file": "assets/Ouverture-KWciZ4rQ.js",
     "name": "Ouverture",
     "imports": [
       "resources/js/app.tsx"
     ]
   },
-  "_PublicLayout-sR9yVDnZ.js": {
-    "file": "assets/PublicLayout-sR9yVDnZ.js",
+  "_PublicLayout--yCZ7NeS.js": {
+    "file": "assets/PublicLayout--yCZ7NeS.js",
     "name": "PublicLayout",
     "imports": [
       "resources/js/app.tsx"
     ]
   },
-  "_SceneAccord-C8hMOBZ_.js": {
-    "file": "assets/SceneAccord-C8hMOBZ_.js",
+  "_SceneAccord-B5kclEHA.js": {
+    "file": "assets/SceneAccord-B5kclEHA.js",
     "name": "SceneAccord",
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
-  "_TrustBar-BEKbqI5v.js": {
-    "file": "assets/TrustBar-BEKbqI5v.js",
+  "_TrustBar-CiSqFO_3.js": {
+    "file": "assets/TrustBar-CiSqFO_3.js",
     "name": "TrustBar",
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
-  "_bitcoin-CUGbD81r.js": {
-    "file": "assets/bitcoin-CUGbD81r.js",
+  "_bitcoin-CKBuLODr.js": {
+    "file": "assets/bitcoin-CKBuLODr.js",
     "name": "bitcoin",
     "imports": [
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
-  "_credit-card-9NAheQ7p.js": {
-    "file": "assets/credit-card-9NAheQ7p.js",
+  "_credit-card-lThBQDWd.js": {
+    "file": "assets/credit-card-lThBQDWd.js",
     "name": "credit-card",
     "imports": [
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
   "_fonts-C9MNnjVw.css": {
@@ -87,32 +87,32 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
-  "_map-pin-BdtMrnvV.js": {
-    "file": "assets/map-pin-BdtMrnvV.js",
+  "_map-pin-CmsTWcw5.js": {
+    "file": "assets/map-pin-CmsTWcw5.js",
     "name": "map-pin",
     "imports": [
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
-  "_nfc-BBq2VNMd.js": {
-    "file": "assets/nfc-BBq2VNMd.js",
+  "_nfc-BVe5Cz2L.js": {
+    "file": "assets/nfc-BVe5Cz2L.js",
     "name": "nfc",
     "imports": [
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
-  "_search-ipwOoos5.js": {
-    "file": "assets/search-ipwOoos5.js",
+  "_search-DPbisGOP.js": {
+    "file": "assets/search-DPbisGOP.js",
     "name": "search",
     "imports": [
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
-  "_smartphone-Bcgk91fF.js": {
-    "file": "assets/smartphone-Bcgk91fF.js",
+  "_smartphone-TKNDBVr3.js": {
+    "file": "assets/smartphone-TKNDBVr3.js",
     "name": "smartphone",
     "imports": [
-      "_PublicLayout-sR9yVDnZ.js"
+      "_PublicLayout--yCZ7NeS.js"
     ]
   },
   "resources/css/app.css": {
@@ -125,85 +125,85 @@
     "isEntry": true
   },
   "resources/js/Pages/APropos.tsx": {
-    "file": "assets/APropos-CBwtdIpH.js",
+    "file": "assets/APropos-DMos5G7L.js",
     "name": "APropos",
     "src": "resources/js/Pages/APropos.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js",
-      "_SceneAccord-C8hMOBZ_.js",
-      "_Ouverture-C2m8xP_k.js"
+      "_PublicLayout--yCZ7NeS.js",
+      "_SceneAccord-B5kclEHA.js",
+      "_Ouverture-KWciZ4rQ.js"
     ]
   },
   "resources/js/Pages/Help.tsx": {
-    "file": "assets/Help-F1PHg4xB.js",
+    "file": "assets/Help-C2A2YYxm.js",
     "name": "Help",
     "src": "resources/js/Pages/Help.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js",
-      "_ListeQuestions-CKGbCsVd.js",
-      "_credit-card-9NAheQ7p.js",
-      "_map-pin-BdtMrnvV.js",
-      "_search-ipwOoos5.js",
-      "_smartphone-Bcgk91fF.js",
-      "_Ouverture-C2m8xP_k.js"
+      "_PublicLayout--yCZ7NeS.js",
+      "_ListeQuestions-B-_3MacR.js",
+      "_credit-card-lThBQDWd.js",
+      "_map-pin-CmsTWcw5.js",
+      "_search-DPbisGOP.js",
+      "_smartphone-TKNDBVr3.js",
+      "_Ouverture-KWciZ4rQ.js"
     ]
   },
   "resources/js/Pages/Home.tsx": {
-    "file": "assets/Home-DI1D3vc8.js",
+    "file": "assets/Home-D6KT5j0w.js",
     "name": "Home",
     "src": "resources/js/Pages/Home.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js",
-      "_nfc-BBq2VNMd.js",
-      "_Etapes-BhT6UHbt.js",
-      "_ListeQuestions-CKGbCsVd.js",
-      "_credit-card-9NAheQ7p.js",
-      "_SceneAccord-C8hMOBZ_.js",
-      "_TrustBar-BEKbqI5v.js",
-      "_smartphone-Bcgk91fF.js"
+      "_PublicLayout--yCZ7NeS.js",
+      "_nfc-BVe5Cz2L.js",
+      "_Etapes-CWN6Iye-.js",
+      "_ListeQuestions-B-_3MacR.js",
+      "_credit-card-lThBQDWd.js",
+      "_SceneAccord-B5kclEHA.js",
+      "_TrustBar-CiSqFO_3.js",
+      "_smartphone-TKNDBVr3.js"
     ]
   },
   "resources/js/Pages/Services.tsx": {
-    "file": "assets/Services-Dsiv7FKv.js",
+    "file": "assets/Services-DkAaNzwR.js",
     "name": "Services",
     "src": "resources/js/Pages/Services.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js",
-      "_nfc-BBq2VNMd.js",
-      "_bitcoin-CUGbD81r.js",
-      "_map-pin-BdtMrnvV.js",
-      "_TrustBar-BEKbqI5v.js",
-      "_smartphone-Bcgk91fF.js",
-      "_Ouverture-C2m8xP_k.js"
+      "_PublicLayout--yCZ7NeS.js",
+      "_nfc-BVe5Cz2L.js",
+      "_bitcoin-CKBuLODr.js",
+      "_map-pin-CmsTWcw5.js",
+      "_TrustBar-CiSqFO_3.js",
+      "_smartphone-TKNDBVr3.js",
+      "_Ouverture-KWciZ4rQ.js"
     ]
   },
   "resources/js/Pages/Transactions.tsx": {
-    "file": "assets/Transactions-C2PDo3Ds.js",
+    "file": "assets/Transactions-D8K3a02G.js",
     "name": "Transactions",
     "src": "resources/js/Pages/Transactions.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_PublicLayout-sR9yVDnZ.js",
-      "_nfc-BBq2VNMd.js",
-      "_Etapes-BhT6UHbt.js",
-      "_bitcoin-CUGbD81r.js",
-      "_credit-card-9NAheQ7p.js",
-      "_search-ipwOoos5.js",
-      "_smartphone-Bcgk91fF.js",
-      "_Ouverture-C2m8xP_k.js"
+      "_PublicLayout--yCZ7NeS.js",
+      "_nfc-BVe5Cz2L.js",
+      "_Etapes-CWN6Iye-.js",
+      "_bitcoin-CKBuLODr.js",
+      "_credit-card-lThBQDWd.js",
+      "_search-DPbisGOP.js",
+      "_smartphone-TKNDBVr3.js",
+      "_Ouverture-KWciZ4rQ.js"
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-BHrUCx1Y.js",
+    "file": "assets/app-Bn9trxB9.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,

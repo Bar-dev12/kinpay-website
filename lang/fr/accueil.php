@@ -118,11 +118,4 @@ return [
         'lien' => 'Toutes les questions',
     ],
 
-    'contact' => [
-        'titre' => 'Nous contacter',
-        'texte' => "Une question sur votre compte ou sur une opération ? Écrivez-nous depuis le Centre d'aide. Si vous avez déjà un compte, la rubrique « Support » de votre espace vous permet de suivre votre demande.",
-        'ecrire' => "Écrire à l'équipe",
-        'aide' => "Consulter le Centre d'aide",
-    ],
-
 ];

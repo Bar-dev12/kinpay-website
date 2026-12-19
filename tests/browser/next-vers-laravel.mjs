@@ -52,7 +52,6 @@ const PAGES = {
             ['#parcours', [t.parcours.titre, ...t.parcours.etapes.map((e) => e.titre)]],
             ['#securite', [t.securite.titre, ...t.securite.cartes.map((x) => x.titre)]],
             ['#questions', [t.questions.titre, ...t.questions.articles.map((a) => a.title)]],
-            [null, [t.contact.titre, t.contact.ecrire]],
             ['[data-final]', [c.compte.titre, c.compte.texte, c.compte.creer, c.compte.connexion]],
         ],
     },

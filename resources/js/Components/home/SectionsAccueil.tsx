@@ -1,6 +1,6 @@
 /**
  * Sections de l'accueil placées après « Pourquoi » : le déroulement d'une
- * opération, la sécurité, un extrait des questions fréquentes et le contact.
+ * opération, la sécurité et un extrait des questions fréquentes.
  * Les gestes, les commerçants et les pays couverts sont placés dans Home.tsx.
  * Les textes viennent de lang/fr/accueil.php.
  */
@@ -17,13 +17,12 @@ export type TextesAccueil = {
     parcours: { titre: string; texte: string; etapes: { titre: string; texte: string }[]; lien: string };
     securite: { titre: string; texte: string; cartes: { icone: string; titre: string; texte: string }[]; lien: string };
     questions: { titre: string; texte: string; articles: HelpArticle[]; lien: string };
-    contact: { titre: string; texte: string; ecrire: string; aide: string };
 };
 
 const ICONES_SECURITE = { code: KeyRound, pin: BadgeCheck, frais: ReceiptText, retour: Undo2 };
 
 export default function SectionsAccueil() {
-    const { parcours, securite, questions, contact } = useTextes<TextesAccueil>();
+    const { parcours, securite, questions } = useTextes<TextesAccueil>();
     const [ouverte, setOuverte] = useState<string | null>(questions.articles[0]?.id ?? null);
 
     return (
@@ -87,14 +86,6 @@ export default function SectionsAccueil() {
                     </div>
                 </div>
             </section>
-
-            {/* Nous contacter */}
-            <Section fond="blanc" titre={contact.titre} texte={contact.texte}>
-                <div className="-mt-4 flex flex-col items-center justify-center gap-x-8 gap-y-1 sm:flex-row">
-                    <LienFleche href="/help#contact">{contact.ecrire}</LienFleche>
-                    <LienFleche href="/help">{contact.aide}</LienFleche>
-                </div>
-            </Section>
         </>
     );
 }

@@ -338,11 +338,11 @@ export default function Home() {
                     fond="blanc"
                 />
 
-                {/* Opération, sécurité, questions, contact */}
+                {/* Opération, sécurité, questions */}
                 <SectionsAccueil />
 
                 {/* Trust Bar */}
-                <TrustBar />
+                <TrustBar marge />
 
                 {/* Ouverture de compte, et paysage qui rejoint le pied de page */}
                 <Final />

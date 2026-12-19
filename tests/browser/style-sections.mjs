@@ -174,7 +174,6 @@ console.log('\n2 bis. Ordre des sections de l’accueil');
         '#parcours',
         '#securite',
         '#questions',
-        'Nous contacter',
         'barre de confiance',
         'Rapprochez-vous de ceux qui comptent.',
     ];
