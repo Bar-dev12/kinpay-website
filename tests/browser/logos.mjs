@@ -4,7 +4,7 @@
  * 1. Inventaire : chaque fichier de public/images/logos est soit utilisé (UTILISES),
  *    soit volontairement non utilisé, avec la raison (NON_UTILISES). Les fichiers
  *    d'origine sont intacts (empreinte), et chaque logo utilisé a toutes ses
- *    versions web (public/images/logos/web). Les logos montrés seulement par
+ *    versions web (public/images/logos/web). Les logos montrés par
  *    l'animation du téléphone du hero (ANIMATION) ont leur propre liste : ils ne
  *    sont pas affichés en mouvement réduit, et sont relevés à part (section 2 bis).
  * 2. Sur les cinq pages, à 360, 390 et 1280 px : aucune image cassée ; chaque logo
@@ -15,8 +15,9 @@
  *    l'animation est chargé, à ses proportions d'origine, sans être rogné, alt vide
  *    (le nom du service est dans la légende de l'animation).
  * 3. Poids de l'accueil : pas plus de 150 Ko au-dessus de celui de la v0.16, pas
- *    plus de 60 Ko au-dessus de celui de la v0.23 (animation du téléphone avec les
- *    logos), pas plus de 100 Ko au-dessus de celui de la v0.26 (nouvelles sections),
+ *    plus de 70 Ko au-dessus de celui de la v0.23 (animation du téléphone avec les
+ *    logos, puis pied de page), pas plus de 100 Ko au-dessus de celui de la v0.26
+ *    (nouvelles sections) ni de 40 Ko au-dessus de celui de la v0.27 (pied de page),
  *    et les logos de l'animation ne sont demandés qu'après le premier
  *    affichage. Les marges propres à la v0.21 et à la v0.22 sont remplacées par
  *    celle de la v0.23, mesurée après elles.
@@ -55,9 +56,9 @@ const NOM = 'KinPay Cash';
 /** Poids de l'accueil sur la v0.16 (octets transférés, page parcourue en entier) et marge admise. */
 const POIDS_V016 = { 1440: 858_390, 390: 870_688 };
 const MARGE_POIDS = 150 * 1024;
-/** Poids de l'accueil sur la v0.23 (même mesure) et marge admise pour l'animation du téléphone. */
+/** Poids de l'accueil sur la v0.23 (même mesure) et marge admise pour l'animation du téléphone, puis pour le pied de page. */
 const POIDS_V023 = { 1440: 809_783, 390: 824_385 };
-const MARGE_POIDS_V023 = 60 * 1024;
+const MARGE_POIDS_V023 = 70 * 1024;
 /**
  * Poids de l'accueil sur la v0.26 (même mesure) et marge admise pour les nouvelles
  * sections (refonte v0.27). Remplace les marges de 10 Ko sur la v0.24 et
@@ -65,7 +66,10 @@ const MARGE_POIDS_V023 = 60 * 1024;
  */
 const POIDS_V026 = { 1440: 810_518, 390: 828_357 };
 const MARGE_POIDS_V026 = 100 * 1024;
-/** Logos que seule l'animation du hero demande (les autres servent aussi dans « Nos services »). */
+/** Poids de l'accueil sur la v0.27 (même mesure) et marge admise pour le nouveau pied de page. */
+const POIDS_V027 = { 1440: 850_730, 390: 874_199 };
+const MARGE_POIDS_V027 = 40 * 1024;
+/** Logos de l'animation du hero que « Nos services » ne demande pas. */
 const LOGOS_ANIMATION = /\/images\/(logos\/web\/(m-pesa|airtel-money|orange-money|afrimoney|mtn-momo|equity-bcdc|rawbank|western-union-icone|moneygram)-\d+\.webp|paiements\/(ethereum|tether-usdt)\.svg)$/;
 
 /**
@@ -96,6 +100,10 @@ const ANIMATION = [
     ['mtn.jpg', '0cda30cbbd791397', 'mtn-momo', 'MTN MoMo', 1024 / 620, [64, 96, 128, 192, 320]],
     ['IMG-20261205-WA0040.jpg', '7c087fbd7400133f', 'western-union-icone', 'Western Union', 447 / 447, [64, 96, 128, 192, 320]],
 ];
+
+/** Tous les logos du site. Depuis la branche footer-partenaires, quatre logos de l'animation sont aussi dans le pied de page. */
+const TOUS = [...UTILISES, ...ANIMATION];
+const PIED = ['equity-bcdc', 'rawbank', 'moneygram', 'mtn-momo'];
 
 /** Logos volontairement non utilisés : fichier, empreinte, raison. */
 const SANS_SERVICE = 'aucun service du site ne lui correspond : rien n’est ajouté sans confirmation';
@@ -218,7 +226,7 @@ for (const largeur of LARGEURS) {
                 ].join('\n');
                 return { logos, cassees, ancien: rendu.split(ancien).length - 1, nouveau: rendu.includes('KinPay Cash'), sansAlt: [...document.images].filter((i) => !i.hasAttribute('alt')).length };
             },
-            { noms: Object.fromEntries(UTILISES.map(([, , cle, nom]) => [cle, nom])), ancien: ANCIEN_NOM },
+            { noms: Object.fromEntries(TOUS.map(([, , cle, nom]) => [cle, nom])), ancien: ANCIEN_NOM },
         );
         const cle = `${chemin} @ ${largeur}`;
         verifier(enEchec.length === 0 && etat.cassees.length === 0 && etat.sansAlt === 0, `${cle} : aucune image cassée, toutes avec un attribut alt`, [...enEchec, ...etat.cassees].slice(0, 3).join(' | '));
@@ -226,7 +234,7 @@ for (const largeur of LARGEURS) {
         for (const l of visibles) affiches.add(l.cle);
         const nonCharges = visibles.filter((l) => !l.charge);
         const deformes = visibles.filter((l) => {
-            const attendue = UTILISES.find((u) => u[2] === l.cle)?.[4];
+            const attendue = TOUS.find((u) => u[2] === l.cle)?.[4];
             return !l.contenu || !l.dessin || !attendue || attendue < l.bornes[0] * 0.99 || attendue > l.bornes[1] * 1.01;
         });
         const rognes = visibles.filter((l) => l.deborde);
@@ -236,13 +244,14 @@ for (const largeur of LARGEURS) {
             [...nonCharges.map((l) => `${l.cle} non chargé`), ...deformes.map((l) => `${l.cle} déformé (${l.proportion.toFixed(3)})`), ...rognes.map((l) => `${l.cle} rogné`)].slice(0, 4).join(' | '),
         );
         // alt vide quand le nom est écrit à côté ou que le logo est décoratif ; sinon, le nom du service.
-        const alts = etat.logos.filter((l) => !(l.alt === '' && (l.nomVoisin || l.decoratif)) && l.alt !== UTILISES.find((u) => u[2] === l.cle)?.[3]);
+        const alts = etat.logos.filter((l) => !(l.alt === '' && (l.nomVoisin || l.decoratif)) && l.alt !== TOUS.find((u) => u[2] === l.cle)?.[3]);
         verifier(alts.length === 0, `${cle} : textes alternatifs cohérents`, alts.map((l) => `${l.cle} « ${l.alt} »`).slice(0, 4).join(' | '));
         verifier(etat.ancien === 0 && etat.nouveau, `${cle} : ancien nom absent du texte rendu, « ${NOM} » présent`, `${etat.ancien} occurrence(s)`);
     }
     await contexte.close();
 }
-verifier(UTILISES.every((u) => affiches.has(u[2])), `les ${UTILISES.length} logos utilisés sont tous affichés sur le site`, UTILISES.map((u) => u[2]).filter((c) => !affiches.has(c)).join(' | '));
+const attendusSite = [...UTILISES.map((u) => u[2]), ...PIED];
+verifier(attendusSite.every((c) => affiches.has(c)), `les ${attendusSite.length} logos utilisés sont tous affichés sur le site`, attendusSite.filter((c) => !affiches.has(c)).join(' | '));
 
 // 2 bis. Logos de l'animation du hero, mouvement normal.
 console.log('\n2 bis. Logos de l’animation du hero');
@@ -273,10 +282,9 @@ for (const largeur of [390, 1280]) {
             };
         }),
     );
-    const tous = [...UTILISES, ...ANIMATION];
     const web = logos.filter((l) => !l.cle.startsWith('/'));
     const fautifs = web.filter((l) => {
-        const attendue = tous.find((u) => u[2] === l.cle)?.[4];
+        const attendue = TOUS.find((u) => u[2] === l.cle)?.[4];
         return !l.charge || !l.contenu || l.deborde || l.alt !== '' || !attendue || attendue < l.bornes[0] * 0.99 || attendue > l.bornes[1] * 1.01;
     });
     verifier(web.length > 0 && fautifs.length === 0, `${largeur} px : ${web.length} logo(s) de l'animation chargés, à leurs proportions, sans être rognés, alt vide`, fautifs.map((l) => `${l.cle} (${l.proportion.toFixed(3)})`).slice(0, 4).join(' | '));
@@ -319,9 +327,11 @@ for (const [largeur, hauteur, densite] of [[1440, 900, 1], [390, 844, 2]]) {
     const limite = POIDS_V016[largeur] + MARGE_POIDS;
     verifier(octets <= limite, `${largeur} px : ${(octets / 1024).toFixed(0)} Ko, pour ${(POIDS_V016[largeur] / 1024).toFixed(0)} Ko sur la v0.16 (limite ${(limite / 1024).toFixed(0)} Ko)`);
     const limite023 = POIDS_V023[largeur] + MARGE_POIDS_V023;
-    verifier(octets <= limite023, `${largeur} px : ${(octets - POIDS_V023[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V023[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
+    verifier(octets <= limite023, `${largeur} px : ${(octets - POIDS_V023[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V023[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +70 Ko)`, `${octets} octets`);
     const limite026 = POIDS_V026[largeur] + MARGE_POIDS_V026;
     verifier(octets <= limite026, `${largeur} px : ${(octets - POIDS_V026[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V026[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.26 (limite +100 Ko)`, `${octets} octets`);
+    const limite027 = POIDS_V027[largeur] + MARGE_POIDS_V027;
+    verifier(octets <= limite027, `${largeur} px : ${(octets - POIDS_V027[largeur] >= 0 ? '+' : '') + ((octets - POIDS_V027[largeur]) / 1024).toFixed(1)} Ko par rapport à la v0.27 (limite +40 Ko)`, `${octets} octets`);
     verifier(animation.length > 0 && premierAffichage !== null && animation.every((t) => t > premierAffichage), `${largeur} px : les logos de l'animation sont demandés après le premier affichage`, `${animation.length} demande(s)`);
     await contexte.close();
 }

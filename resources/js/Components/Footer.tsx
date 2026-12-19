@@ -1,13 +1,14 @@
 import { Link } from '@inertiajs/react';
+import { ChevronRight, Info, KeyRound, LifeBuoy, Lock, MousePointerClick, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { FaFacebook, FaInstagram, FaLinkedin } from 'react-icons/fa';
 import { BoutonsBoutiques, useBoutiquesDisponibles } from '@/Components/Blocs';
+import BandePays from '@/Components/pied/BandePays';
+import Partenaires from '@/Components/pied/Partenaires';
 import { COMPANY } from '@/config/company';
 import { useLiensVitrine, useLogo, useVitrine } from '@/lib/vitrine';
 
-/** Lien du pied de page : 44 px de haut pour le toucher, à toutes les largeurs. */
-const LIEN = 'inline-flex min-h-11 min-w-11 items-center rounded-sm transition hover:text-white';
-const TITRE = 'font-semibold text-white';
-const LISTE = 'mt-2 text-sm text-white/90 md:mt-3';
+/** Lien du pied de page : 44 px de haut pour le toucher, à toutes les largeurs ; toute la largeur de sa colonne sur mobile. */
+const LIEN = 'flex min-h-11 items-center gap-1.5 rounded-sm text-sm text-white/90 transition hover:text-white md:inline-flex';
 
 const RESEAUX = [
     { cle: 'facebook', nom: 'Facebook', Icone: FaFacebook },
@@ -18,17 +19,59 @@ const RESEAUX = [
 
 const LEGAL = ['conditions', 'confidentialite', 'mentions'] as const;
 
-/** Lien du pied de page sur mobile : toute la largeur de sa colonne, 44 px de haut par remplissage. */
-const LIEN_MOBILE = 'flex min-h-11 items-center rounded-sm transition hover:text-white';
+const MENTIONS: LucideIcon[] = [ShieldCheck, Lock, KeyRound];
+
+type LienPied = { libelle: string; href: string };
+
+/** Colonne de liens : titre à pastille et liens à chevron ; sous 768 px, les liens seuls. */
+function Colonne({ titre, Icone, liens, className }: { titre: string; Icone: LucideIcon; liens: LienPied[]; className: string }) {
+    return (
+        <div className={className}>
+            <h3 className="hidden items-center gap-3 text-base font-semibold text-white md:flex">
+                <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-inset ring-white/25">
+                    <Icone size={17} />
+                </span>
+                {titre}
+            </h3>
+            <ul aria-label={titre} className="md:mt-3">
+                {liens.map(({ libelle, href }) => {
+                    const contenu = (
+                        <>
+                            <ChevronRight size={15} aria-hidden="true" className="hidden shrink-0 text-or-clair md:block" />
+                            {libelle}
+                        </>
+                    );
+                    return (
+                        <li key={libelle}>
+                            {href.startsWith('/') ? (
+                                <Link href={href} className={LIEN}>
+                                    {contenu}
+                                </Link>
+                            ) : (
+                                <a href={href} className={LIEN}>
+                                    {contenu}
+                                </a>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
 
 /**
  * Pied de page, commun à toutes les pages.
  *
- * Sous 768 px, il est compact : logo réduit et phrase d'une ligne, un seul
- * bloc de liens sur deux colonnes sans titre, puis la ligne finale (copyright,
- * pages légales). À partir de 768 px, la disposition en colonnes titrées est
- * conservée, avec la ligne « Nous joindre ».
+ * À partir de 768 px : logo, phrase et présentation, trois colonnes de liens,
+ * les moyens de paiement en logos, puis trois mentions et la ligne de droits.
+ * Une carte de l'Afrique en points décore le haut à droite dès 1024 px. Sous
+ * 768 px, il est compact : logo et phrase, liens sur deux colonnes sans titre,
+ * une zone de logos et la ligne de droits.
  *
+ * Le dégradé part du bleu de marque, où finit le paysage de fin de page.
+ * Il passe au-dessus de la barre de catégories collante (z-20) de Services et
+ * Transactions, qui resterait sinon devant ses liens.
  * Boutiques d'applications, pages légales et réseaux sociaux ne sont affichés
  * que si leur adresse est réglée dans config/vitrine.php.
  */
@@ -37,279 +80,107 @@ export default function Footer() {
     const { legal, reseaux, textes } = useVitrine();
     const liens = useLiensVitrine();
     const boutiques = useBoutiquesDisponibles();
-    const pied = textes.pied;
-    const pagesLegales = LEGAL.filter((cle) => legal[cle]);
+    const { pied, compte } = textes;
     const reseauxAffiches = RESEAUX.filter((r) => reseaux[r.cle]);
 
+    const apropos = [
+        { libelle: pied.liens.entreprise, href: '/a-propos' },
+        { libelle: pied.liens.services, href: '/services' },
+    ];
+    const aide = [
+        { libelle: pied.liens.aide, href: '/help' },
+        { libelle: pied.liens.faq, href: '/#questions' },
+        { libelle: pied.liens.contact, href: '/help#contact' },
+        { libelle: pied.liens.securite, href: '/#securite' },
+    ];
+    const rapides = [
+        { libelle: compte.creer, href: liens.inscription },
+        { libelle: compte.connexion, href: liens.connexion },
+        ...LEGAL.flatMap((cle) => (legal[cle] ? [{ libelle: pied.legal[cle], href: legal[cle] }] : [])),
+    ];
+
     return (
-        <footer className="bg-[#0646D8] text-white">
-            <div className="mx-auto max-w-[1280px] px-4 pb-6 pt-6 md:px-6 md:pb-16 md:pt-12">
+        <footer className="relative z-30 overflow-x-clip bg-marine bg-linear-to-b from-marque via-marque-appuye via-35% to-marine text-white">
+            <div className="relative mx-auto max-w-[1280px] px-4 pb-3 pt-5 md:px-6 md:pb-8 md:pt-14">
+                <img
+                    src="/images/decor/afrique-points.svg"
+                    alt=""
+                    aria-hidden="true"
+                    width={422}
+                    height={437}
+                    loading="lazy"
+                    decoding="async"
+                    data-pied-carte=""
+                    className="pointer-events-none absolute right-0 top-2 hidden h-[400px] w-auto opacity-[0.16] lg:block"
+                />
 
-                {/* Mobile : logo, phrase, liens sur deux colonnes */}
-                <div className="md:hidden">
-
-                    <div className="flex items-center gap-3">
-                        <img
-                            src={logo.src}
-                            srcSet={logo.srcSet}
-                            sizes="60px"
-                            alt={COMPANY.name}
-                            width={60}
-                            height={40}
-                            className="h-10 w-auto shrink-0"
-                        />
-                        <p className="text-sm text-white/90">
-                            {pied.accroche}
-                        </p>
+                <div className="relative md:grid md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-[1.7fr_1fr_1fr_1fr]">
+                    <div>
+                        <div className="flex items-center gap-3 md:block">
+                            <img
+                                src={logo.src}
+                                srcSet={logo.srcSet}
+                                sizes="(min-width: 768px) 108px, 60px"
+                                alt={COMPANY.name}
+                                width={108}
+                                height={72}
+                                className="h-10 w-auto shrink-0 md:h-18"
+                            />
+                            <p className="text-sm text-white md:mt-4 md:text-lg md:font-semibold md:leading-6">{pied.accroche}</p>
+                        </div>
+                        <p className="mt-3 hidden max-w-[380px] text-sm leading-6 text-white/90 md:block">{pied.presentation}</p>
                     </div>
 
-                    <nav aria-label={pied.navigation} className="mt-3 grid grid-cols-2 gap-x-6 text-sm text-white/90">
-                        <ul>
-                            <li>
-                                <Link href="/services" className={LIEN_MOBILE}>
-                                    {pied.liens.services}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/transactions" className={LIEN_MOBILE}>
-                                    {pied.liens.transactions}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/a-propos" className={LIEN_MOBILE}>
-                                    {pied.liens.apropos}
-                                </Link>
-                            </li>
-                        </ul>
-                        <ul>
-                            <li>
-                                <Link href="/help" className={LIEN_MOBILE}>
-                                    {pied.liens.aide}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/help#contact" className={LIEN_MOBILE}>
-                                    {pied.liens.contact}
-                                </Link>
-                            </li>
-                            <li>
-                                <a href={liens.inscription} className={LIEN_MOBILE}>
-                                    {textes.compte.creer}
-                                </a>
-                            </li>
-                            <li>
-                                <a href={liens.connexion} className={LIEN_MOBILE}>
-                                    {textes.compte.connexion}
-                                </a>
-                            </li>
-                        </ul>
+                    <nav
+                        aria-label={pied.navigation}
+                        className="mt-2 grid grid-cols-2 grid-rows-[auto_1fr] gap-x-6 md:contents"
+                    >
+                        <Colonne titre={pied.colonnes.apropos} Icone={Info} liens={apropos} className="" />
+                        <Colonne titre={pied.colonnes.aide} Icone={LifeBuoy} liens={aide} className="max-md:col-start-2 max-md:row-span-2 max-md:row-start-1" />
+                        <Colonne titre={pied.colonnes.rapides} Icone={MousePointerClick} liens={rapides} className="" />
                     </nav>
-
-                    {boutiques && <BoutonsBoutiques className="mt-3" />}
-
                 </div>
 
-                {/* À partir de 768 px : colonnes titrées */}
-                <div className="hidden grid-cols-2 gap-x-6 gap-y-8 md:grid md:gap-y-10 lg:grid-cols-5">
+                {/* Fin filet jaune, estompé vers les bords. */}
+                <div aria-hidden="true" data-pied-filet="" className="relative mt-3 h-px bg-linear-to-r from-[#EAB308]/0 via-[#EAB308] to-[#EAB308]/0 md:mt-12" />
 
-                    {/* Logo */}
-                    <div className="col-span-2">
-
-                        <img
-                            src={logo.src}
-                            srcSet={logo.srcSet}
-                            sizes="108px"
-                            alt={COMPANY.name}
-                            width={108}
-                            height={72}
-                            className="h-18 w-auto"
-                        />
-
-                        <p className="mt-4 max-w-md text-sm leading-6 text-white/90 md:mt-5 md:leading-7">
-                            {COMPANY.name} simplifie les paiements,
-                            transferts d'argent, Mobile Money,
-                            cartes virtuelles et E-SIM dans une
-                            seule application.
-                        </p>
-
-                    </div>
-
-                    {/* Produits */}
-                    <div>
-
-                        <h3 className={TITRE}>
-                            Produits
-                        </h3>
-
-                        <ul className={LISTE}>
-
-                            <li>
-                                <Link href="/services" className={LIEN}>
-                                    Paiements
-                                </Link>
-                            </li>
-
-                            <li>
-                                <Link href="/services" className={LIEN}>
-                                    Transferts
-                                </Link>
-                            </li>
-
-                            <li>
-                                <Link href="/services" className={LIEN}>
-                                    Mobile Money
-                                </Link>
-                            </li>
-
-                            <li>
-                                <Link href="/services" className={LIEN}>
-                                    E-SIM
-                                </Link>
-                            </li>
-
-                        </ul>
-
-                    </div>
-
-                    {/* Entreprise */}
-                    <div>
-
-                        <h3 className={TITRE}>
-                            Entreprise
-                        </h3>
-
-                        <ul className={LISTE}>
-
-                            <li>
-                                <Link href="/a-propos" className={LIEN}>
-                                    À propos
-                                </Link>
-                            </li>
-
-                            <li>
-                                <Link href="/help#contact" className={LIEN}>
-                                    Contact
-                                </Link>
-                            </li>
-
-                            <li>
-                                <Link href="/help" className={LIEN}>
-                                    Centre d'aide
-                                </Link>
-                            </li>
-
-                        </ul>
-
-                    </div>
-
-                    {/* Compte, puis boutiques d'applications quand elles ont une adresse */}
-                    <div className="col-span-2 lg:col-span-1">
-
-                        <h3 className={TITRE}>
-                            {pied.compte.titre}
-                        </h3>
-
-                        <ul className={`${LISTE} flex gap-x-6 lg:block`}>
-                            <li>
-                                <a href={liens.inscription} className={LIEN}>
-                                    {textes.compte.creer}
-                                </a>
-                            </li>
-                            <li>
-                                <a href={liens.connexion} className={LIEN}>
-                                    {textes.compte.connexion}
-                                </a>
-                            </li>
-                        </ul>
-
-                        {boutiques && (
-                            <>
-                                <h3 className={`${TITRE} mt-5`}>
-                                    Télécharger
-                                </h3>
-                                <BoutonsBoutiques className="mt-3 lg:flex-col" />
-                            </>
-                        )}
-
-                    </div>
-
+                <div className="relative">
+                    <Partenaires />
+                    <BandePays />
                 </div>
 
-                {/* Contact et informations légales */}
-                <div className="mt-8 hidden gap-x-6 gap-y-6 border-t border-white/15 pt-6 md:grid md:grid-cols-2">
-
-                    <div>
-                        <h3 className={TITRE}>
-                            {pied.contact.titre}
-                        </h3>
-                        <p className="mt-2 text-sm leading-6 text-white/90">
-                            {pied.contact.texte}
-                        </p>
-                        <Link href="/help#contact" className={`${LIEN} text-sm font-semibold text-white underline decoration-white/50 underline-offset-4`}>
-                            {pied.contact.lien}
-                        </Link>
-                    </div>
-
-                    {pagesLegales.length > 0 && (
-                        <div>
-                            <h3 className={TITRE}>
-                                {pied.legal.titre}
-                            </h3>
-                            <ul className={LISTE}>
-                                {pagesLegales.map((cle) => (
+                {(boutiques || reseauxAffiches.length > 0) && (
+                    <div className="relative mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 md:mt-10">
+                        {boutiques && <BoutonsBoutiques />}
+                        {reseauxAffiches.length > 0 && (
+                            <ul aria-label={pied.reseaux} className="flex flex-wrap gap-x-6">
+                                {reseauxAffiches.map(({ cle, nom, Icone }) => (
                                     <li key={cle}>
-                                        <a href={legal[cle]} className={LIEN}>
-                                            {pied.legal[cle]}
+                                        <a href={reseaux[cle]} target="_blank" rel="noopener noreferrer" aria-label={`${nom} ${pied.nouvel_onglet}`} className={`${LIEN} min-w-11`}>
+                                            {Icone && <Icone size={18} aria-hidden="true" />}
+                                            <span>{nom}</span>
                                         </a>
                                     </li>
                                 ))}
                             </ul>
-                        </div>
-                    )}
+                        )}
+                    </div>
+                )}
 
-                </div>
-
-                {/* Ligne finale : copyright, pages légales (mobile) et réseaux sociaux qui ont une adresse */}
-                <div className="mt-6 flex flex-col gap-2 border-t border-white/15 pt-5 text-sm text-white/90 max-md:mt-3 max-md:gap-0 max-md:pt-3 max-md:text-[13px] md:flex-row md:items-center md:justify-between">
-
-                    <p>
-                        © {new Date().getFullYear()} {COMPANY.name}.
-                        Tous droits réservés.
-                    </p>
-
-                    {pagesLegales.length > 0 && (
-                        <ul aria-label={pied.legal.titre} className="flex flex-wrap gap-x-5 md:hidden">
-                            {pagesLegales.map((cle) => (
-                                <li key={cle}>
-                                    <a href={legal[cle]} className={LIEN}>
-                                        {pied.legal[cle]}
-                                    </a>
+                <div className="relative mt-3 flex flex-col gap-5 border-t border-white/15 pt-3 text-[13px] leading-5 text-white/90 md:mt-12 md:pt-6 md:text-sm lg:flex-row lg:items-center lg:justify-between">
+                    <ul className="hidden flex-wrap gap-x-7 gap-y-3 md:flex">
+                        {pied.mentions.map((mention, i) => {
+                            const Icone = MENTIONS[i] ?? ShieldCheck;
+                            return (
+                                <li key={mention} className="flex items-center gap-2">
+                                    <Icone size={18} aria-hidden="true" className="shrink-0 text-or-clair" />
+                                    {mention}
                                 </li>
-                            ))}
-                        </ul>
-                    )}
-
-                    {reseauxAffiches.length > 0 && (
-                        <ul aria-label={pied.reseaux} className="flex flex-wrap gap-x-6 text-sm">
-                            {reseauxAffiches.map(({ cle, nom, Icone }) => (
-                                <li key={cle}>
-                                    <a
-                                        href={reseaux[cle]}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label={`${nom} ${pied.nouvel_onglet}`}
-                                        className={`${LIEN} gap-2`}
-                                    >
-                                        {Icone && <Icone size={18} aria-hidden="true" />}
-                                        <span>{nom}</span>
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-
+                            );
+                        })}
+                    </ul>
+                    <p>{pied.droits.replace(':annee', String(new Date().getFullYear()))}</p>
                 </div>
-
             </div>
         </footer>
     );

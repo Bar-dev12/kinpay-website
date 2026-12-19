@@ -39,7 +39,7 @@
  *   3. pause hors écran, onglet masqué, commande de pause au clavier, légende ;
  *   4. fluidité sur une boucle complète (ordinateur, et mobile au processeur ×4) ;
  *   5. mouvement réduit : image fixe du téléphone, aucune tuile ni grille ;
- *   6. poids de l'accueil (60 Ko au plus de plus que la v0.23, 100 Ko au plus
+ *   6. poids de l'accueil (70 Ko au plus de plus que la v0.23, 40 Ko au plus de plus que la v0.27, 100 Ko au plus
  *      de plus que la v0.26) et chargement des
  *      logos après le premier affichage, aucun en mouvement réduit ;
  *   7. aucune fuite : après avoir quitté l'accueil par la navigation du site, plus
@@ -120,7 +120,7 @@ const ecartAngle = (a, b) => Math.abs((((a - b) % DEUX_PI) + 3 * Math.PI) % DEUX
 const MANQUANTS = ['USDC', 'BNB', 'Solana'];
 /** Poids de l'accueil sur la v0.23 (octets transférés, page parcourue en entier) et marge admise. */
 const POIDS_V023 = { 1440: 809_783, 390: 824_385 };
-const MARGE_POIDS = 60 * 1024;
+const MARGE_POIDS = 70 * 1024;
 /**
  * Poids de l'accueil sur la v0.26 (même mesure) et marge admise pour les nouvelles
  * sections (refonte v0.27). Remplace les marges de 10 Ko sur la v0.24 et
@@ -128,6 +128,9 @@ const MARGE_POIDS = 60 * 1024;
  */
 const POIDS_V026 = { 1440: 810_518, 390: 828_357 };
 const MARGE_POIDS_V026 = 100 * 1024;
+/** Poids de l'accueil sur la v0.27 (même mesure) et marge admise pour le nouveau pied de page. */
+const POIDS_V027 = { 1440: 850_730, 390: 874_199 };
+const MARGE_POIDS_V027 = 40 * 1024;
 /** Plus petit côté d'une tuile de l'orbite à l'échelle 1 (px), et écart minimal entre tuiles devant le téléphone. */
 const TUILE_MIN = 24;
 
@@ -888,9 +891,11 @@ for (const [largeur, hauteur, densite, reduit] of [
         controler(ctx, fautives.length === 0, 'aucun logo demandé par l’animation en mouvement réduit', fautives.map((a) => a.url).join(', '));
     } else {
         const ecart = octets - POIDS_V023[largeur];
-        controler(ctx, octets <= POIDS_V023[largeur] + MARGE_POIDS, `accueil : ${(octets / 1024).toFixed(0)} Ko, ${ecart >= 0 ? '+' : ''}${(ecart / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +60 Ko)`, `${octets} octets`);
+        controler(ctx, octets <= POIDS_V023[largeur] + MARGE_POIDS, `accueil : ${(octets / 1024).toFixed(0)} Ko, ${ecart >= 0 ? '+' : ''}${(ecart / 1024).toFixed(1)} Ko par rapport à la v0.23 (limite +70 Ko)`, `${octets} octets`);
         const ecart026 = octets - POIDS_V026[largeur];
         controler(ctx, octets <= POIDS_V026[largeur] + MARGE_POIDS_V026, `accueil : ${ecart026 >= 0 ? '+' : ''}${(ecart026 / 1024).toFixed(1)} Ko par rapport à la v0.26 (limite +100 Ko)`, `${octets} octets`);
+        const ecart027 = octets - POIDS_V027[largeur];
+        controler(ctx, octets <= POIDS_V027[largeur] + MARGE_POIDS_V027, `accueil : ${ecart027 >= 0 ? '+' : ''}${(ecart027 / 1024).toFixed(1)} Ko par rapport à la v0.27 (limite +40 Ko)`, `${octets} octets`);
         controler(
             ctx,
             animation.length > 0 && premierAffichage !== null && animation.every((a) => a.t > premierAffichage),

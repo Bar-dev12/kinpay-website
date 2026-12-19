@@ -11,8 +11,10 @@
  *     liens de téléchargement non confirmés, texte des boutons du hero devenu
  *     image de badge, images absentes du dépôt) ;
  *   - NOM : « L-KinPay » devient « KinPay Cash » dans chaque valeur attendue ;
- *   - RETRAITS_MOBILE : lignes du pied de page qui ne s'affichent plus sous
- *     768 px, retirées une seule fois chacune ;
+ *   - RETRAITS_PIED : lignes et liens de l'ancien pied de page, retirés une seule
+ *     fois chacun, à toutes les largeurs ;
+ *   - RETRAITS_MOBILE : ligne du pied de page qui ne s'affiche pas sous 768 px,
+ *     retirée une seule fois ;
  *   - RETRAITS_MOUVEMENT_REDUIT : en mouvement réduit seulement (relevé
  *     d'animations-site.mjs), les logos de l'ancienne orbite du hero.
  * Une valeur de la référence qui n'est ni présente, ni remplacée, ni retirée
@@ -142,12 +144,17 @@ export const REMPLACEMENTS = {
         "Paiement, transfert d'argent, Mobile Money et E-SIM internationale dans une seule application.": [
             "À quoi sert chaque service, comment l'utiliser, et ce qu'il faut avoir sous la main avant de commencer.",
         ],
+        // Liens du pied de page renommés (branche footer-partenaires).
+        Contact: ['Contact', 'Contactez-nous'],
+        'À propos': ['À propos', 'Notre entreprise'],
     },
     liens: {
         // Écart déjà consigné (correctifs de l'accueil) : le lien « Contact » mène au formulaire.
-        '/contact | Contact': ['/help#contact | Contact'],
+        // Il se nomme « Contactez-nous » dans le pied de page (branche footer-partenaires).
+        '/contact | Contact': ['/help#contact | Contact', '/help#contact | Contactez-nous'],
         // La page À propos existe : son lien y mène directement (/about redirige).
-        '/about | À propos': ['/a-propos | À propos'],
+        // Il se nomme « Notre entreprise » dans le pied de page (branche footer-partenaires).
+        '/about | À propos': ['/a-propos | À propos', '/a-propos | Notre entreprise'],
         // Message prérempli du lien WhatsApp : il porte le nouveau nom, encodé dans l'adresse.
         'https://wa.me/243XXXXXXXXX?text=Bonjour%20L-KinPay%2C%20j%E2%80%99ai%20besoin%20d%E2%80%99assistance. | Assistance directeWhatsApp Support': [
             'https://wa.me/243XXXXXXXXX?text=Bonjour%20KinPay%20Cash%2C%20j%E2%80%99ai%20besoin%20d%E2%80%99assistance. | Assistance directeWhatsApp Support',
@@ -242,21 +249,20 @@ export const NOM = { avant: 'L-KinPay', apres: 'KinPay Cash' };
 const nommer = (valeur) => valeur.replaceAll(NOM.avant, NOM.apres);
 
 /**
- * Pied de page compact (branche pied-mobile). Sous 768 px, le pied de page n'affiche
- * plus sa phrase de présentation ni ses colonnes titrées : les quatre liens « Produits »,
- * qui menaient tous à /services, y deviennent un seul lien « Services ». Ces lignes de
- * texte restent affichées à partir de 768 px, et leurs liens restent dans la page.
- * Chacune n'est retirée qu'une fois de ce qui est attendu : ses autres occurrences
- * sur la page restent exigées.
+ * Pied de page refait (branche footer-partenaires). Ses colonnes « Produits » et
+ * « Entreprise » laissent la place à « À propos », « Aide & support » et « Liens
+ * rapides » : les quatre liens « Produits », qui menaient tous à /services, y
+ * deviennent un seul lien « Nos services ». Chaque valeur n'est retirée qu'une fois
+ * de ce qui est attendu : ses autres occurrences sur la page restent exigées.
  */
+export const RETRAITS_PIED = {
+    lignes: ['Produits', 'Paiements', 'Transferts', 'Mobile Money', 'E-SIM', 'Entreprise'],
+    liens: ['/services | Paiements', '/services | Transferts', '/services | Mobile Money', '/services | E-SIM'],
+};
+
+/** Sous 768 px, le pied de page compact n'affiche pas sa phrase de présentation. */
 export const RETRAITS_MOBILE = [
     "KinPay Cash simplifie les paiements, transferts d'argent, Mobile Money, cartes virtuelles et E-SIM dans une seule application.",
-    'Produits',
-    'Paiements',
-    'Transferts',
-    'Mobile Money',
-    'E-SIM',
-    'Entreprise',
 ];
 const LARGEUR_MOBILE = 768;
 
@@ -290,7 +296,7 @@ export function contenuManquant(attendu, releve, largeur = 1440, { reduit = fals
     for (const champ of ['lignes', 'liens', 'images', 'fonds']) {
         const reste = new Map();
         for (const valeur of releve[champ]) reste.set(valeur, (reste.get(valeur) ?? 0) + 1);
-        const retiresUneFois = new Set(champ === 'lignes' && largeur < LARGEUR_MOBILE ? RETRAITS_MOBILE : []);
+        const retiresUneFois = new Set([...(RETRAITS_PIED[champ] ?? []), ...(champ === 'lignes' && largeur < LARGEUR_MOBILE ? RETRAITS_MOBILE : [])]);
         const retiresReduit = reduit ? [...(RETRAITS_MOUVEMENT_REDUIT[champ] ?? [])] : [];
         for (const valeur of attendu[champ]) {
             if (valeur in RETRAITS[champ]) continue;

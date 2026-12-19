@@ -405,12 +405,12 @@ console.log('\n6. Contact, page introuvable, police, poids');
 {
     const { contexte, page } = await nouvellePage(1440, 900);
     await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-    // Pied de page compact : le lien « Contact » figure dans les deux dispositions ; celui qui est affiché est suivi.
-    await page.locator('footer a:visible', { hasText: 'Contact' }).click();
+    // Le lien du pied de page s'appelle « Contactez-nous » (branche footer-partenaires).
+    await page.locator('footer a:visible', { hasText: 'Contactez-nous' }).click();
     await page.waitForURL('**/help#contact');
     await page.waitForTimeout(1500);
     const haut = await page.evaluate(() => Math.round(document.getElementById('contact')?.getBoundingClientRect().top ?? -9999));
-    verifier(haut > -40 && haut < 200, '« Contact » ouvre l’aide sur le formulaire de contact', `haut du bloc à ${haut} px`);
+    verifier(haut > -40 && haut < 200, '« Contactez-nous » ouvre l’aide sur le formulaire de contact', `haut du bloc à ${haut} px`);
 
     const reponse = await page.goto(BASE + '/page-qui-n-existe-pas');
     const introuvable = await page.evaluate(() => ({

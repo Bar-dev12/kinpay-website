@@ -98,13 +98,12 @@ for (const largeur of LARGEURS) {
             imgs.filter((i) => i.alt === 'KinPay Cash').map((i) => ({ src: new URL(i.currentSrc).pathname, charge: i.complete && i.naturalWidth > 0 })),
         );
         await parcourir(page);
-        // Pied de page compact : le pied de page porte deux fois le logo dans le code (disposition
-        // mobile et disposition à partir de 768 px), dont un seul est affiché à chaque largeur.
+        // Le logo du pied de page est écrit une seule fois, pour toutes les largeurs (branche footer-partenaires).
         const logosPied = await page.$$eval('footer img', (imgs) =>
             imgs.filter((i) => i.alt === 'KinPay Cash').map((i) => ({ src: new URL(i.currentSrc).pathname, affiche: i.getBoundingClientRect().height > 0 })),
         );
         verifier(
-            logos.length === 3 && logos.every((g) => LOGO_SITE.test(g.src)) && logosPied.length === 2 && logosPied.filter((g) => g.affiche).length === 1,
+            logos.length === 2 && logos.every((g) => LOGO_SITE.test(g.src)) && logosPied.length === 1 && logosPied.filter((g) => g.affiche).length === 1,
             `${cle} : logo blanc dans la barre et le pied de page`,
             logos.map((g) => g.src).join(', '),
         );

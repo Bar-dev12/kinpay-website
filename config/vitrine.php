@@ -65,6 +65,18 @@ return [
     ],
 
     /*
+     * Bande « Disponible dans … pays » du pied de page. Désactivée : la liste
+     * des pays n'est pas confirmée. Pour l'afficher, passer « affichee » à true
+     * et lister les codes des pays confirmés (par exemple ['cd', 'cg']). Le
+     * nombre annoncé est celui de cette liste ; les noms et les drapeaux sont
+     * ceux de la section Pays couverts (lang/fr/accueil.php).
+     */
+    'bande_pays' => [
+        'affichee' => false,
+        'pays' => [],
+    ],
+
+    /*
      * Logo du site (barre, pied de page, page introuvable), en WebP aux
      * largeurs 84, 108, 168 et 216 px : {largeur} est remplacé par chacune.
      * Pour changer de logo, il suffit de modifier ce chemin.

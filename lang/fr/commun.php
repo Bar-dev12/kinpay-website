@@ -43,25 +43,42 @@ return [
 
     'pied' => [
         'navigation' => 'Liens du pied de page',
-        // Pied de page compact, sous 768 px : phrase d'une ligne et liens sans titre de colonne.
-        'accroche' => 'Votre argent, partout avec vous.',
-        'liens' => [
-            'services' => 'Services',
-            'transactions' => 'Transactions',
+        'accroche' => 'Votre argent vous accompagne partout.',
+        'presentation' => ":marque simplifie les paiements, transferts d'argent, Mobile Money, cartes virtuelles et E-SIM dans une seule application.",
+        // Titres des colonnes, affichés à partir de 768 px.
+        'colonnes' => [
             'apropos' => 'À propos',
+            'aide' => 'Aide & support',
+            'rapides' => 'Liens rapides',
+        ],
+        'liens' => [
+            'entreprise' => 'Notre entreprise',
+            'services' => 'Nos services',
             'aide' => "Centre d'aide",
-            'contact' => 'Contact',
+            'faq' => 'FAQ',
+            'contact' => 'Contactez-nous',
+            'securite' => 'Sécurité',
         ],
-        'compte' => [
-            'titre' => 'Votre compte',
+        // Logos : liste dans resources/js/config/partenaires.ts ; les autres textes nomment les groupes.
+        'partenaires' => [
+            'titre' => 'Nos partenaires de paiement',
+            'services' => 'Cartes, transferts et banques',
+            'mobile_money' => 'Mobile Money',
+            'crypto' => 'Crypto-monnaies',
         ],
-        'contact' => [
-            'titre' => 'Nous joindre',
-            'texte' => "Une question ? Écrivez-nous depuis le Centre d'aide.",
-            'lien' => 'Nous écrire',
+        // Bande des pays, affichée seulement si elle est activée dans config/vitrine.php (bande_pays).
+        'bande_pays' => [
+            'titre' => 'Disponible dans :nombre pays',
+            'lien' => 'Voir la liste complète',
         ],
+        // Formulations déjà présentes sur le site : barre de confiance et section Sécurité de l'accueil.
+        'mentions' => [
+            'Sécurisée. Fiable. Rapide.',
+            'Vos données sont protégées',
+            'Rien ne part sans votre accord.',
+        ],
+        'droits' => '© :annee :marque. Tous droits réservés.',
         'legal' => [
-            'titre' => 'Informations légales',
             'conditions' => "Conditions d'utilisation",
             'confidentialite' => 'Politique de confidentialité',
             'mentions' => 'Mentions légales',

@@ -269,7 +269,7 @@ for (const largeur of [360, 390, 412]) {
         };
     });
     verifier(textes.logo && textes.annee && textes.colonnes === 2, `${largeur} px : logo, colonnes de liens (${textes.colonnes}) et copyright`);
-    verifier(textes.hauteur <= 450, `${largeur} px : hauteur du pied de page de 450 px au plus`, `${textes.hauteur} px`);
+    verifier(textes.hauteur <= 520, `${largeur} px : hauteur du pied de page de 520 px au plus`, `${textes.hauteur} px`);
 
     // Fond réellement peint : le pied de page photographié sans son texte.
     await page.addStyleTag({ content: 'footer * { color: transparent !important; text-decoration-color: transparent !important; } footer svg, footer img { visibility: hidden !important; }' });

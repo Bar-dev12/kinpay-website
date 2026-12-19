@@ -20,10 +20,14 @@ export type TextesCommuns = {
     pied: {
         navigation: string;
         accroche: string;
-        liens: { services: string; transactions: string; apropos: string; aide: string; contact: string };
-        compte: { titre: string };
-        contact: { titre: string; texte: string; lien: string };
-        legal: { titre: string; conditions: string; confidentialite: string; mentions: string };
+        presentation: string;
+        colonnes: { apropos: string; aide: string; rapides: string };
+        liens: { entreprise: string; services: string; aide: string; faq: string; contact: string; securite: string };
+        partenaires: { titre: string; services: string; mobile_money: string; crypto: string };
+        bande_pays: { titre: string; lien: string };
+        mentions: string[];
+        droits: string;
+        legal: { conditions: string; confidentialite: string; mentions: string };
         reseaux: string;
         nouvel_onglet: string;
     };
@@ -48,6 +52,8 @@ export type Vitrine = {
     telechargement: Boutiques;
     /** Réseaux sociaux qui ont une adresse. */
     reseaux: Partial<Record<'facebook' | 'instagram' | 'linkedin' | 'x', string>>;
+    /** Pays de la bande du pied de page ; liste vide tant qu'elle est désactivée. */
+    bande_pays: { code: string; nom: string }[];
     textes: TextesCommuns;
 };
 

@@ -66,6 +66,23 @@ final class Vitrine
         return array_filter((array) config("vitrine.$groupe"), self::lienValide(...));
     }
 
+    /**
+     * Pays de la bande du pied de page : aucun tant qu'elle est désactivée, et
+     * jamais un code inconnu de la section Pays couverts.
+     *
+     * @return list<array{code: string, nom: string}>
+     */
+    public static function bandePays(): array
+    {
+        if (config('vitrine.bande_pays.affichee') !== true) {
+            return [];
+        }
+        $noms = array_column(self::textes('accueil.couverture.pays'), 'nom', 'code');
+        $codes = array_unique(array_filter((array) config('vitrine.bande_pays.pays'), fn ($code) => isset($noms[$code])));
+
+        return array_values(array_map(fn ($code) => ['code' => $code, 'nom' => $noms[$code]], $codes));
+    }
+
     /** Adresse publique complète d'un chemin du site. */
     public static function adresse(string $chemin = '/'): string
     {
@@ -103,6 +120,7 @@ final class Vitrine
             'legal' => self::liens('legal'),
             'telechargement' => self::liens('telechargement'),
             'reseaux' => self::liens('reseaux'),
+            'bande_pays' => self::bandePays(),
             'textes' => [
                 'pied' => self::textes('commun.pied'),
                 'compte' => self::textes('commun.compte'),
